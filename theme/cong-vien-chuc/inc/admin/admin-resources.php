@@ -81,8 +81,8 @@ function cvc_admin_resources(): array {
 				'recruitment_type' => array( 'label' => 'Loại', 'options' => array( 'civil_servant' => 'Công chức', 'public_employee' => 'Viên chức', 'contract' => 'Hợp đồng lao động', 'armed_forces' => 'Lực lượng vũ trang', 'other' => 'Doanh nghiệp / khác' ) ),
 			),
 			'fields'   => array(
-				array( 'name' => 'title', 'label' => 'Tiêu đề', 'type' => 'text', 'required' => true, 'wide' => true ),
-				array( 'name' => 'slug', 'label' => 'Đường dẫn (slug)', 'type' => 'slug', 'from' => 'title', 'required' => true ),
+				array( 'name' => 'title', 'label' => 'Tiêu đề', 'type' => 'text', 'required' => true, 'wide' => true, 'help' => 'Chuẩn SEO: "Tuyển dụng {viên chức/công chức/lao động hợp đồng} {Tỉnh} {xã/đơn vị} {năm}", VD "Tuyển dụng viên chức Hà Nội xã Kiều Phú 2026". Tiêu đề sửa tay không bị công cụ tự động ghi đè.' ),
+				array( 'name' => 'slug', 'label' => 'Đường dẫn (slug)', 'type' => 'slug', 'from' => 'title', 'required' => true, 'help' => 'Tin còn hạn: đổi tiêu đề mà giữ nguyên ô này -> đường dẫn tự đổi theo tiêu đề mới. Đường dẫn cũ luôn chuyển hướng 301 sang đường dẫn mới.' ),
 				array( 'name' => 'code', 'label' => 'Mã đợt tuyển', 'type' => 'text', 'required' => true ),
 				array( 'name' => 'recruitment_type', 'label' => 'Loại tuyển dụng', 'type' => 'select', 'required' => true, 'options' => array( 'civil_servant' => 'Công chức', 'public_employee' => 'Viên chức', 'contract' => 'Hợp đồng lao động', 'armed_forces' => 'Lực lượng vũ trang', 'other' => 'Doanh nghiệp / khác' ) ),
 				array( 'name' => 'agency_id', 'label' => 'Cơ quan tuyển dụng', 'type' => 'relation', 'resource' => 'agencies', 'required' => true, 'help' => 'Tỉnh/thành bên dưới phải trùng với tỉnh của cơ quan (ghi trong ngoặc).' ),

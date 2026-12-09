@@ -42,6 +42,7 @@ function cvc_ingestion_tabs( string $active ): void {
 		'queue'  => array( 'Hàng chờ', cvc_admin_url( 'thu-thap' ) ),
 		'nhap-tep' => array( 'Tạo tin từ tệp', cvc_admin_url( 'thu-thap', null, array( 'xem' => 'nhap-tep' ) ) ),
 		'chua-dang' => array( 'Chưa đăng được', cvc_admin_url( 'thu-thap', null, array( 'xem' => 'chua-dang' ) ) ),
+		'tieu-de'   => array( 'Tiêu đề cần sửa', cvc_admin_url( 'thu-thap', null, array( 'xem' => 'tieu-de' ) ) ),
 		'nguon'  => array( 'Nguồn & chỉ số', cvc_admin_url( 'thu-thap', null, array( 'xem' => 'nguon' ) ) ),
 		'kiem-tra' => array( 'Kiểm tra mẫu', cvc_admin_url( 'thu-thap', null, array( 'xem' => 'kiem-tra' ) ) ),
 		'on-tap'   => array( 'Ôn tập & văn bản', cvc_admin_url( 'thu-thap', null, array( 'xem' => 'on-tap' ) ) ),

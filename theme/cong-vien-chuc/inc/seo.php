@@ -94,14 +94,15 @@ function cvc_seo_set_listing_pagination_state( int $current_page, callable $url_
  */
 function cvc_seo_trim( string $text, int $length = 160 ): string {
 	$text = wp_strip_all_tags( $text );
-	$text = trim( preg_replace( '/\s+/', ' ', $text ) );
+	$text = trim( (string) preg_replace( '/\s+/u', ' ', $text ) );
 
 	if ( '' === $text ) {
 		return '';
 	}
 
-	if ( function_exists( 'mb_strlen' ) && mb_strlen( $text ) > $length ) {
-		return rtrim( mb_substr( $text, 0, $length ) ) . '…';
+	// 09/12/2026: trước đây khi mb_strlen <= $length vẫn rơi xuống nhánh strlen (đếm byte) -> mô tả tiếng Việt bị cắt ở ~110 ký tự.
+	if ( function_exists( 'mb_strlen' ) ) {
+		return mb_strlen( $text ) > $length ? rtrim( mb_substr( $text, 0, $length ) ) . '…' : $text;
 	}
 
 	if ( strlen( $text ) > $length ) {
@@ -164,6 +165,10 @@ const CVC_SEO_BRAND = 'Công Viên Chức';
 function cvc_seo_filter_title( string $title ): string {
 	if ( ! empty( $GLOBALS['cvc_seo']['title'] ) ) {
 		$t = (string) $GLOBALS['cvc_seo']['title'];
+		// 09/12/2026: tiêu đề tin đã dài (từ khóa + chỉ tiêu) -> bỏ hậu tố thương hiệu để Google không cắt phần từ khóa.
+		if ( ! empty( $GLOBALS['cvc_seo']['no_brand'] ) ) {
+			return $t;
+		}
 
 		return false !== mb_stripos( $t, CVC_SEO_BRAND ) ? $t : $t . ' | ' . CVC_SEO_BRAND;
 	}

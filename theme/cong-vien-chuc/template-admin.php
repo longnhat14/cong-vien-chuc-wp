@@ -282,6 +282,8 @@ get_header();
 				$cvc_imp_id ? cvc_admin_render_import_detail( $cvc_imp_id ) : cvc_admin_render_imports_index();
 			} elseif ( 'chua-dang' === $cvc_ing_view ) {
 				cvc_admin_render_imports_pending();
+			} elseif ( 'tieu-de' === $cvc_ing_view ) {
+				cvc_admin_render_title_issues();
 			} elseif ( 'nguon' === $cvc_ing_view ) {
 				cvc_admin_render_ingestion_sources();
 			} elseif ( 'kiem-tra' === $cvc_ing_view ) {

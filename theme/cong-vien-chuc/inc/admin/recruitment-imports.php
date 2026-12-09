@@ -195,6 +195,41 @@ function cvc_admin_render_imports_pending(): void {
 	$render( $waiting, 'Đủ thông tin, chờ duyệt', 'Không có bản nháp nào đang chờ.' );
 }
 
+/**
+ * 09/12/2026: tab "Tiêu đề cần sửa" - tin đang đăng có tiêu đề chưa chuẩn SEO (không tính tiêu đề quản trị đặt tay).
+ */
+function cvc_admin_render_title_issues(): void {
+	$res  = cvc_admin_api_get( '/api/admin/recruitment-title-issues' );
+	$rows = $res['ok'] ? (array) ( $res['data']['data'] ?? array() ) : array();
+	?>
+	<header>
+		<h1 class="text-2xl font-black text-ink">Tiêu đề cần sửa</h1>
+		<p class="text-sm text-ink-muted">Tin đang đăng có tiêu đề chưa chuẩn SEO. Chuẩn: "Tuyển dụng {viên chức / công chức / lao động hợp đồng} {Tỉnh} {xã/đơn vị} {năm}". Tiêu đề do quản trị tự đặt không nằm trong danh sách này.</p>
+	</header>
+	<?php cvc_ingestion_tabs( 'tieu-de' ); ?>
+	<?php if ( ! $res['ok'] ) : ?>
+		<?php cvc_render_error_state( cvc_admin_error_message( $res ) ); ?>
+		<?php return; ?>
+	<?php endif; ?>
+	<section class="dz-card space-y-2">
+		<h2 class="text-base font-black text-ink"><?php echo esc_html( count( $rows ) . ' tin' ); ?></h2>
+		<?php if ( empty( $rows ) ) : ?>
+			<p class="text-sm text-ink-muted">Tất cả tin đang đăng đã có tiêu đề chuẩn.</p>
+		<?php else : ?>
+			<ul class="divide-y divide-slate-200 text-sm">
+				<?php foreach ( $rows as $r ) : ?>
+					<li class="py-2 space-y-1">
+						<a class="font-bold text-ink hover:text-acc-2" href="<?php echo esc_url( cvc_admin_url( 'recruitments', (int) $r['id'] ) ); ?>">#<?php echo (int) $r['id']; ?> · <?php echo esc_html( (string) $r['title'] ); ?></a>
+						<p class="text-xs text-amber-800"><?php echo esc_html( implode( '; ', (array) $r['problems'] ) ); ?></p>
+						<?php if ( ! empty( $r['suggestion'] ) ) : ?><p class="text-xs text-ink-2">Gợi ý: <b><?php echo esc_html( (string) $r['suggestion'] ); ?></b></p><?php endif; ?>
+					</li>
+				<?php endforeach; ?>
+			</ul>
+		<?php endif; ?>
+	</section>
+	<?php
+}
+
 function cvc_admin_render_imports_index(): void {
 	$list  = cvc_admin_api_get( '/api/admin/recruitment-imports', array( 'limit' => 30 ) );
 	$rows  = $list['ok'] ? (array) ( $list['data']['data'] ?? array() ) : array();

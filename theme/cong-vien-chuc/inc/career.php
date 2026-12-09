@@ -444,6 +444,41 @@ function cvc_rec_geo_render_links( string $preset_key, string $current_short = '
 }
 
 /** URL trang chủ đề tuyển dụng theo loại (28/10/2026: URL ngắn /tuyen-vien-chuc/...; URL cũ /tuyen-dung/{key}/ chuyển 301). */
+/**
+ * 09/12/2026 (SEO tiêu đề tin): trang chủ đề "Tuyển {loại} {tỉnh}" mà 1 tin tuyển dụng thuộc về - giữ từ khóa chính
+ * (vd "tuyển viên chức Hà Nội") cho trang tỉnh, tin chỉ dẫn về bằng breadcrumb + link có đúng cụm từ khóa.
+ *
+ * @return array{type_label: string, type_url: string, geo_url: ?string, anchor: string}|null
+ */
+function cvc_rd_hub( array $rec ): ?array {
+	$key = array(
+		'public_employee' => 'vien-chuc',
+		'civil_servant'   => 'cong-chuc',
+		'contract'        => 'hop-dong',
+		'armed_forces'    => 'cong-an-quan-doi',
+	)[ (string) ( $rec['recruitment_type'] ?? '' ) ] ?? null;
+	$pr  = $key ? ( cvc_rec_presets()[ $key ] ?? null ) : null;
+	if ( ! $pr ) {
+		return null;
+	}
+	$prov = trim( (string) preg_replace( '/^(Tỉnh|Thành phố)\s+/u', '', (string) ( $rec['province']['name'] ?? '' ) ) );
+	$prov = 'Hồ Chí Minh' === $prov ? 'TPHCM' : $prov;
+	$geo  = null;
+	if ( ! empty( $pr['geo'] ) && ! empty( $rec['province']['id'] ) ) {
+		$g = cvc_rec_geo_by_id( $key, (int) $rec['province']['id'] );
+		if ( $g && ! empty( $g['indexable'] ) ) {
+			$geo = cvc_rec_geo_url( $key, (string) $g['short'] );
+		}
+	}
+
+	return array(
+		'type_label' => (string) $pr['h1'],
+		'type_url'   => cvc_rec_preset_url( $key ),
+		'geo_url'    => $geo,
+		'anchor'     => trim( 'tuyển ' . $pr['noun'] . ( null !== $geo && '' !== $prov ? ' ' . $prov : '' ) ),
+	);
+}
+
 function cvc_rec_preset_url( string $key, int $page = 1, array $args = array() ): string {
 	$p = cvc_rec_presets()[ $key ] ?? null;
 	if ( ! $p ) {

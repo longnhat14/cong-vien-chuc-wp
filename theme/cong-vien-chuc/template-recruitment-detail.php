@@ -180,6 +180,9 @@ $p_type   = $position ? (string) ( $position['employment_type_label'] ?? '' ) : 
 
 /* ------------------------------ SEO ------------------------------ */
 $short_title      = wp_trim_words( $title, 9 );
+$rd_seo           = is_array( $recruitment['seo'] ?? null ) ? $recruitment['seo'] : array();
+$rd_official      = trim( (string) ( $recruitment['official_title'] ?? '' ) );
+$rd_hub           = function_exists( 'cvc_rd_hub' ) ? cvc_rd_hub( $recruitment ) : null;
 $breadcrumb_items = array(
 	array( 'label' => 'Trang chủ', 'url' => home_url( '/' ) ),
 	array( 'label' => 'Tuyển dụng', 'url' => cvc_recruitments_url() ),
@@ -212,14 +215,30 @@ if ( 'position' === $rd_mode ) {
 		}
 	}
 } else {
-	$breadcrumb_items[] = array( 'label' => $short_title );
-	cvc_seo_set_title( $title );
-	$seo_desc = wp_trim_words( '' !== $summary ? $summary : $title, 24 );
-	if ( '' !== $stage_label && 'accepting' !== $stage ) {
-		$seo_desc = $stage_label . ' - ' . $seo_desc;
+	// 09/12/2026 (SEO tiêu đề): breadcrumb qua trang "Tuyển {loại} {tỉnh}"; <title> + mô tả do API dựng (từ khóa chính ở đầu).
+	if ( $rd_hub ) {
+		array_pop( $breadcrumb_items );
+		$breadcrumb_items[] = array( 'label' => $rd_hub['type_label'], 'url' => $rd_hub['type_url'] );
+		if ( null !== $rd_hub['geo_url'] ) {
+			$breadcrumb_items[] = array( 'label' => mb_strtoupper( mb_substr( $rd_hub['anchor'], 0, 1 ) ) . mb_substr( $rd_hub['anchor'], 1 ), 'url' => $rd_hub['geo_url'] );
+		}
 	}
-	if ( $multi ) {
-		$seo_desc .= ' ' . count( $positions ) . ' vị trí, ' . $total . ' chỉ tiêu.';
+	$breadcrumb_items[] = array( 'label' => $title );
+	$rd_tag = ! empty( $rd_seo['title'] ) ? (string) $rd_seo['title'] : $title;
+	cvc_seo_set_title( $rd_tag );
+	if ( mb_strlen( $rd_tag ) > 52 ) {
+		$GLOBALS['cvc_seo']['no_brand'] = true;
+	}
+	if ( ! empty( $rd_seo['description'] ) ) {
+		$seo_desc = (string) $rd_seo['description'];
+	} else {
+		$seo_desc = wp_trim_words( '' !== $summary ? $summary : $title, 24, '…' );
+		if ( '' !== $stage_label && 'accepting' !== $stage ) {
+			$seo_desc = $stage_label . ' - ' . $seo_desc;
+		}
+		if ( $multi ) {
+			$seo_desc .= ' ' . count( $positions ) . ' vị trí, ' . $total . ' chỉ tiêu.';
+		}
 	}
 	cvc_seo_set_description( $seo_desc );
 	cvc_seo_set_canonical( $rec_url );
@@ -295,6 +314,13 @@ get_header();
 			</p>
 			<?php if ( 'position' === $rd_mode ) : ?>
 				<p class="rd-hero-parent">Thuộc thông báo: <a href="<?php echo esc_url( $rec_url ); ?>"><?php echo esc_html( $title ); ?></a></p>
+			<?php else : ?>
+				<?php if ( '' !== $rd_official && mb_strtolower( $rd_official ) !== mb_strtolower( $title ) ) : ?>
+					<p class="rd-hero-parent">Văn bản gốc: <?php echo esc_html( ( '' !== $doc_number && false === mb_stripos( $rd_official, $doc_number ) ? $doc_number . ' - ' : '' ) . $rd_official ); ?></p>
+				<?php endif; ?>
+				<?php if ( $rd_hub ) : ?>
+					<p class="rd-hero-parent">Xem tất cả tin <a href="<?php echo esc_url( $rd_hub['geo_url'] ?? $rd_hub['type_url'] ); ?>" data-cvc-go="rd-hub"><?php echo esc_html( $rd_hub['anchor'] ); ?></a> đang mở</p>
+				<?php endif; ?>
 			<?php endif; ?>
 			<p class="rd-chips">
 				<span class="rd-chip <?php echo esc_attr( $st_class ); ?>"><?php echo esc_html( $st_label ); ?></span>
