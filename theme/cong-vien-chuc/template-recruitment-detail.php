@@ -188,6 +188,9 @@ $breadcrumb_items = array(
 	array( 'label' => 'Tuyển dụng', 'url' => cvc_recruitments_url() ),
 );
 if ( 'position' === $rd_mode ) {
+	if ( $rd_hub ) { // 09/12/2026: "Tuyển dụng" -> trang chủ đề đúng loại (tuyển dụng công chức / viên chức)
+		$breadcrumb_items[1] = array( 'label' => $rd_hub['type_label'], 'url' => $rd_hub['type_url'] );
+	}
 	$breadcrumb_items[] = array( 'label' => 'Theo vị trí', 'url' => cvc_positions_url() );
 	$breadcrumb_items[] = array( 'label' => wp_trim_words( $p_name, 10 ) );
 
@@ -319,7 +322,8 @@ get_header();
 					<p class="rd-hero-parent">Văn bản gốc: <?php echo esc_html( ( '' !== $doc_number && false === mb_stripos( $rd_official, $doc_number ) ? $doc_number . ' - ' : '' ) . $rd_official ); ?></p>
 				<?php endif; ?>
 				<?php if ( $rd_hub ) : ?>
-					<p class="rd-hero-parent">Xem tất cả tin <a href="<?php echo esc_url( $rd_hub['geo_url'] ?? $rd_hub['type_url'] ); ?>" data-cvc-go="rd-hub"><?php echo esc_html( $rd_hub['anchor'] ); ?></a> đang mở</p>
+					<?php $rd_study = function_exists( 'cvc_kw_pair_for_type' ) ? ( cvc_kw_pair_for_type( (string) ( $recruitment['recruitment_type'] ?? '' ) )[1] ?? '' ) : ''; ?>
+					<p class="rd-hero-parent">Xem tất cả tin <a href="<?php echo esc_url( $rd_hub['geo_url'] ?? $rd_hub['type_url'] ); ?>" data-cvc-go="rd-hub"><?php echo esc_html( $rd_hub['anchor'] ); ?></a> đang mở<?php if ( '' !== $rd_study ) : ?> · <a href="<?php echo esc_url( cvc_kw_targets()[ $rd_study ]['url'] ); ?>" data-cvc-go="rd-study"><?php echo esc_html( cvc_kw_anchor( $rd_study, (string) $rid ) ); ?></a><?php endif; ?></p>
 				<?php endif; ?>
 			<?php endif; ?>
 			<p class="rd-chips">

@@ -310,6 +310,17 @@ get_header();
 			<?php if ( function_exists( 'cvc_employer_landing_url' ) ) : ?><a class="is-emp" href="<?php echo esc_url( cvc_employer_landing_url() ); ?>">Đơn vị tuyển dụng: đăng tin miễn phí →</a><?php endif; ?>
 		</nav>
 	</div>
+	<?php
+	// 09/12/2026: trang chủ đề toàn quốc "Tuyển dụng công chức/viên chức": giới thiệu từ số liệu thật + câu hỏi thường gặp.
+	if ( ! $rh_geo && ! $filtered && 1 === $paged && in_array( $preset_key, array( 'cong-chuc', 'vien-chuc' ), true ) && function_exists( 'cvc_kw_hub_section' ) ) {
+		$kw_provs = array();
+		foreach ( array_slice( $h_provs, 0, 8 ) as $p ) {
+			$g          = cvc_rec_geo_by_id( $preset_key, (int) $p['id'] );
+			$kw_provs[] = array( 'name' => (string) $p['name'], 'open_count' => (int) ( $p['open_count'] ?? 0 ), 'url' => $g && ! empty( $g['indexable'] ) ? cvc_rec_geo_url( $preset_key, (string) $g['short'] ) : '' );
+		}
+		cvc_kw_hub_section( 'cong-chuc' === $preset_key ? 'tuyen-cong-chuc' : 'tuyen-vien-chuc', array( 'open_recruitments' => (int) ( $hc['open_recruitments'] ?? 0 ), 'open_positions' => (int) ( $hc['open_positions'] ?? 0 ), 'provinces' => $kw_provs, 'rp_exams' => (int) $rp_all ) );
+	}
+	?>
 	<div class="ci-toast" id="ci-toast" role="status" aria-live="polite"></div>
 </main>
 <?php

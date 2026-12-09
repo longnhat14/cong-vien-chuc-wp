@@ -41,5 +41,10 @@ if ( cvc_cat_filter_count( $cvc_cat_f ) > 0 || ! empty( $_GET['tinh'] ) || ! emp
 
 get_header();
 cvc_cat_render_page( 'exams' );
+// 09/12/2026: trang "Ôn thi công chức/viên chức" (trang 1, không lọc): giới thiệu + câu hỏi thường gặp.
+if ( $cvc_track_cfg && 1 === $cvc_cat_page && in_array( $cvc_cat_track, array( 'cong-chuc', 'vien-chuc' ), true ) && 0 === cvc_cat_filter_count( $cvc_cat_f ) && function_exists( 'cvc_kw_hub_section' ) ) {
+	$kw_rp = cvc_ci_api( '/api/catalog/recruitment-exams', array( 'page' => 1, 'per_page' => 1 ) + (array) $cvc_track_cfg['rp'], null, 12, 600 );
+	cvc_kw_hub_section( 'cong-chuc' === $cvc_cat_track ? 'on-cong-chuc' : 'on-vien-chuc', array( 'rp_exams' => $kw_rp['ok'] ? (int) ( $kw_rp['data']['data']['pagination']['total'] ?? 0 ) : 0 ) );
+}
 if ( function_exists( 'cvc_side_feed' ) ) { cvc_side_feed( array( 'slot' => 'des', 'text' => 'thi trắc nghiệm công chức viên chức', 'blocks' => array( 'fame', 'rec', 'blog' ) ), 'band' ); } // 12/11/2026
 get_footer();

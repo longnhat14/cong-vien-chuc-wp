@@ -86,6 +86,9 @@ if ( $preset ) {
 if ( $f['luu'] || '' !== $f['q'] ) {
 	cvc_seo_set_noindex();
 }
+if ( ! $preset && function_exists( 'cvc_kw_listing_index_rule' ) ) {
+	cvc_kw_listing_index_rule( $f ); // 09/12/2026: lọc khác ngoài tỉnh -> noindex, canonical /tuyen-dung/ (loại/ngành đã 301 về trang chủ đề)
+}
 
 $fresh = (string) ( $ov['freshness']['last_recruitment_published_at'] ?? '' );
 

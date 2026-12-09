@@ -40,7 +40,7 @@
 :root .ch-icon{width:21px;height:21px;display:inline-block;flex:none}
 :root .ch-menu-toggle{display:none;background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px;color:var(--navy)}
 :root .ch-footer{background:#0b1f35;color:#dbe4ed;padding:44px 0 24px;margin-top:70px}
-:root .ch-footer-grid{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;gap:28px;padding-bottom:30px}
+:root .ch-footer-grid{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr 1fr;gap:26px;padding-bottom:30px}
 :root .ch-footer .ch-brand-name{color:#fff}
 :root .ch-footer .ch-brand-sub{color:#d0dae5}
 :root .ch-footer p{color:#d0dae5;font-size:16px;max-width:330px;margin-top:15px}

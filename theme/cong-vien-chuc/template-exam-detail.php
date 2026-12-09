@@ -111,8 +111,16 @@ if ( $is_found && '' !== $mode_key ) {
 cvc_seo_set_title( $is_found ? (string) $exam['title'] : 'Chi tiết đề thi trắc nghiệm' );
 
 $breadcrumb_items = array( array( 'label' => 'Trang chủ', 'url' => home_url( '/' ) ) );
+// 09/12/2026: đề công chức / viên chức -> breadcrumb qua trang "Ôn thi công chức / viên chức".
+$kw_ex_text = $is_found ? mb_strtolower( (string) $exam['title'] ) : '';
+$kw_ex_key  = false !== mb_strpos( $kw_ex_text, 'viên chức' ) ? 'on-vien-chuc' : ( false !== mb_strpos( $kw_ex_text, 'công chức' ) ? 'on-cong-chuc' : '' );
+if ( '' !== $kw_ex_key && function_exists( 'cvc_kw_targets' ) ) {
+	$breadcrumb_items[] = array( 'label' => cvc_kw_targets()[ $kw_ex_key ]['label'], 'url' => cvc_kw_targets()[ $kw_ex_key ]['url'] );
+}
 if ( $rp_rec ) {
-	$breadcrumb_items[] = array( 'label' => 'Tuyển dụng', 'url' => cvc_recruitments_url() );
+	if ( '' === $kw_ex_key ) {
+		$breadcrumb_items[] = array( 'label' => 'Tuyển dụng', 'url' => cvc_recruitments_url() );
+	}
 	$breadcrumb_items[] = array( 'label' => wp_trim_words( (string) $rp_rec['title'], 9 ), 'url' => cvc_recruitment_url( (string) $rp_rec['slug'] ) );
 } elseif ( 'on-tap' === $mode_key ) {
 	$breadcrumb_items[] = array( 'label' => 'Luyện thi trắc nghiệm', 'url' => cvc_exams_mode_url( 'on-tap' ) );

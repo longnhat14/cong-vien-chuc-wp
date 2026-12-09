@@ -203,6 +203,15 @@ function cvc_pb_recruitment_list_url( string $kind, string $family, int $pid ): 
 	if ( ! $family && ! $pid && $kind && function_exists( 'cvc_rec_preset_url' ) ) {
 		return cvc_rec_preset_url( 'civil' === $kind ? 'cong-chuc' : 'vien-chuc' );
 	}
+	// 09/12/2026: loại + tỉnh -> trang tỉnh sạch; chỉ ngành -> trang chủ đề ngành (URL lọc /tuyen-dung/?loai= đã 301).
+	if ( ! $family && $pid && in_array( $kind, array( 'civil', 'public' ), true ) && function_exists( 'cvc_rec_geo_by_id' ) ) {
+		$key = 'civil' === $kind ? 'cong-chuc' : 'vien-chuc';
+		$g   = cvc_rec_geo_by_id( $key, $pid );
+		return $g ? cvc_rec_geo_url( $key, (string) $g['short'] ) : cvc_rec_preset_url( $key, 1, array( 'tinh' => $pid ) );
+	}
+	if ( $family && ! $kind && ! $pid && in_array( $family, array( 'education', 'health' ), true ) && function_exists( 'cvc_rec_preset_url' ) ) {
+		return cvc_rec_preset_url( 'education' === $family ? 'giao-vien' : 'y-te' );
+	}
 	return cvc_ci_url( array( 'loai' => $kind ? array( $kind ) : null, 'nhom' => $family ?: null, 'tinh' => $pid ?: null ) );
 }
 
