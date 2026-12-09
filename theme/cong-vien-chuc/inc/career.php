@@ -432,7 +432,7 @@ function cvc_rec_geo_render_links( string $preset_key, string $current_short = '
 	}
 	?>
 	<section class="rh-geo" aria-labelledby="rh-geo-h-<?php echo esc_attr( $preset_key ); ?>">
-		<div class="rh-sec-head"><h2 id="rh-geo-h-<?php echo esc_attr( $preset_key ); ?>"><?php echo esc_html( $pr['h1'] . ' theo tỉnh, thành phố' ); ?></h2><span>34 tỉnh, thành · số tin còn hạn</span></div>
+		<div class="rh-sec-head"><h2 id="rh-geo-h-<?php echo esc_attr( $preset_key ); ?>"><?php echo esc_html( $pr['h1'] . ' theo tỉnh, thành phố' ); ?></h2><span>34 tỉnh, thành · số tin còn hạn<?php if ( '' !== $current_short && isset( $list[ $current_short ] ) && function_exists( 'cvc_rec_all_url' ) ) : ?> · <a href="<?php echo esc_url( cvc_rec_all_url( (int) $list[ $current_short ]['id'] ) ); ?>"><?php echo esc_html( 'Mọi tin tuyển dụng ' . cvc_rec_all_label( (string) $list[ $current_short ]['name'] ) ); ?></a><?php endif; ?></span></div>
 		<ul class="rh-geo-list">
 			<?php foreach ( $list as $g ) : ?>
 				<?php $cur = $g['short'] === $current_short; ?>
@@ -509,7 +509,42 @@ function cvc_ci_statuses(): array {
 	);
 }
 
+/**
+ * 10/12/2026: trang "mọi tin tuyển dụng theo tỉnh" URL sạch /tuyen-dung/{tinh}/ (thay /tuyen-dung/?tinh=ID - 301).
+ * 34 tỉnh, thành sau sắp xếp 2025: slug ngắn => mã tỉnh trong CSDL.
+ */
+function cvc_rec_all_provinces(): array {
+	return array( 'ha-noi' => 2, 'cao-bang' => 3, 'tuyen-quang' => 4, 'dien-bien' => 5, 'lai-chau' => 6, 'son-la' => 7, 'lao-cai' => 8, 'thai-nguyen' => 9, 'lang-son' => 10, 'quang-ninh' => 11, 'bac-ninh' => 12, 'phu-tho' => 13, 'hai-phong' => 14, 'hung-yen' => 15, 'ninh-binh' => 16, 'thanh-hoa' => 17, 'nghe-an' => 18, 'ha-tinh' => 19, 'quang-tri' => 20, 'hue' => 21, 'da-nang' => 22, 'quang-ngai' => 23, 'gia-lai' => 24, 'khanh-hoa' => 25, 'dak-lak' => 26, 'lam-dong' => 27, 'dong-nai' => 28, 'ho-chi-minh' => 29, 'tay-ninh' => 30, 'dong-thap' => 31, 'vinh-long' => 32, 'an-giang' => 33, 'can-tho' => 34, 'ca-mau' => 35 );
+}
+
+function cvc_rec_all_short( int $province_id ): string {
+	$s = array_search( $province_id, cvc_rec_all_provinces(), true );
+
+	return false === $s ? '' : (string) $s;
+}
+
+function cvc_rec_all_url( int $province_id, int $page = 1 ): string {
+	$s = cvc_rec_all_short( $province_id );
+	if ( '' === $s ) {
+		return cvc_ci_url( array( 'tinh' => $province_id ), $page );
+	}
+
+	return home_url( '/tuyen-dung/' . $s . '/' . ( $page > 1 ? 'page/' . $page . '/' : '' ) );
+}
+
+/** Tên tỉnh dùng trong tiêu đề: bỏ "Tỉnh/Thành phố"; Hồ Chí Minh -> TPHCM. */
+function cvc_rec_all_label( string $name ): string {
+	$n = trim( (string) preg_replace( '/^(Tỉnh|Thành phố)\s+/u', '', $name ) );
+
+	return 'Hồ Chí Minh' === $n ? 'TPHCM' : $n;
+}
+
 function cvc_ci_url( array $args = array(), int $page = 1 ): string {
+	// 10/12/2026: chỉ lọc tỉnh -> URL sạch /tuyen-dung/{tinh}/.
+	$only = array_filter( $args, static fn ( $v ) => null !== $v && '' !== $v && array() !== $v );
+	if ( array( 'tinh' ) === array_keys( $only ) && function_exists( 'cvc_rec_all_short' ) && '' !== cvc_rec_all_short( (int) $only['tinh'] ) ) {
+		return cvc_rec_all_url( (int) $only['tinh'], $page );
+	}
 	$base = $page > 1 ? home_url( '/tuyen-dung/page/' . $page . '/' ) : home_url( '/tuyen-dung/' );
 	$args = array_filter( $args, static fn ( $v ) => null !== $v && '' !== $v && array() !== $v );
 

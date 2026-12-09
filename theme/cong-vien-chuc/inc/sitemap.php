@@ -95,6 +95,15 @@ function cvc_sitemap_render(): void {
 			}
 		}
 	}
+	// 10/12/2026: mọi tin tuyển dụng theo tỉnh /tuyen-dung/{tinh}/ - chỉ tỉnh có tin còn hạn.
+	if ( function_exists( 'cvc_ci_api' ) && function_exists( 'cvc_rec_all_url' ) ) {
+		$ov = cvc_ci_api( '/api/career/overview', array(), null, 10, 600 );
+		foreach ( $ov['ok'] ? (array) ( $ov['data']['data']['provinces'] ?? array() ) : array() as $p ) {
+			if ( is_array( $p ) && (int) ( $p['open_count'] ?? 0 ) > 0 && '' !== cvc_rec_all_short( (int) $p['id'] ) ) {
+				$rows[] = array( 'path' => (string) wp_parse_url( cvc_rec_all_url( (int) $p['id'] ), PHP_URL_PATH ), 'lastmod' => cvc_sitemap_lastmod( $data['notices'] ) );
+			}
+		}
+	}
 	// 12/11/2026: báo cáo tuyển dụng theo tháng + câu hay sai nhất (trang dữ liệu gốc, đổi theo tháng).
 	$rm = get_transient( 'cvc_sitemap_rm' );
 	if ( ! is_array( $rm ) ) {

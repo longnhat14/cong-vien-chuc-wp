@@ -210,6 +210,11 @@ function cvc_kw_filter_redirect(): void {
 			unset( $q[ $k ] );
 		}
 	}
+	// 10/12/2026: chỉ lọc tỉnh -> trang sạch /tuyen-dung/{tinh}/ (mọi loại tin của tỉnh).
+	if ( array( 'tinh' ) === array_keys( $q ) && '' === (string) get_query_var( 'cvc_rec_all_tinh' ) && function_exists( 'cvc_rec_all_short' ) && '' !== cvc_rec_all_short( absint( $q['tinh'] ) ) ) {
+		wp_safe_redirect( cvc_rec_all_url( absint( $q['tinh'] ), max( 1, absint( get_query_var( 'cvc_paged' ) ) ) ), 301, 'Cong Vien Chuc' );
+		exit;
+	}
 	$extra = array_diff( array_keys( $q ), array( 'loai', 'nhom', 'tinh' ) );
 	if ( $extra || ( isset( $q['loai'] ) && isset( $q['nhom'] ) ) ) {
 		return;
@@ -244,7 +249,7 @@ function cvc_kw_filter_redirect(): void {
 }
 
 /** /tuyen-dung/ có bộ lọc khác ngoài tỉnh (nhiều loại, trạng thái, sắp xếp, phương thức…) -> noindex, canonical /tuyen-dung/. */
-function cvc_kw_listing_index_rule( array $f ): void {
+function cvc_kw_listing_index_rule( array $f, string $canonical = '' ): void {
 	$q = array();
 	wp_parse_str( (string) wp_parse_url( (string) ( $_SERVER['REQUEST_URI'] ?? '' ), PHP_URL_QUERY ), $q ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
 	foreach ( array_keys( $q ) as $k ) {
@@ -254,7 +259,7 @@ function cvc_kw_listing_index_rule( array $f ): void {
 	}
 	if ( array_diff( array_keys( $q ), array( 'tinh' ) ) ) {
 		cvc_seo_set_noindex();
-		cvc_seo_set_canonical( cvc_ci_url() );
+		cvc_seo_set_canonical( '' !== $canonical ? $canonical : cvc_ci_url() );
 	}
 }
 

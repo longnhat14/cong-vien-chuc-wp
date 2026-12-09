@@ -16,7 +16,10 @@ $paged     = max( 1, absint( get_query_var( 'cvc_paged' ) ) );
 // 28/10/2026: trang chủ đề theo loại (cvc_rec_presets) - xem template-rec-hub.php.
 $preset_key = (string) get_query_var( 'cvc_rec_preset' );
 $preset     = cvc_rec_presets()[ $preset_key ] ?? null;
-$f          = cvc_ci_filters_from_request( $preset ? $_GET + $preset['filter'] : $_GET ); // phpcs:ignore WordPress.Security.NonceVerification
+// 10/12/2026: /tuyen-dung/{tinh}/ = mọi tin của 1 tỉnh (URL sạch thay ?tinh=ID).
+$rall_short = (string) get_query_var( 'cvc_rec_all_tinh' );
+$rall_id    = '' !== $rall_short ? (int) ( cvc_rec_all_provinces()[ $rall_short ] ?? 0 ) : 0;
+$f          = cvc_ci_filters_from_request( $preset ? $_GET + $preset['filter'] : ( $rall_id ? array( 'tinh' => $rall_id ) + $_GET : $_GET ) ); // phpcs:ignore WordPress.Security.NonceVerification
 $token     = cvc_auth_token();
 $logged_in = null !== $token;
 if ( $logged_in ) {
@@ -86,8 +89,26 @@ if ( $preset ) {
 if ( $f['luu'] || '' !== $f['q'] ) {
 	cvc_seo_set_noindex();
 }
+// 10/12/2026: trang mọi tin theo tỉnh - tiêu đề/mô tả riêng, chỉ index khi tỉnh có tin còn hạn.
+$rall_open  = 0;
+$rall_label = '';
+if ( $rall_id ) {
+	foreach ( $provinces as $p ) {
+		if ( (int) $p['id'] === $rall_id ) {
+			$rall_open = (int) ( $p['open_count'] ?? 0 );
+		}
+	}
+	$rall_label = cvc_rec_all_label( '' !== $province_name ? $province_name : $rall_short );
+	$rall_y     = function_exists( 'cvc_rec_year' ) ? cvc_rec_year() : (int) wp_date( 'Y' );
+	$title      = 'Tuyển dụng ' . $rall_label . ' ' . $rall_y;
+	cvc_seo_set_title( $title . ': công chức, viên chức, hợp đồng' );
+	cvc_seo_set_description( sprintf( 'Tin tuyển dụng tại %s năm %d%s: công chức, viên chức, lao động hợp đồng từ nguồn chính thức, kèm hạn nộp, chỉ tiêu, vị trí và đề ôn thi theo từng tin.', 'TPHCM' === $rall_label ? 'TPHCM' : $province_name, $rall_y, $rall_open > 0 ? ': ' . $rall_open . ' thông báo còn hạn nộp' : '' ) );
+	if ( 0 === $rall_open || $paged > 1 ) {
+		cvc_seo_set_noindex();
+	}
+}
 if ( ! $preset && function_exists( 'cvc_kw_listing_index_rule' ) ) {
-	cvc_kw_listing_index_rule( $f ); // 09/12/2026: lọc khác ngoài tỉnh -> noindex, canonical /tuyen-dung/ (loại/ngành đã 301 về trang chủ đề)
+	cvc_kw_listing_index_rule( $f, $rall_id ? cvc_rec_all_url( $rall_id ) : '' ); // 09/12/2026: lọc khác ngoài tỉnh -> noindex (loại/ngành đã 301 về trang chủ đề)
 }
 
 $fresh = (string) ( $ov['freshness']['last_recruitment_published_at'] ?? '' );
@@ -97,12 +118,23 @@ get_header();
 <main id="main" class="dz-main ci" data-tab="<?php echo esc_attr( $f['tab'] ); ?>">
 	<section class="ci-hero">
 		<div class="ci-wrap">
-			<?php cvc_render_breadcrumbs( $preset ? array( array( 'label' => 'Trang chủ', 'url' => home_url( '/' ) ), array( 'label' => 'Tuyển dụng', 'url' => cvc_ci_url() ), array( 'label' => $preset['h1'] ) ) : array( array( 'label' => 'Trang chủ', 'url' => home_url( '/' ) ), array( 'label' => 'Tuyển dụng' ) ) ); ?>
+			<?php cvc_render_breadcrumbs( $preset ? array( array( 'label' => 'Trang chủ', 'url' => home_url( '/' ) ), array( 'label' => 'Tuyển dụng', 'url' => cvc_ci_url() ), array( 'label' => $preset['h1'] ) ) : ( $rall_id ? array( array( 'label' => 'Trang chủ', 'url' => home_url( '/' ) ), array( 'label' => 'Tuyển dụng', 'url' => cvc_ci_url() ), array( 'label' => $rall_label ) ) : array( array( 'label' => 'Trang chủ', 'url' => home_url( '/' ) ), array( 'label' => 'Tuyển dụng' ) ) ) ); ?>
 			<div class="ci-hero-row">
 				<div>
 					<div class="ci-eyebrow"><i class="ci-pulse" aria-hidden="true"></i> Tuyển dụng · Đề thi · Văn bản · Lộ trình</div>
 					<h1><?php echo esc_html( $preset || '' !== $f['nhom'] || '' !== $province_name ? $title : 'Từ cơ hội tuyển dụng đến lộ trình chinh phục' ); ?></h1>
+					<?php if ( $rall_id ) : ?>
+						<p><?php echo esc_html( ( $rall_open > 0 ? 'Có ' . $rall_open . ' thông báo tuyển dụng tại ' . $rall_label . ' đang nhận hồ sơ' : 'Thông báo tuyển dụng tại ' . $rall_label ) . ' - công chức, viên chức, lao động hợp đồng và đơn vị khác - lấy từ nguồn chính thức, kèm hạn nộp, chỉ tiêu và đề ôn thi theo từng tin.' ); ?></p>
+						<p class="ci-meta" aria-label="Theo loại tại <?php echo esc_attr( $rall_label ); ?>">
+							<?php foreach ( array( 'vien-chuc' => 'viên chức', 'cong-chuc' => 'công chức' ) as $rk => $rn ) : ?>
+								<?php $rg = function_exists( 'cvc_rec_geo_by_id' ) ? cvc_rec_geo_by_id( $rk, $rall_id ) : null; ?>
+								<?php if ( $rg ) : ?><a class="ci-pill is-blue" href="<?php echo esc_url( cvc_rec_geo_url( $rk, (string) $rg['short'] ) ); ?>" data-cvc-go="rall-type"><?php echo esc_html( 'Tuyển dụng ' . $rn . ' ' . $rall_label . ( (int) ( $rg['open_count'] ?? 0 ) > 0 ? ' (' . (int) $rg['open_count'] . ')' : '' ) ); ?></a> <?php endif; ?>
+							<?php endforeach; ?>
+							<a class="ci-pill is-gray" href="<?php echo esc_url( cvc_rec_preset_url( 'hop-dong', 1, array( 'tinh' => $rall_id ) ) ); ?>">Lao động hợp đồng</a>
+						</p>
+					<?php else : ?>
 					<p>Tìm cơ hội còn hạn từ nguồn chính thức, xem đề thi và văn bản liên quan, hiểu vì sao nội dung được đề xuất — rồi biến mục tiêu dự tuyển thành kế hoạch học tập rõ ràng.</p>
+					<?php endif; ?>
 					<?php $cvc_emp_set = function_exists( 'cvc_employer_public_settings' ) ? cvc_employer_public_settings() : array(); ?>
 					<?php if ( ! empty( $cvc_emp_set['private_enabled'] ) ) : ?>
 						<p class="ci-meta" aria-label="Khu vực tuyển dụng"><a class="ci-pill <?php echo '' === ( $f['khu-vuc'] ?? '' ) ? 'is-blue' : 'is-gray'; ?>" href="<?php echo esc_url( cvc_ci_url() ); ?>">Công chức, viên chức</a> <a class="ci-pill <?php echo 'ngoai-cong-lap' === ( $f['khu-vuc'] ?? '' ) ? 'is-blue' : 'is-gray'; ?>" href="<?php echo esc_url( cvc_ci_url( array( 'khu-vuc' => 'ngoai-cong-lap' ) ) ); ?>">Đơn vị ngoài công lập</a> <a class="ci-pill is-gray" href="<?php echo esc_url( cvc_employer_landing_url() ); ?>">Đơn vị đăng tin miễn phí →</a></p>

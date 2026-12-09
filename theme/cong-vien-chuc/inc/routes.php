@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // Tăng số này khi thêm/sửa rewrite rule để buộc flush lại đúng 1 lần.
-const CVC_REWRITE_VERSION = '36';
+const CVC_REWRITE_VERSION = '37';
 
 /**
  * Section hợp lệ của /tai-khoan/{section}/ (Phase 10) - map slug tiếng
@@ -57,6 +57,10 @@ function cvc_register_rewrite_rules(): void {
 		add_rewrite_rule( '^' . $cvc_p . '/page/([0-9]+)/?$', 'index.php?cvc_page=exams&cvc_exam_mode=on-tap&cvc_exam_track=' . $cvc_k . '&cvc_paged=$matches[1]', 'top' );
 		add_rewrite_rule( '^' . $cvc_p . '/?$', 'index.php?cvc_page=exams&cvc_exam_mode=on-tap&cvc_exam_track=' . $cvc_k, 'top' );
 	}
+	// 10/12/2026: mọi tin tuyển dụng theo tỉnh /tuyen-dung/{tinh}/ (34 slug cố định - trước luật chi tiết tin /tuyen-dung/{slug}/).
+	$cvc_all_re = implode( '|', array_map( 'preg_quote', array_keys( cvc_rec_all_provinces() ) ) );
+	add_rewrite_rule( '^tuyen-dung/(' . $cvc_all_re . ')/page/([0-9]+)/?$', 'index.php?cvc_page=recruitments&cvc_rec_all_tinh=$matches[1]&cvc_paged=$matches[2]', 'top' );
+	add_rewrite_rule( '^tuyen-dung/(' . $cvc_all_re . ')/?$', 'index.php?cvc_page=recruitments&cvc_rec_all_tinh=$matches[1]', 'top' );
 	// 28/10/2026 (v2): trang chủ đề tuyển dụng URL ngắn (/tuyen-cong-chuc/, /tuyen-vien-chuc/, /tuyen-giao-vien/,
 	// /tuyen-dung-y-te/, /tuyen-dung/hop-dong/). URL cũ /tuyen-dung/{key}/ vẫn khớp để cvc_rec_legacy_redirect() chuyển 301.
 	foreach ( cvc_rec_presets() as $cvc_k => $cvc_pr ) {
@@ -440,6 +444,7 @@ function cvc_register_query_vars( array $vars ): array {
 	$vars[] = 'cvc_exam_track';
 	$vars[] = 'cvc_rec_preset';
 	$vars[] = 'cvc_rec_tinh';
+	$vars[] = 'cvc_rec_all_tinh';
 	$vars[] = 'cvc_account_section';
 	$vars[] = 'cvc_attempt_id';
 	$vars[] = 'cvc_document_slug';
