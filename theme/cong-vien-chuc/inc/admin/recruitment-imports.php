@@ -26,6 +26,100 @@ function cvc_imports_badge( string $status, string $label ): string {
 	return '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full border ' . esc_attr( $map[ $status ] ?? 'bg-slate-100 text-slate-700 border-slate-300' ) . '">' . esc_html( $label ) . '</span>';
 }
 
+/**
+ * 09/12/2026: hop "Tin da co" sau khi tai tep trung (thay thong bao loi do).
+ * Gom theo tin; chi goi y "Van tai len" khi khong co tin nao con hieu luc trung tep.
+ */
+function cvc_imports_render_duplicate_box(): void {
+	$key = isset( $_GET['trung'] ) ? sanitize_key( wp_unslash( (string) $_GET['trung'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
+	if ( '' === $key ) {
+		return;
+	}
+	$dup = get_transient( 'cvc_impdup_' . $key );
+	if ( ! is_array( $dup ) ) {
+		return;
+	}
+	$matches = (array) ( $dup['matches'] ?? array() );
+	$recs    = array();
+	$queue   = array();
+	$imports = array();
+	$dupe    = array();
+	foreach ( $matches as $m ) {
+		$m      = (array) $m;
+		$file   = (string) ( $m['file'] ?? '' );
+		$dupe[] = $file;
+		if ( ! empty( $m['recruitment_id'] ) ) {
+			$rid = (int) $m['recruitment_id'];
+			if ( ! isset( $recs[ $rid ] ) ) {
+				$recs[ $rid ] = array(
+					'title'  => (string) ( $m['recruitment_title'] ?? '' ),
+					'status' => (string) ( $m['recruitment_status'] ?? '' ),
+					'label'  => (string) ( $m['status_label'] ?? '' ),
+					'slug'   => (string) ( $m['recruitment_slug'] ?? '' ),
+					'files'  => array(),
+				);
+			}
+			$recs[ $rid ]['files'][] = $file;
+		} elseif ( ! empty( $m['ingestion_item_id'] ) ) {
+			$queue[ (int) $m['ingestion_item_id'] ][] = $file;
+		} elseif ( ! empty( $m['import_id'] ) ) {
+			$imports[ (int) $m['import_id'] ][] = $file;
+		}
+	}
+	$new_files = array_values( array_diff( (array) ( $dup['files'] ?? array() ), $dupe ) );
+	$live      = false;
+	foreach ( $recs as $r ) {
+		if ( 'expired' !== $r['status'] ) {
+			$live = true;
+		}
+	}
+	$link = 'text-xs font-bold px-2.5 py-1 rounded-lg border border-sky-300 bg-white text-sky-900 hover:bg-sky-100';
+	?>
+	<section class="rounded-2xl border border-sky-200 bg-sky-50 p-4 space-y-3 text-sm text-sky-950" role="status">
+		<h2 class="text-base font-black"><?php echo esc_html( $recs ? 'Tin này đã có trên hệ thống — không cần tải lại' : 'Tệp này đã có trên hệ thống' ); ?></h2>
+		<p>Hệ thống so sánh từng tệp và thấy <?php echo (int) count( $dupe ); ?> tệp trùng khớp hoàn toàn với tệp đã lưu, nên <b>chưa tạo lần nhập mới</b> (không tốn phí đọc chữ/AI).</p>
+		<?php if ( $recs ) : ?>
+			<ul class="space-y-2">
+				<?php foreach ( $recs as $rid => $r ) : ?>
+					<li class="rounded-xl bg-white border border-sky-200 p-3 space-y-1.5">
+						<div class="font-bold text-ink">Tin #<?php echo (int) $rid; ?> · <?php echo esc_html( $r['title'] ); ?> <span class="text-xs font-bold px-1.5 py-0.5 rounded bg-sky-100 text-sky-900"><?php echo esc_html( $r['label'] ); ?></span></div>
+						<div class="text-xs text-ink-muted">Trùng <?php echo (int) count( $r['files'] ); ?> tệp: <?php echo esc_html( implode( ', ', $r['files'] ) ); ?></div>
+						<div class="flex flex-wrap gap-2 pt-1">
+							<?php if ( 'published' === $r['status'] && '' !== $r['slug'] ) : ?>
+								<a class="<?php echo esc_attr( $link ); ?>" href="<?php echo esc_url( cvc_recruitment_url( $r['slug'] ) ); ?>" target="_blank" rel="noopener">Xem tin trên site</a>
+							<?php endif; ?>
+							<a class="<?php echo esc_attr( $link ); ?>" href="<?php echo esc_url( cvc_admin_url( 'recruitments', (int) $rid ) ); ?>">Mở / sửa tin trong quản trị</a>
+						</div>
+					</li>
+				<?php endforeach; ?>
+			</ul>
+		<?php endif; ?>
+		<?php if ( $queue ) : ?>
+			<p>Đang ở hàng chờ thu thập:
+				<?php foreach ( $queue as $iid => $fs ) : ?>
+					<a class="font-bold underline" href="<?php echo esc_url( cvc_admin_url( 'thu-thap', (int) $iid ) ); ?>">mục #<?php echo (int) $iid; ?></a> (<?php echo esc_html( implode( ', ', $fs ) ); ?>)
+				<?php endforeach; ?>
+			</p>
+		<?php endif; ?>
+		<?php if ( $imports ) : ?>
+			<p>Đã tải lên ở lần nhập trước:
+				<?php foreach ( $imports as $iid => $fs ) : ?>
+					<a class="font-bold underline" href="<?php echo esc_url( cvc_imports_url( (int) $iid ) ); ?>">#<?php echo (int) $iid; ?></a> (<?php echo esc_html( implode( ', ', $fs ) ); ?>)
+				<?php endforeach; ?>
+			</p>
+		<?php endif; ?>
+		<?php if ( $new_files ) : ?>
+			<p class="text-xs">Tệp chưa có trên hệ thống: <?php echo esc_html( implode( ', ', $new_files ) ); ?>. Nếu đây là phụ lục bổ sung của tin trên, hãy mở tin và cập nhật trực tiếp thay vì tạo tin mới.</p>
+		<?php endif; ?>
+		<?php if ( $live ) : ?>
+			<p class="text-xs text-sky-900">Nếu tin có sẵn thiếu hoặc sai thông tin, hãy sửa trực tiếp tin đó. Tích "Vẫn tải lên" lúc này sẽ tạo <b>tin thứ hai trùng</b> với tin đang có.</p>
+		<?php else : ?>
+			<p class="text-xs text-sky-900">Nếu đây là một đợt tuyển mới dùng lại cùng tệp, tích "Vẫn tải lên dù tệp đã có" ở form bên dưới rồi gửi lại.</p>
+		<?php endif; ?>
+	</section>
+	<?php
+}
+
 function cvc_admin_render_imports_index(): void {
 	$list  = cvc_admin_api_get( '/api/admin/recruitment-imports', array( 'limit' => 30 ) );
 	$rows  = $list['ok'] ? (array) ( $list['data']['data'] ?? array() ) : array();
@@ -37,6 +131,8 @@ function cvc_admin_render_imports_index(): void {
 		<p class="text-sm text-ink-muted">Tải công văn, phụ lục chỉ tiêu, ảnh chụp thông báo… Hệ thống đọc chữ (cả bản scan/ảnh), AI tách thông tin và vị trí, rồi đưa bản nháp vào hàng chờ để bạn xem trước, sửa và duyệt. Không tự đăng.</p>
 	</header>
 	<?php cvc_ingestion_tabs( 'nhap-tep' ); ?>
+
+	<?php cvc_imports_render_duplicate_box(); ?>
 
 	<?php if ( $can ) : ?>
 		<form method="post" enctype="multipart/form-data" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="dz-card space-y-4" data-cvc-import-form>
@@ -307,9 +403,20 @@ function cvc_admin_handle_import(): void {
 		);
 		if ( ! $result['ok'] ) {
 			$msg = cvc_admin_error_message( $result );
-			// 21/10/2026: tep trung voi tep da co -> chi ro tin / lan nhap, goi y "Van tai len".
+			// 09/12/2026: tep trung -> khong bao loi do cut lung; hien hop thong tin co link toi tin/hang cho/lan nhap da co.
 			if ( 409 === (int) ( $result['status'] ?? 0 ) && 'duplicate_file' === ( $result['data']['code'] ?? '' ) ) {
-				$msg = (string) ( $result['data']['message'] ?? 'Tệp đã có trên hệ thống.' ) . ' Không tải lên lại. Nếu vẫn muốn tạo lần nhập mới, tích "Vẫn tải lên dù tệp đã có" rồi gửi lại.';
+				$key = strtolower( wp_generate_password( 12, false, false ) );
+				set_transient(
+					'cvc_impdup_' . $key,
+					array(
+						'matches' => array_values( (array) ( $result['data']['data']['duplicates'] ?? array() ) ),
+						'files'   => array_values( array_map( static fn ( $f ) => (string) $f[1], $files ) ),
+						'message' => (string) ( $result['data']['message'] ?? '' ),
+					),
+					30 * MINUTE_IN_SECONDS
+				);
+				wp_safe_redirect( add_query_arg( 'trung', $key, cvc_imports_url() ) );
+				exit;
 			}
 			cvc_admin_redirect( $back, 'error', $msg );
 			return;
