@@ -280,6 +280,8 @@ get_header();
 			} elseif ( 'nhap-tep' === $cvc_ing_view ) {
 				$cvc_imp_id = absint( $_GET['id'] ?? 0 ); // phpcs:ignore WordPress.Security.NonceVerification
 				$cvc_imp_id ? cvc_admin_render_import_detail( $cvc_imp_id ) : cvc_admin_render_imports_index();
+			} elseif ( 'chua-dang' === $cvc_ing_view ) {
+				cvc_admin_render_imports_pending();
 			} elseif ( 'nguon' === $cvc_ing_view ) {
 				cvc_admin_render_ingestion_sources();
 			} elseif ( 'kiem-tra' === $cvc_ing_view ) {

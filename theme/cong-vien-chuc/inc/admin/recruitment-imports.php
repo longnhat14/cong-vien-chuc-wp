@@ -120,6 +120,81 @@ function cvc_imports_render_duplicate_box(): void {
 	<?php
 }
 
+/**
+ * 09/12/2026: muc "Chua dang duoc" - lan nhap tu tep chua thanh tin (loi, bi chan, cho duyet, ket) kem ly do + nut Dang ngay.
+ */
+function cvc_admin_render_imports_pending(): void {
+	$res  = cvc_admin_api_get( '/api/admin/recruitment-imports', array( 'pending' => 1, 'days' => 90 ) );
+	$rows = $res['ok'] ? (array) ( $res['data']['data'] ?? array() ) : array();
+	$can  = cvc_admin_can( 'recruitment.publish' );
+	$btn  = 'px-3 py-1.5 rounded-lg text-xs font-bold';
+	$kind = array(
+		'round'     => array( 'Bị xếp là văn bản của đợt', 'bg-amber-50 text-amber-800 border-amber-200' ),
+		'duplicate' => array( 'Trùng tin', 'bg-amber-50 text-amber-800 border-amber-200' ),
+		'ignored'   => array( 'Không phải TB tuyển dụng', 'bg-slate-100 text-slate-700 border-slate-300' ),
+		'invalid'   => array( 'Thiếu / sai thông tin', 'bg-red-50 text-red-700 border-red-200' ),
+		'error'     => array( 'Lỗi khi đăng', 'bg-red-50 text-red-700 border-red-200' ),
+		'failed'    => array( 'Lỗi đọc / phân tích', 'bg-red-50 text-red-700 border-red-200' ),
+		'stuck'     => array( 'Kẹt xử lý', 'bg-red-50 text-red-700 border-red-200' ),
+		'other'     => array( 'Khác', 'bg-slate-100 text-slate-700 border-slate-300' ),
+		'waiting'   => array( 'Chờ duyệt', 'bg-sky-50 text-sky-800 border-sky-200' ),
+	);
+	$blocked = array_values( array_filter( $rows, static fn ( $r ) => ! empty( $r['blocked'] ) ) );
+	$waiting = array_values( array_filter( $rows, static fn ( $r ) => empty( $r['blocked'] ) && 'waiting' === ( $r['kind'] ?? '' ) ) );
+	?>
+	<header>
+		<h1 class="text-2xl font-black text-ink">Tin chưa đăng được</h1>
+		<p class="text-sm text-ink-muted">Các lần "Tạo tin từ tệp" trong 90 ngày chưa thành tin công khai, kèm lý do. Tin từ nguồn không phải .gov.vn/.edu.vn vẫn đăng được (nhãn "Nguồn sưu tầm").</p>
+	</header>
+	<?php cvc_ingestion_tabs( 'chua-dang' ); ?>
+	<?php if ( ! $res['ok'] ) : ?>
+		<?php cvc_render_error_state( cvc_admin_error_message( $res ) ); ?>
+		<?php return; ?>
+	<?php endif; ?>
+	<?php
+	$render = static function ( array $list, string $heading, string $empty ) use ( $kind, $can, $btn ): void {
+		?>
+		<section class="dz-card space-y-2">
+			<h2 class="text-base font-black text-ink"><?php echo esc_html( $heading . ' (' . count( $list ) . ')' ); ?></h2>
+			<?php if ( empty( $list ) ) : ?>
+				<p class="text-sm text-ink-muted"><?php echo esc_html( $empty ); ?></p>
+			<?php else : ?>
+				<ul class="divide-y divide-slate-200 text-sm">
+					<?php foreach ( $list as $r ) : ?>
+						<?php $k = $kind[ (string) ( $r['kind'] ?? 'other' ) ] ?? $kind['other']; ?>
+						<li class="py-3 space-y-1.5">
+							<div class="flex flex-wrap items-center gap-2">
+								<span class="text-[11px] font-bold px-2 py-0.5 rounded-full border <?php echo esc_attr( $k[1] ); ?>"><?php echo esc_html( $k[0] ); ?></span>
+								<?php if ( ! empty( $r['curated'] ) ) : ?><span class="text-[11px] px-1.5 py-0.5 rounded bg-acc-soft text-acc font-bold">Nguồn sưu tầm</span><?php endif; ?>
+								<?php if ( ! empty( $r['auto_publish'] ) ) : ?><span class="text-[11px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-bold">Đã chọn đăng luôn</span><?php endif; ?>
+								<a class="font-bold text-ink hover:text-acc-2 min-w-0" href="<?php echo esc_url( cvc_imports_url( (int) $r['id'] ) ); ?>">#<?php echo (int) $r['id']; ?> · <?php echo esc_html( (string) $r['title'] ); ?></a>
+							</div>
+							<p class="text-xs text-ink-2"><?php echo esc_html( (string) $r['reason'] ); ?></p>
+							<div class="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
+								<span><?php echo esc_html( 'Tải lên ' . cvc_ingestion_date( $r['created_at'] ?? '' ) . ( ! empty( $r['creator'] ) ? ' · ' . $r['creator'] : '' ) . ( ! empty( $r['province'] ) ? ' · ' . $r['province'] : '' ) . ( ! empty( $r['deadline'] ) ? ' · hạn nộp ' . cvc_ingestion_date( $r['deadline'] ) : '' ) ); ?></span>
+								<a class="<?php echo esc_attr( $btn ); ?> bg-white border border-slate-300 text-ink hover:bg-acc-soft" href="<?php echo esc_url( cvc_imports_url( (int) $r['id'] ) ); ?>">Xem lần nhập</a>
+								<?php if ( ! empty( $r['ingestion_item_id'] ) && 'review' === $r['status'] ) : ?>
+									<a class="<?php echo esc_attr( $btn ); ?> bg-white border border-slate-300 text-ink hover:bg-acc-soft" href="<?php echo esc_url( cvc_admin_url( 'thu-thap', (int) $r['ingestion_item_id'] ) ); ?>">Sửa bản nháp</a>
+								<?php endif; ?>
+								<?php if ( $can && ! empty( $r['can_publish'] ) && 'review' === $r['status'] ) : ?>
+									<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="inline" data-cvc-confirm="Đăng bản nháp #<?php echo (int) $r['id']; ?> thành tin tuyển dụng công khai?">
+										<?php wp_nonce_field( 'cvc_admin_import' ); ?>
+										<input type="hidden" name="action" value="cvc_admin_import"><input type="hidden" name="op" value="publish"><input type="hidden" name="id" value="<?php echo (int) $r['id']; ?>"><input type="hidden" name="back" value="chua-dang">
+										<button type="submit" class="<?php echo esc_attr( $btn ); ?> bg-emerald-600 text-white hover:bg-emerald-700"><?php echo 'duplicate' === ( $r['kind'] ?? '' ) ? 'Vẫn đăng thành tin riêng' : 'Đăng ngay'; ?></button>
+									</form>
+								<?php endif; ?>
+							</div>
+						</li>
+					<?php endforeach; ?>
+				</ul>
+			<?php endif; ?>
+		</section>
+		<?php
+	};
+	$render( $blocked, 'Bị chặn / lỗi', 'Không có lần nhập nào bị chặn.' );
+	$render( $waiting, 'Đủ thông tin, chờ duyệt', 'Không có bản nháp nào đang chờ.' );
+}
+
 function cvc_admin_render_imports_index(): void {
 	$list  = cvc_admin_api_get( '/api/admin/recruitment-imports', array( 'limit' => 30 ) );
 	$rows  = $list['ok'] ? (array) ( $list['data']['data'] ?? array() ) : array();
@@ -170,6 +245,12 @@ function cvc_admin_render_imports_index(): void {
 					<label class="flex items-center gap-2"><input type="radio" name="personal_exams" value="<?php echo esc_attr( $k ); ?>" class="accent-acc-2" <?php checked( 'inherit', $k ); ?>> <?php echo esc_html( $lbl ); ?></label>
 				<?php endforeach; ?>
 			</fieldset>
+			<?php if ( cvc_admin_can( 'recruitment.publish' ) ) : ?>
+				<label class="flex items-start gap-2 text-sm text-ink-2">
+					<input type="checkbox" name="auto_publish" value="1" class="mt-1 accent-acc-2">
+					<span><b>Đăng luôn</b> khi phân tích xong, không chờ duyệt tay <span class="text-ink-muted">(kể cả nguồn không phải .gov.vn/.edu.vn - tin mang nhãn "Nguồn sưu tầm"; vẫn không đăng nếu thiếu tiêu đề/tỉnh hoặc trùng tin đã có. Tin không đăng được nằm ở mục <a class="text-acc font-bold" href="<?php echo esc_url( cvc_admin_url( 'thu-thap', null, array( 'xem' => 'chua-dang' ) ) ); ?>">Chưa đăng được</a>)</span></span>
+				</label>
+			<?php endif; ?>
 			<label class="flex items-start gap-2 text-sm text-ink-2">
 				<input type="checkbox" name="allow_duplicate" value="1" class="mt-1 accent-acc-2">
 				<span>Vẫn tải lên dù tệp đã có trên hệ thống <span class="text-ink-muted">(mặc định: hệ thống báo ngay nếu tệp trùng với tin đã đăng, hàng chờ hoặc lần nhập trước, không tốn phí đọc chữ/AI)</span></span>
@@ -265,7 +346,19 @@ function cvc_admin_render_import_detail( int $id ): void {
 			<?php if ( ! empty( $d['recruitment_id'] ) ) : ?>
 				<a class="<?php echo esc_attr( $btn ); ?> bg-white border border-slate-300 text-ink hover:bg-acc-soft" href="<?php echo esc_url( cvc_admin_url( 'recruitments', (int) $d['recruitment_id'] ) ); ?>">Tin #<?php echo (int) $d['recruitment_id']; ?></a>
 			<?php endif; ?>
+			<?php
+			$blk = (array) ( $d['block'] ?? array() );
+			if ( 'review' === $d['status'] && ! empty( $blk['can_publish'] ) && cvc_admin_can( 'recruitment.publish' ) ) {
+				$pl = 'duplicate' === ( $blk['kind'] ?? '' ) ? 'Vẫn đăng thành tin riêng' : 'Đăng ngay';
+				echo $op_form( 'publish', $pl, $btn . ' bg-emerald-600 text-white hover:bg-emerald-700', array(), 'Đăng bản nháp này thành tin tuyển dụng công khai?' ); // phpcs:ignore WordPress.Security.EscapeOutput
+			}
+			?>
 		</div>
+		<?php if ( 'review' === $d['status'] && ! empty( $blk['blocked'] ) ) : ?>
+			<p class="text-sm rounded-xl border border-amber-300 bg-amber-50 text-amber-900 px-3 py-2"><b>Chưa đăng được:</b> <?php echo esc_html( (string) $blk['reason'] ); ?></p>
+		<?php elseif ( ! empty( $d['auto_publish'] ) && 'review' === $d['status'] ) : ?>
+			<p class="text-xs text-ink-muted">Lần nhập này chọn "Đăng luôn".</p>
+		<?php endif; ?>
 	</header>
 
 	<?php if ( $draft ) : ?>
@@ -297,13 +390,13 @@ function cvc_admin_render_import_detail( int $id ): void {
 			<?php endif; ?>
 			<?php
 			$issues = array_merge( (array) ( $draft['validation_errors'] ?? array() ), (array) ( $draft['plan_errors'] ?? array() ) );
-			if ( 'qa_pending' !== ( $draft['state'] ?? '' ) && 'published' !== ( $draft['state'] ?? '' ) ) {
+			if ( 'qa_pending' !== ( $draft['state'] ?? '' ) && 'published' !== ( $draft['state'] ?? '' ) && empty( $d['block']['blocked'] ) ) {
 				$issues[] = 'Trạng thái bản ghi: ' . (string) $draft['state'] . ( 'duplicate' === $draft['state'] && ! empty( $draft['duplicate_of'] ) ? ' (trùng tin #' . (int) $draft['duplicate_of']['id'] . ')' : '' );
 			}
 			?>
 			<?php if ( $issues ) : ?>
 				<ul class="text-xs text-amber-800 list-disc pl-5"><?php foreach ( $issues as $m ) : ?><li><?php echo esc_html( (string) $m ); ?></li><?php endforeach; ?></ul>
-			<?php elseif ( 'review' === $d['status'] ) : ?>
+			<?php elseif ( 'review' === $d['status'] && empty( $d['block']['blocked'] ) ) : ?>
 				<p class="text-xs text-emerald-800">Đủ thông tin để đăng. Kiểm tra lại ở trang "Xem trước, sửa &amp; duyệt đăng".</p>
 			<?php endif; ?>
 		</section>
@@ -395,6 +488,7 @@ function cvc_admin_handle_import(): void {
 					'title'          => sanitize_text_field( wp_unslash( (string) ( $_POST['title'] ?? '' ) ) ),
 					'personal_exams' => sanitize_key( (string) ( $_POST['personal_exams'] ?? 'inherit' ) ),
 					'allow_duplicate' => empty( $_POST['allow_duplicate'] ) ? null : '1',
+					'auto_publish'    => empty( $_POST['auto_publish'] ) || ! cvc_admin_can( 'recruitment.publish' ) ? null : '1',
 				),
 				static fn ( $v ) => null !== $v && '' !== $v
 			),
@@ -434,6 +528,17 @@ function cvc_admin_handle_import(): void {
 		case 'process':
 			$result = $api->post( '/api/admin/recruitment-imports/' . $id . '/process', array(), $token );
 			$msg    = 'Đã chạy 1 lượt xử lý.';
+			break;
+		case 'publish':
+			if ( ! cvc_admin_can( 'recruitment.publish' ) ) {
+				cvc_admin_redirect( $back, 'error', 'Bạn không có quyền đăng tin.' );
+				return;
+			}
+			$result = $api->post( '/api/admin/recruitment-imports/' . $id . '/publish', array(), $token );
+			$msg    = (string) ( $result['data']['message'] ?? 'Đã đăng tin.' );
+			if ( ! empty( $_POST['back'] ) && 'chua-dang' === $_POST['back'] ) {
+				$back = cvc_admin_url( 'thu-thap', null, array( 'xem' => 'chua-dang' ) );
+			}
 			break;
 		case 'retry':
 			$result = $api->post( '/api/admin/recruitment-imports/' . $id . '/retry', array(), $token );
