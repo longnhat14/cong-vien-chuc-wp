@@ -34,6 +34,8 @@ function cvc_kw_targets(): array {
 		'thu-vien-chuc'   => array( 'url' => home_url( '/thi-thu-trac-nghiem-vien-chuc/' ), 'label' => 'Thi thử trắc nghiệm viên chức', 'anchors' => array( 'thi thử trắc nghiệm viên chức' ) ),
 		'thu-cong-chuc'   => array( 'url' => home_url( '/thi-thu-trac-nghiem-cong-chuc/' ), 'label' => 'Thi thử trắc nghiệm công chức', 'anchors' => array( 'thi thử trắc nghiệm công chức' ) ),
 		'tn-vien-chuc'    => array( 'url' => home_url( '/on-thi-trac-nghiem-vien-chuc/' ), 'label' => 'Ôn thi trắc nghiệm viên chức', 'anchors' => array( 'ôn thi trắc nghiệm viên chức', 'câu hỏi trắc nghiệm viên chức' ) ),
+		'tuyen-hai-quan'  => array( 'url' => home_url( '/tuyen-dung-hai-quan/' ), 'label' => 'Tuyển dụng công chức Hải quan', 'anchors' => array( 'tuyển dụng công chức hải quan', 'thi công chức hải quan', 'hải quan tuyển dụng' ) ), // 10/12/2026
+		'tuyen-thue'      => array( 'url' => home_url( '/tuyen-dung-thue/' ), 'label' => 'Tuyển dụng công chức Thuế', 'anchors' => array( 'tuyển dụng công chức thuế', 'thi công chức thuế' ) ),
 		'tn-cong-chuc'    => array( 'url' => home_url( '/on-thi-trac-nghiem-cong-chuc/' ), 'label' => 'Ôn thi trắc nghiệm công chức', 'anchors' => array( 'ôn thi trắc nghiệm công chức', 'câu hỏi trắc nghiệm công chức' ) ),
 	);
 }
@@ -166,6 +168,12 @@ function cvc_kw_post_box( int $post_id ): string {
 	}
 	if ( preg_match( '/giáo viên|nhà giáo|mầm non|tiểu học|thcs|thpt/u', $text ) ) {
 		array_push( $keys, 'tuyen-giao-vien', 'on-giao-vien' );
+	}
+	if ( substr_count( $text, 'hải quan' ) >= 2 ) { // 10/12/2026: bài nói về ngành (nhắc ≥ 2 lần)
+		array_unshift( $keys, 'tuyen-hai-quan' );
+	}
+	if ( preg_match_all( '/công chức thuế|cục thuế|chi cục thuế|cơ quan thuế/u', $text ) >= 2 ) {
+		array_unshift( $keys, 'tuyen-thue' );
 	}
 	if ( preg_match( '/bác sĩ|điều dưỡng|hộ sinh|y tế|bệnh viện/u', $text ) ) {
 		array_push( $keys, 'tuyen-y-te', 'on-y-te' );

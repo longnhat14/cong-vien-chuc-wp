@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // Tăng số này khi thêm/sửa rewrite rule để buộc flush lại đúng 1 lần.
-const CVC_REWRITE_VERSION = '39';
+const CVC_REWRITE_VERSION = '40';
 
 /**
  * Section hợp lệ của /tai-khoan/{section}/ (Phase 10) - map slug tiếng
@@ -67,6 +67,10 @@ function cvc_register_rewrite_rules(): void {
 		}
 		// 10/12/2026: /on-thi-trac-nghiem-{vien,cong}-chuc/ - ôn theo câu hỏi.
 		add_rewrite_rule( '^on-thi-trac-nghiem-' . $cvc_k . '/?$', 'index.php?cvc_page=exams&cvc_exam_mode=on-tap&cvc_exam_track=' . $cvc_k . '&cvc_exam_view=questions', 'top' );
+	}
+	// 10/12/2026: trang ngành /tuyen-dung-hai-quan/, /tuyen-dung-thue/ (inc/sector-pages.php).
+	foreach ( function_exists( 'cvc_sector_pages' ) ? cvc_sector_pages() : array() as $cvc_k => $cvc_sp ) {
+		add_rewrite_rule( '^' . $cvc_sp['path'] . '/?$', 'index.php?cvc_page=sector&cvc_sector=' . $cvc_k, 'top' );
 	}
 	// 10/12/2026: mọi tin tuyển dụng theo tỉnh /tuyen-dung/{tinh}/ (34 slug cố định - trước luật chi tiết tin /tuyen-dung/{slug}/).
 	$cvc_all_re = implode( '|', array_map( 'preg_quote', array_keys( cvc_rec_all_provinces() ) ) );
@@ -457,6 +461,7 @@ function cvc_register_query_vars( array $vars ): array {
 	$vars[] = 'cvc_rec_preset';
 	$vars[] = 'cvc_rec_tinh';
 	$vars[] = 'cvc_rec_all_tinh';
+	$vars[] = 'cvc_sector';
 	$vars[] = 'cvc_account_section';
 	$vars[] = 'cvc_attempt_id';
 	$vars[] = 'cvc_document_slug';
@@ -560,6 +565,7 @@ function cvc_template_include( string $template ): string {
 		'fame-card'             => 'template-fame.php',
 		'report-month'          => 'template-report-month.php',
 		'hardest'               => 'template-hardest.php',
+		'sector'                => 'template-sector.php',
 		'latest'                => 'template-latest.php',
 		'challenge'             => 'template-challenge.php',
 		'groups'                => 'template-groups.php',

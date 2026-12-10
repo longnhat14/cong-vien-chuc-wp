@@ -68,6 +68,10 @@ function cvc_sitemap_render(): void {
 	foreach ( function_exists( 'cvc_cat_tracks' ) ? cvc_cat_tracks() : array() as $t ) {
 		$rows[] = array( 'path' => '/' . $t['path'] . '/', 'lastmod' => cvc_sitemap_lastmod( $data['notices'] ) );
 	}
+	// 10/12/2026: trang ngành Hải quan / Thuế.
+	foreach ( function_exists( 'cvc_sector_pages' ) ? cvc_sector_pages() : array() as $sp ) {
+		$rows[] = array( 'path' => '/' . $sp['path'] . '/', 'lastmod' => cvc_sitemap_lastmod( $data['notices'] ) );
+	}
 	// 10/12/2026: luyện thi / thi thử trắc nghiệm theo công chức, viên chức.
 	foreach ( function_exists( 'cvc_track_modes' ) ? cvc_track_modes() : array() as $tk => $tm ) {
 		$rows[] = array( 'path' => '/on-thi-trac-nghiem-' . $tk . '/', 'lastmod' => cvc_sitemap_lastmod( $data['notices'] ) ); // ôn theo câu hỏi
