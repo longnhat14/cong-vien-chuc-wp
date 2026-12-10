@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // Tăng số này khi thêm/sửa rewrite rule để buộc flush lại đúng 1 lần.
-const CVC_REWRITE_VERSION = '38';
+const CVC_REWRITE_VERSION = '39';
 
 /**
  * Section hợp lệ của /tai-khoan/{section}/ (Phase 10) - map slug tiếng
@@ -65,6 +65,8 @@ function cvc_register_rewrite_rules(): void {
 			add_rewrite_rule( '^' . $cvc_tm[ $cvc_m ]['path'] . '/page/([0-9]+)/?$', 'index.php?cvc_page=exams&cvc_exam_mode=' . $cvc_m . '&cvc_exam_track=' . $cvc_k . '&cvc_paged=$matches[1]', 'top' );
 			add_rewrite_rule( '^' . $cvc_tm[ $cvc_m ]['path'] . '/?$', 'index.php?cvc_page=exams&cvc_exam_mode=' . $cvc_m . '&cvc_exam_track=' . $cvc_k, 'top' );
 		}
+		// 10/12/2026: /on-thi-trac-nghiem-{vien,cong}-chuc/ - ôn theo câu hỏi.
+		add_rewrite_rule( '^on-thi-trac-nghiem-' . $cvc_k . '/?$', 'index.php?cvc_page=exams&cvc_exam_mode=on-tap&cvc_exam_track=' . $cvc_k . '&cvc_exam_view=questions', 'top' );
 	}
 	// 10/12/2026: mọi tin tuyển dụng theo tỉnh /tuyen-dung/{tinh}/ (34 slug cố định - trước luật chi tiết tin /tuyen-dung/{slug}/).
 	$cvc_all_re = implode( '|', array_map( 'preg_quote', array_keys( cvc_rec_all_provinces() ) ) );

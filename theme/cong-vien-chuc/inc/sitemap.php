@@ -69,7 +69,8 @@ function cvc_sitemap_render(): void {
 		$rows[] = array( 'path' => '/' . $t['path'] . '/', 'lastmod' => cvc_sitemap_lastmod( $data['notices'] ) );
 	}
 	// 10/12/2026: luyện thi / thi thử trắc nghiệm theo công chức, viên chức.
-	foreach ( function_exists( 'cvc_track_modes' ) ? cvc_track_modes() : array() as $tm ) {
+	foreach ( function_exists( 'cvc_track_modes' ) ? cvc_track_modes() : array() as $tk => $tm ) {
+		$rows[] = array( 'path' => '/on-thi-trac-nghiem-' . $tk . '/', 'lastmod' => cvc_sitemap_lastmod( $data['notices'] ) ); // ôn theo câu hỏi
 		foreach ( array( 'on-tap', 'thi-that' ) as $m ) {
 			$rows[] = array( 'path' => '/' . $tm[ $m ]['path'] . '/', 'lastmod' => cvc_sitemap_lastmod( $data['notices'] ) );
 		}

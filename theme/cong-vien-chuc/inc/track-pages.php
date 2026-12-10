@@ -77,8 +77,9 @@ function cvc_track_tabs( string $track, string $active ): void {
 		return;
 	}
 	$tabs = array(
-		'overview' => array( 'Ôn thi ' . $tm['noun'], cvc_cat_track_url( $track ) ),
-		'on-tap'   => array( $tm['on-tap']['label'], cvc_cat_track_list_url( $track, 'on-tap' ) ),
+		'overview'  => array( 'Ôn thi ' . $tm['noun'], cvc_cat_track_url( $track ) ),
+		'questions' => array( 'Ôn thi trắc nghiệm ' . $tm['noun'], home_url( '/on-thi-trac-nghiem-' . $track . '/' ) ), // 10/12/2026
+		'on-tap'    => array( $tm['on-tap']['label'], cvc_cat_track_list_url( $track, 'on-tap' ) ),
 		'thi-that' => array( $tm['thi-that']['label'], cvc_cat_track_list_url( $track, 'thi-that' ) ),
 	);
 	echo '<nav class="cvc-trk-tabs" aria-label="' . esc_attr( 'Ôn thi ' . $tm['noun'] ) . '">';
@@ -275,5 +276,151 @@ function cvc_track_render_mock_extras( string $track ): void {
 			</div>
 		<?php endforeach; ?>
 	</section>
+	<?php
+}
+
+/* ------------------------------ Ôn thi trắc nghiệm (ôn theo câu hỏi) - 10/12/2026 ------------------------------ */
+
+/** URL trang "Ôn thi trắc nghiệm viên chức / công chức". */
+function cvc_track_questions_url( string $track ): ?string {
+	return cvc_track_has_modes( $track ) ? home_url( '/on-thi-trac-nghiem-' . $track . '/' ) : null;
+}
+
+/** Trang /on-thi-trac-nghiem-{vien,cong}-chuc/: giới thiệu ôn trắc nghiệm + ôn theo văn bản / môn + câu hay sai nhất. */
+function cvc_track_render_questions( string $track ): void {
+	$tm    = cvc_track_modes()[ $track ];
+	$cfg   = cvc_cat_tracks()[ $track ];
+	$noun  = $tm['noun'];
+	$res   = cvc_ci_api( '/api/catalog/track-questions', array( 'track' => $tm['api'] ), null, 15, 1800 );
+	$d     = ! empty( $res['ok'] ) ? (array) ( $res['data']['data'] ?? array() ) : array();
+	$token = cvc_auth_token();
+	$nd    = $tm['nd'];
+	$qb    = static fn ( array $a = array() ): string => cvc_question_bank_url( array( 'nhom' => $track ) + $a );
+	$n     = static fn ( $v ): string => number_format_i18n( (int) $v );
+	$luyen = (string) cvc_cat_track_list_url( $track, 'on-tap' );
+	$thu   = (string) cvc_cat_track_list_url( $track, 'thi-that' );
+	cvc_track_css();
+	?>
+	<style>
+	.cvc-trk-guide{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:0;padding:0;list-style:none}
+	.cvc-trk-guide li{padding:12px 14px;border:1px solid #e3e8ef;border-radius:12px;background:#f8fafc;font-size:15px}.cvc-trk-guide b{display:block;color:#0a1d33;margin-bottom:3px}
+	.cvc-trk-qlist{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+	.cvc-trk-qlist li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid #e3e8ef;border-radius:10px}
+	.cvc-trk-qlist li>span{min-width:0}.cvc-trk-qlist b{color:#123a63}.cvc-trk-qlist small{display:block;color:#5c6b7a}
+	.cvc-trk-qlist .go{flex:none;font-weight:bold;color:#1767aa;white-space:nowrap}
+	.cvc-trk-hard{margin:0;padding:0;list-style:none;display:grid;gap:10px}
+	.cvc-trk-hard li{padding:12px 14px;border:1px solid #e3e8ef;border-radius:12px}
+	.cvc-trk-faq details{border-top:1px solid #e3e8ef;padding:10px 0}.cvc-trk-faq summary{cursor:pointer;font-weight:bold;color:#123a63}.cvc-trk-faq details p{margin:8px 0 0}
+	.cvc-trk-hard p{margin:0 0 6px}.cvc-trk-hard small{color:#5c6b7a}.cvc-trk-hard .ok{color:#14733a;font-weight:bold}
+	@media (max-width:600px){.cvc-trk-guide{grid-template-columns:1fr}.cvc-trk-qlist li{flex-direction:column;align-items:flex-start}}
+	</style>
+	<main id="main" class="ec" data-kind="exams">
+		<section class="ec-hero">
+			<div class="ec-wrap">
+				<?php cvc_render_breadcrumbs( array( array( 'label' => 'Trang chủ', 'url' => home_url( '/' ) ), array( 'label' => $cfg['label'], 'url' => cvc_cat_track_url( $track ) ), array( 'label' => 'Ôn thi trắc nghiệm ' . $noun ) ) ); ?>
+				<div class="ec-hero-row">
+					<div>
+						<div class="ec-eyebrow"><i class="ec-dot"></i><?php echo esc_html( 'Ôn thi trắc nghiệm ' . $noun ); ?></div>
+						<h1><?php echo esc_html( 'Ôn thi trắc nghiệm ' . $noun ); ?></h1>
+						<p><?php echo esc_html( 'Ôn từng câu hỏi trắc nghiệm ' . $noun . ' theo văn bản, theo môn và theo chủ đề: mỗi câu có đáp án, giải thích và căn cứ Điều – khoản. Phù hợp để học chắc từng phần trước khi luyện cả đề và thi thử.' ); ?></p>
+						<div class="ec-hero-actions">
+							<a class="ec-btn is-primary" href="<?php echo esc_url( $qb() ); ?>" data-cvc-go="trk-q-cta">▤ <?php echo esc_html( 'Ôn câu hỏi ' . $noun ); ?></a>
+							<a class="ec-btn" href="<?php echo esc_url( $luyen ); ?>">✎ <?php echo esc_html( $tm['on-tap']['label'] ); ?></a>
+						</div>
+					</div>
+					<?php if ( ! empty( $d['total'] ) ) : ?>
+						<div class="ec-hero-stat"><small><?php echo esc_html( 'CÂU HỎI TRẮC NGHIỆM ' . mb_strtoupper( $noun ) ); ?></small><strong><?php echo esc_html( $n( $d['total'] ) ); ?></strong><span><?php echo esc_html( 'từ ' . $n( $d['documents_total'] ?? 0 ) . ' văn bản, có đáp án và căn cứ' ); ?></span></div>
+					<?php endif; ?>
+				</div>
+				<?php cvc_track_tabs( $track, 'questions' ); ?>
+			</div>
+		</section>
+
+		<div class="ec-wrap ec-main">
+			<section class="cvc-trk-sec" aria-labelledby="trk-guide-h">
+				<h2 id="trk-guide-h"><?php echo esc_html( 'Ôn thi trắc nghiệm ' . $noun . ': cần biết gì' ); ?></h2>
+				<p><?php echo esc_html( 'Vòng 1 thi tuyển ' . $noun . ' thi trắc nghiệm trên máy tính 60 câu trong 60 phút, đúng từ 50% số câu thì vào vòng 2 (' . $nd['art'] . ' ' . $nd['num'] . ').' ); ?> <a href="<?php echo esc_url( cvc_legal_document_url( $nd['slug'] ) ); ?>">Xem văn bản</a></p>
+				<ul class="cvc-trk-guide">
+					<li><b>Khoảng 1 phút mỗi câu</b>Câu dài, câu tình huống cần nhiều thời gian hơn: làm câu chắc trước, đánh dấu câu phân vân để quay lại.</li>
+					<li><b>Đọc kỹ phần hỏi</b>Chú ý "không", "trừ trường hợp", "tối đa", "ít nhất": nhiều phương án sai chỉ khác đúng một chữ.</li>
+					<li><b>Nhóm câu hay gặp</b>Con số (thời hạn, tỷ lệ, độ tuổi), thẩm quyền (ai quyết định), trình tự, quyền và nghĩa vụ, hành vi bị cấm.</li>
+					<li><b>Học theo Điều</b>Sai câu nào thì mở đúng Điều – khoản căn cứ của câu đó để đọc lại, thay vì học thuộc đáp án.</li>
+				</ul>
+			</section>
+
+			<?php if ( ! empty( $d['documents'] ) ) : ?>
+				<section class="cvc-trk-sec" aria-labelledby="trk-qdocs-h">
+					<h2 id="trk-qdocs-h"><?php echo esc_html( 'Ôn câu hỏi ' . $noun . ' theo văn bản' ); ?></h2>
+					<p>Văn bản có nhiều câu hỏi trắc nghiệm nhất trong ngân hàng câu hỏi của loại này.</p>
+					<ul class="cvc-trk-qlist">
+						<?php foreach ( (array) $d['documents'] as $doc ) : ?>
+							<li><span><b><?php echo esc_html( (string) $doc['number'] ); ?></b> · <?php echo esc_html( wp_trim_words( (string) $doc['title'], 14, '…' ) ); ?><small><?php echo esc_html( $n( $doc['count'] ) . ' câu' ); ?> · <a href="<?php echo esc_url( cvc_legal_document_url( (string) $doc['slug'] ) ); ?>">văn bản gốc</a></small></span><a class="go" href="<?php echo esc_url( $qb( array( 'van-ban' => (int) $doc['id'] ) ) ); ?>" data-cvc-go="trk-q-doc">Ôn câu hỏi →</a></li>
+						<?php endforeach; ?>
+					</ul>
+				</section>
+			<?php endif; ?>
+
+			<?php if ( ! empty( $d['subjects'] ) ) : ?>
+				<section class="cvc-trk-sec" aria-labelledby="trk-qsub-h">
+					<h2 id="trk-qsub-h"><?php echo esc_html( 'Ôn câu hỏi ' . $noun . ' theo môn' ); ?></h2>
+					<div class="cvc-trk-links">
+						<?php foreach ( (array) $d['subjects'] as $s ) : ?>
+							<a href="<?php echo esc_url( $qb( array( 'mon' => (int) $s['id'] ) ) ); ?>"><?php echo esc_html( (string) $s['name'] . ' (' . $n( $s['count'] ) . ')' ); ?></a>
+						<?php endforeach; ?>
+					</div>
+				</section>
+			<?php endif; ?>
+
+			<?php if ( ! empty( $d['topics'] ) ) : ?>
+				<section class="cvc-trk-sec" aria-labelledby="trk-qtop-h">
+					<h2 id="trk-qtop-h"><?php echo esc_html( 'Ôn câu hỏi ' . $noun . ' theo chủ đề' ); ?></h2>
+					<div class="cvc-trk-links">
+						<?php foreach ( (array) $d['topics'] as $t ) : ?>
+							<a href="<?php echo esc_url( $qb( array( 'chu-de' => (int) $t['id'] ) ) ); ?>"><?php echo esc_html( wp_trim_words( (string) $t['name'], 10, '…' ) . ' (' . $n( $t['count'] ) . ')' ); ?></a>
+						<?php endforeach; ?>
+					</div>
+				</section>
+			<?php endif; ?>
+
+			<?php if ( ! empty( $d['hardest'] ) ) : ?>
+				<section class="cvc-trk-sec" aria-labelledby="trk-hard-h">
+					<h2 id="trk-hard-h"><?php echo esc_html( 'Câu trắc nghiệm ' . $noun . ' hay sai nhất' ); ?></h2>
+					<p>Từ dữ liệu làm bài ẩn danh của thí sinh trên Công Viên Chức (mỗi câu có ít nhất 8 người làm).</p>
+					<ul class="cvc-trk-hard">
+						<?php foreach ( (array) $d['hardest'] as $h ) : ?>
+							<?php $ok = ''; foreach ( (array) ( $h['options'] ?? array() ) as $o ) { if ( ! empty( $o['correct'] ) ) { $ok = (string) $o['key'] . '. ' . (string) $o['text']; } } ?>
+							<li>
+								<p><?php echo esc_html( wp_trim_words( (string) $h['text'], 90, '…' ) ); ?></p>
+								<?php if ( '' !== $ok ) : ?><details><summary>Xem đáp án đúng</summary><p class="ok"><?php echo esc_html( $ok ); ?></p></details><?php endif; ?>
+								<small><?php echo esc_html( (int) $h['correct_rate'] . '% trả lời đúng · ' . (int) $h['people'] . ' người làm' ); ?><?php if ( ! empty( $h['doc_slug'] ) ) : ?> · <a href="<?php echo esc_url( cvc_legal_document_url( (string) $h['doc_slug'] ) ); ?>"><?php echo esc_html( (string) ( $h['doc_number'] ?: 'văn bản' ) ); ?></a><?php endif; ?></small>
+							</li>
+						<?php endforeach; ?>
+					</ul>
+					<p class="cvc-trk-more"><a href="<?php echo esc_url( home_url( '/cau-hay-sai-nhat/' ) ); ?>">Xem thêm câu hay sai nhất →</a></p>
+				</section>
+			<?php endif; ?>
+
+			<?php if ( function_exists( 'cvc_trial_widget' ) ) { cvc_trial_widget( array( 'source' => 'practice', 'ref' => 'on-trac-nghiem', 'title' => 'Làm thử 5 câu ngay - không cần đăng nhập', 'continue' => $qb() ) ); } ?>
+
+			<?php cvc_cat_render_rp( 'on-tap', $token, (array) $cfg['rp'], $track ); ?>
+
+			<section class="cvc-trk-sec cvc-trk-faq" aria-labelledby="trk-faq-h">
+				<h2 id="trk-faq-h">Câu hỏi thường gặp</h2>
+				<details><summary><?php echo esc_html( 'Ôn thi trắc nghiệm, luyện thi và thi thử ' . $noun . ' khác nhau thế nào?' ); ?></summary><p>Ôn thi trắc nghiệm là ôn từng câu theo văn bản, môn hoặc chủ đề. Luyện thi là làm cả đề, trả lời câu nào xem ngay đáp án câu đó. Thi thử là làm đề tính giờ như phòng thi, nộp bài mới chấm điểm và được xếp hạng theo tuần, theo tháng.</p></details>
+				<details><summary><?php echo esc_html( 'Thi trắc nghiệm vòng 1 ' . $noun . ' có bao nhiêu câu?' ); ?></summary><p><?php echo esc_html( '60 câu trong 60 phút, thi trên máy tính; trả lời đúng từ 50% số câu trở lên thì được thi vòng 2 (' . $nd['art'] . ' ' . $nd['num'] . ').' ); ?></p></details>
+				<details><summary>Nên ôn văn bản nào trước?</summary><p>Ôn theo đúng phạm vi văn bản trong thông báo tuyển dụng hoặc danh mục tài liệu ôn tập của đơn vị bạn dự tuyển; danh sách văn bản ở trên chỉ là những văn bản có nhiều câu hỏi nhất trên Công Viên Chức.</p></details>
+			</section>
+
+			<section class="cvc-trk-sec" aria-labelledby="trk-next-h">
+				<h2 id="trk-next-h">Bước tiếp theo</h2>
+				<div class="cvc-trk-links">
+					<a href="<?php echo esc_url( $luyen ); ?>"><?php echo esc_html( $tm['on-tap']['label'] ); ?></a>
+					<a href="<?php echo esc_url( $thu ); ?>"><?php echo esc_html( $tm['thi-that']['label'] ); ?></a>
+					<a href="<?php echo esc_url( cvc_cat_track_url( $track ) ); ?>"><?php echo esc_html( 'Lộ trình ôn thi ' . $noun ); ?></a>
+					<a href="<?php echo esc_url( home_url( $tm['docs_url'] ) ); ?>"><?php echo esc_html( 'Tài liệu ôn thi ' . $noun ); ?></a>
+				</div>
+			</section>
+		</div>
+	</main>
 	<?php
 }

@@ -33,6 +33,8 @@ function cvc_kw_targets(): array {
 		'luyen-cong-chuc' => array( 'url' => home_url( '/luyen-thi-trac-nghiem-cong-chuc/' ), 'label' => 'Luyện thi trắc nghiệm công chức', 'anchors' => array( 'luyện thi trắc nghiệm công chức' ) ),
 		'thu-vien-chuc'   => array( 'url' => home_url( '/thi-thu-trac-nghiem-vien-chuc/' ), 'label' => 'Thi thử trắc nghiệm viên chức', 'anchors' => array( 'thi thử trắc nghiệm viên chức' ) ),
 		'thu-cong-chuc'   => array( 'url' => home_url( '/thi-thu-trac-nghiem-cong-chuc/' ), 'label' => 'Thi thử trắc nghiệm công chức', 'anchors' => array( 'thi thử trắc nghiệm công chức' ) ),
+		'tn-vien-chuc'    => array( 'url' => home_url( '/on-thi-trac-nghiem-vien-chuc/' ), 'label' => 'Ôn thi trắc nghiệm viên chức', 'anchors' => array( 'ôn thi trắc nghiệm viên chức', 'câu hỏi trắc nghiệm viên chức' ) ),
+		'tn-cong-chuc'    => array( 'url' => home_url( '/on-thi-trac-nghiem-cong-chuc/' ), 'label' => 'Ôn thi trắc nghiệm công chức', 'anchors' => array( 'ôn thi trắc nghiệm công chức', 'câu hỏi trắc nghiệm công chức' ) ),
 	);
 }
 

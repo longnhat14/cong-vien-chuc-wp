@@ -23,6 +23,22 @@ $cvc_cat_track = (string) ( $cvc_cat_f['tuyen'] ?? '' );
 $cvc_track_cfg = '' !== $cvc_cat_track ? ( cvc_cat_tracks()[ $cvc_cat_track ] ?? null ) : null;
 $cvc_trk_mode  = $cvc_track_cfg && function_exists( 'cvc_track_modes' ) ? ( cvc_track_modes()[ $cvc_cat_track ] ?? null ) : null;
 
+// 10/12/2026: /on-thi-trac-nghiem-{vien,cong}-chuc/ = ôn theo câu hỏi (inc/track-pages.php). Có tham số -> noindex.
+if ( $cvc_trk_mode && 'questions' === (string) get_query_var( 'cvc_exam_view' ) ) {
+	$cvc_noun = $cvc_trk_mode['noun'];
+	cvc_seo_set_title( 'Ôn thi trắc nghiệm ' . $cvc_noun . ' 2026: câu hỏi có đáp án, căn cứ' );
+	cvc_seo_set_description( 'Ôn thi trắc nghiệm ' . $cvc_noun . ' theo từng câu hỏi theo văn bản, môn, chủ đề: có đáp án, giải thích, căn cứ Điều – khoản và câu hay sai nhất.' );
+	cvc_seo_set_canonical( (string) cvc_track_questions_url( $cvc_cat_track ) );
+	if ( ! empty( $_GET ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+		cvc_seo_set_noindex();
+	}
+	get_header();
+	cvc_track_render_questions( $cvc_cat_track );
+	if ( function_exists( 'cvc_side_feed' ) ) { cvc_side_feed( array( 'slot' => 'des', 'text' => 'ôn thi trắc nghiệm ' . $cvc_noun, 'blocks' => array( 'fame', 'rec', 'blog' ) ), 'band' ); }
+	get_footer();
+	return;
+}
+
 // 10/12/2026: /on-thi-{vien,cong}-chuc/ = trang tổng quan. Phân trang / lọc cũ -> 301 sang trang luyện thi (giữ tham số).
 if ( $cvc_trk_mode && 'overview' === (string) get_query_var( 'cvc_exam_view' ) ) {
 	$cvc_q = array();
