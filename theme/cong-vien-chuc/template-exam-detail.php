@@ -122,10 +122,13 @@ if ( $rp_rec ) {
 		$breadcrumb_items[] = array( 'label' => 'Tuyển dụng', 'url' => cvc_recruitments_url() );
 	}
 	$breadcrumb_items[] = array( 'label' => wp_trim_words( (string) $rp_rec['title'], 9 ), 'url' => cvc_recruitment_url( (string) $rp_rec['slug'] ) );
-} elseif ( 'on-tap' === $mode_key ) {
-	$breadcrumb_items[] = array( 'label' => 'Luyện thi trắc nghiệm', 'url' => cvc_exams_mode_url( 'on-tap' ) );
-} elseif ( 'thi-that' === $mode_key ) {
-	$breadcrumb_items[] = array( 'label' => 'Thi thử trắc nghiệm', 'url' => cvc_exams_mode_url( 'thi-that' ) );
+} elseif ( in_array( $mode_key, array( 'on-tap', 'thi-that' ), true ) ) {
+	// 10/12/2026: đề công chức / viên chức -> trang Luyện thi / Thi thử riêng của loại đó.
+	$kw_ex_trk = array( 'on-vien-chuc' => 'vien-chuc', 'on-cong-chuc' => 'cong-chuc' )[ $kw_ex_key ] ?? '';
+	$kw_ex_mm  = '' !== $kw_ex_trk && function_exists( 'cvc_track_modes' ) ? ( cvc_track_modes()[ $kw_ex_trk ][ $mode_key ] ?? null ) : null;
+	$breadcrumb_items[] = $kw_ex_mm
+		? array( 'label' => $kw_ex_mm['label'], 'url' => cvc_cat_track_list_url( $kw_ex_trk, $mode_key ) )
+		: array( 'label' => 'on-tap' === $mode_key ? 'Luyện thi trắc nghiệm' : 'Thi thử trắc nghiệm', 'url' => cvc_exams_mode_url( $mode_key ) );
 } else {
 	$breadcrumb_items[] = array( 'label' => 'Thi trắc nghiệm', 'url' => cvc_exams_url() );
 }

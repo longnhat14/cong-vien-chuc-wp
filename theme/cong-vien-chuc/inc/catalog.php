@@ -30,7 +30,7 @@ function cvc_cat_config( string $kind ): array {
 			'filter_h'  => 'Bộ lọc đề thi',
 			'search_l'  => 'Tìm tên đề, văn bản, mã đề',
 			'search_p'  => 'VD: Nghị định 170/2025…',
-			'sorts'     => array( 'recommended' => 'Đề xuất', 'newest' => 'Mới cập nhật', 'title' => 'Tên đề A–Z', 'duration' => 'Thời lượng tăng dần', 'questions' => 'Số câu nhiều nhất' ),
+			'sorts'     => array( 'recommended' => 'Đề xuất', 'newest' => 'Mới cập nhật', 'mock_popular' => 'Nhiều lượt thi thử', 'title' => 'Tên đề A–Z', 'duration' => 'Thời lượng tăng dần', 'questions' => 'Số câu nhiều nhất' ),
 			'save_type' => 'exam',
 			'empty'     => 'Chưa tìm thấy đề thi phù hợp',
 		),
@@ -165,7 +165,11 @@ function cvc_cat_cfg( string $kind, array $f ): array {
 	$tk = 'exams' === $kind ? (string) ( $f['tuyen'] ?? '' ) : '';
 	if ( '' !== $tk && isset( cvc_cat_tracks()[ $tk ] ) ) {
 		$t   = cvc_cat_tracks()[ $tk ];
-		$cfg = array_merge( $cfg, array( 'crumb' => $t['label'], 'eyebrow' => $t['label'], 'h1' => $t['h1'], 'lead' => $t['lead'] ) );
+		$tmm = function_exists( 'cvc_track_modes' ) ? ( cvc_track_modes()[ $tk ][ $md ] ?? null ) : null;
+		// 10/12/2026: công chức / viên chức có trang Luyện thi và Thi thử riêng.
+		$cfg = $tmm
+			? array_merge( $cfg, array( 'crumb' => $tmm['label'], 'eyebrow' => $tmm['label'], 'h1' => $tmm['label'], 'lead' => $tmm['lead'] ) )
+			: array_merge( $cfg, array( 'crumb' => $t['label'], 'eyebrow' => $t['label'], 'h1' => $t['h1'], 'lead' => $t['lead'] ) );
 	}
 
 	return $cfg;
@@ -220,8 +224,11 @@ function cvc_cat_filters( string $kind, array $src ): array {
 		$tk = (string) get_query_var( 'cvc_exam_track' );
 		$tk = '' !== $tk ? $tk : $s( 'tuyen' );
 		$f['tuyen'] = isset( cvc_cat_tracks()[ $tk ] ) ? $tk : '';
-		if ( '' !== $f['tuyen'] ) {
+		if ( '' !== $f['tuyen'] && '' === $f['che-do'] ) {
 			$f['che-do'] = 'on-tap';
+		}
+		if ( '' !== $f['tuyen'] && 'thi-that' === $f['che-do'] && ( ! function_exists( 'cvc_cat_track_list_url' ) || null === cvc_cat_track_list_url( $f['tuyen'], 'thi-that' ) ) ) {
+			$f['che-do'] = 'on-tap'; // giáo viên / y tế: chưa có trang thi thử riêng
 		}
 	} elseif ( 'topics' === $kind ) {
 		$f += array(
@@ -279,8 +286,10 @@ function cvc_cat_url( string $kind, array $f, int $page = 1 ): string {
 		$base = cvc_exams_mode_url( (string) $f['che-do'], max( 1, $page ) );
 		unset( $args['che-do'] );
 	}
-	if ( 'exams' === $kind && ! empty( $f['tuyen'] ) && 'on-tap' === ( $f['che-do'] ?? '' ) ) {
-		$base = cvc_cat_track_url( (string) $f['tuyen'], max( 1, $page ) );
+	if ( 'exams' === $kind && ! empty( $f['tuyen'] ) ) {
+		// 10/12/2026: công chức / viên chức -> /luyen-thi-trac-nghiem-*/ hoặc /thi-thu-trac-nghiem-*/; loại khác -> trang ôn thi theo đối tượng.
+		$lu   = function_exists( 'cvc_cat_track_list_url' ) ? cvc_cat_track_list_url( (string) $f['tuyen'], (string) ( $f['che-do'] ?? 'on-tap' ), max( 1, $page ) ) : null;
+		$base = $lu ?? ( 'on-tap' === ( $f['che-do'] ?? '' ) ? cvc_cat_track_url( (string) $f['tuyen'], max( 1, $page ) ) : $base );
 	}
 	unset( $args['tuyen'] );
 
@@ -299,6 +308,9 @@ function cvc_cat_fetch( string $kind, array $f, int $page, ?string $token ): arr
 	}
 	if ( 'exams' === $kind && ! empty( $f['che-do'] ) ) {
 		$q['personal'] = 'exclude'; // Đề riêng theo tin hiện ở khối riêng phía trên.
+	}
+	if ( 'exams' === $kind && 'thi-that' === ( $f['che-do'] ?? '' ) && ! empty( $f['tuyen'] ) && empty( $q['sort'] ) ) {
+		$q['sort'] = 'mock_popular'; // 10/12/2026: trang thi thử theo loại - đề nhiều lượt thi thử trước
 	}
 
 	return cvc_ci_api( '/api/catalog/' . $kind, $q, $token, 15, 120 );
@@ -656,7 +668,8 @@ function cvc_cat_render_page( string $kind ): void {
 	foreach ( (array) ( $st['groups'] ?? array() ) as $g ) {
 		$groups[ (string) $g['code'] ] = $g['label'] . ' (' . cvc_cat_n( $g['count'] ) . ')';
 	}
-	$base      = 'exams' === $kind && ! empty( $f['tuyen'] ) ? cvc_cat_track_url( (string) $f['tuyen'] ) : ( 'exams' === $kind && ! empty( $f['che-do'] ) ? cvc_exams_mode_url( (string) $f['che-do'] ) : call_user_func( $cfg['url'], 1 ) );
+	$base      = 'exams' === $kind && ( ! empty( $f['tuyen'] ) || ! empty( $f['che-do'] ) ) ? strtok( cvc_cat_url( 'exams', array_intersect_key( $f, array( 'tuyen' => 1, 'che-do' => 1 ) ) ), '?' ) : call_user_func( $cfg['url'], 1 );
+	$trk_modes = 'exams' === $kind && ! empty( $f['tuyen'] ) && function_exists( 'cvc_track_has_modes' ) && cvc_track_has_modes( (string) $f['tuyen'] );
 	$saved_n   = $mine ? (int) ( $mine['saved'] ?? 0 ) : null;
 
 	// Ô số liệu: [biểu tượng, giá trị, nhãn]
@@ -672,6 +685,15 @@ function cvc_cat_render_page( string $kind ): void {
 				? ( null !== ( $mine['avg_last5'] ?? null ) ? array( '↗', (int) $mine['avg_last5'] . '%', 'Điểm TB 5 bài gần nhất' ) : array( '↗', cvc_cat_n( $mine['done'] ?? 0 ), 'Đề bạn đã hoàn thành' ) )
 				: array( '↗', 'Cá nhân hóa', 'Gợi ý theo kết quả sau khi đăng nhập' ),
 		);
+		// 10/12/2026: trang luyện thi / thi thử theo loại - số đề của đúng loại đó (không phải toàn site).
+		if ( $trk_modes ) {
+			$tov = cvc_track_overview_data( (string) $f['tuyen'] );
+			if ( ! empty( $tov['exams_total'] ) ) {
+				$tnoun    = cvc_track_modes()[ (string) $f['tuyen'] ]['noun'];
+				$hero     = array( 'ĐỀ TRẮC NGHIỆM ' . mb_strtoupper( $tnoun ), cvc_cat_n( $tov['exams_total'] ), cvc_cat_n( $tov['questions_total'] ?? 0 ) . ' câu hỏi có chấm điểm' );
+				$cards[0] = array( '▤', cvc_cat_n( $tov['exams_total'] ), 'Đề ' . $tnoun . ' đang mở' );
+			}
+		}
 	} elseif ( 'topics' === $kind ) {
 		$hero  = array( 'NGÂN HÀNG CHỦ ĐỀ', cvc_cat_n( $st['total'] ?? null ), cvc_cat_n( $st['knowledge_total'] ?? null ) . ' mục kiến thức liên kết' );
 		$cards = array(
@@ -702,11 +724,17 @@ function cvc_cat_render_page( string $kind ): void {
 			<div class="ec-wrap">
 				<?php
 				cvc_render_breadcrumbs(
-					array(
-						array( 'label' => 'Trang chủ', 'url' => home_url( '/' ) ),
-						array( 'label' => 'Ôn thi', 'url' => cvc_exams_url() ),
-						array( 'label' => $cfg['crumb'] ),
-					)
+					$trk_modes
+						? array(
+							array( 'label' => 'Trang chủ', 'url' => home_url( '/' ) ),
+							array( 'label' => cvc_cat_tracks()[ (string) $f['tuyen'] ]['label'], 'url' => cvc_cat_track_url( (string) $f['tuyen'] ) ),
+							array( 'label' => $cfg['crumb'] ),
+						)
+						: array(
+							array( 'label' => 'Trang chủ', 'url' => home_url( '/' ) ),
+							array( 'label' => 'Ôn thi', 'url' => cvc_exams_url() ),
+							array( 'label' => $cfg['crumb'] ),
+						)
 				);
 				?>
 				<div class="ec-hero-row">
@@ -721,6 +749,7 @@ function cvc_cat_render_page( string $kind ): void {
 					</div>
 					<div class="ec-hero-stat"><small><?php echo esc_html( $hero[0] ); ?></small><strong><?php echo esc_html( $hero[1] ); ?></strong><span><?php echo esc_html( $hero[2] ); ?></span></div>
 				</div>
+				<?php if ( $trk_modes ) { cvc_track_css(); cvc_track_tabs( (string) $f['tuyen'], (string) $f['che-do'] ); } ?>
 			</div>
 		</section>
 
@@ -737,9 +766,11 @@ function cvc_cat_render_page( string $kind ): void {
 				</section>
 				<nav class="ec-tracks" aria-label="Ôn thi theo đối tượng"><span>Theo đối tượng:</span>
 					<?php foreach ( cvc_cat_tracks() as $tk => $tr ) : $is = $tk === ( $f['tuyen'] ?? '' ); ?>
-						<a class="ec-chip<?php echo $is ? ' is-on' : ''; ?>" href="<?php echo esc_url( $is ? cvc_exams_mode_url( 'on-tap' ) : cvc_cat_track_url( $tk ) ); ?>"<?php echo $is ? ' aria-current="page" title="Bỏ lọc đối tượng"' : ''; ?>><?php echo esc_html( $tr['chip'] ); ?><?php echo $is ? ' <b aria-hidden="true">×</b>' : ''; ?></a>
+						<?php $tk_href = $is ? cvc_exams_mode_url( '' !== $md ? $md : 'on-tap' ) : ( ( function_exists( 'cvc_cat_track_list_url' ) && '' !== $md ? cvc_cat_track_list_url( $tk, $md ) : null ) ?? cvc_cat_track_url( $tk ) ); ?>
+						<a class="ec-chip<?php echo $is ? ' is-on' : ''; ?>" href="<?php echo esc_url( $tk_href ); ?>"<?php echo $is ? ' aria-current="page" title="Bỏ lọc đối tượng"' : ''; ?>><?php echo esc_html( $tr['chip'] ); ?><?php echo $is ? ' <b aria-hidden="true">×</b>' : ''; ?></a>
 					<?php endforeach; ?>
 				</nav>
+				<?php if ( $trk_modes && 'thi-that' === $md ) { cvc_track_render_mock_extras( (string) $f['tuyen'] ); } ?>
 				<?php if ( '' !== $md ) { cvc_cat_render_rp( $md, $token, (array) ( cvc_cat_tracks()[ (string) ( $f['tuyen'] ?? '' ) ]['rp'] ?? array() ), (string) ( $f['tuyen'] ?? '' ) ); } ?>
 			<?php endif; ?>
 			<section class="ec-stats" aria-label="Số liệu">
@@ -890,7 +921,7 @@ function cvc_cat_render_rp( string $mode, ?string $token, array $rp = array(), s
 	$items = (array) ( $data['items'] ?? array() );
 	$pgn   = (array) ( $data['pagination'] ?? array() );
 	$provs = (array) ( $data['provinces'] ?? array() );
-	$base  = '' !== $track ? cvc_cat_track_url( $track ) : cvc_exams_mode_url( $mode );
+	$base  = '' !== $track ? ( ( function_exists( 'cvc_cat_track_list_url' ) ? cvc_cat_track_list_url( $track, $mode ) : null ) ?? cvc_cat_track_url( $track ) ) : cvc_exams_mode_url( $mode );
 	$total = (int) ( $pgn['total'] ?? 0 );
 	$last  = max( 1, (int) ( $pgn['last_page'] ?? 1 ) );
 	$link  = static function ( int $p ) use ( $base, $prov ): string {

@@ -28,6 +28,11 @@ function cvc_kw_targets(): array {
 		'on-giao-vien'    => array( 'url' => home_url( '/on-thi-vien-chuc-giao-vien/' ), 'label' => 'Ôn thi viên chức giáo viên', 'anchors' => array( 'ôn thi viên chức giáo viên' ) ),
 		'on-y-te'         => array( 'url' => home_url( '/on-thi-vien-chuc-y-te/' ), 'label' => 'Ôn thi viên chức y tế', 'anchors' => array( 'ôn thi viên chức y tế' ) ),
 		'tuyen-hop-dong'  => array( 'url' => home_url( '/tuyen-dung/hop-dong/' ), 'label' => 'Tuyển dụng hợp đồng', 'anchors' => array( 'tuyển dụng lao động hợp đồng' ) ),
+		// 10/12/2026: trang luyện thi / thi thử theo loại.
+		'luyen-vien-chuc' => array( 'url' => home_url( '/luyen-thi-trac-nghiem-vien-chuc/' ), 'label' => 'Luyện thi trắc nghiệm viên chức', 'anchors' => array( 'luyện thi trắc nghiệm viên chức' ) ),
+		'luyen-cong-chuc' => array( 'url' => home_url( '/luyen-thi-trac-nghiem-cong-chuc/' ), 'label' => 'Luyện thi trắc nghiệm công chức', 'anchors' => array( 'luyện thi trắc nghiệm công chức' ) ),
+		'thu-vien-chuc'   => array( 'url' => home_url( '/thi-thu-trac-nghiem-vien-chuc/' ), 'label' => 'Thi thử trắc nghiệm viên chức', 'anchors' => array( 'thi thử trắc nghiệm viên chức' ) ),
+		'thu-cong-chuc'   => array( 'url' => home_url( '/thi-thu-trac-nghiem-cong-chuc/' ), 'label' => 'Thi thử trắc nghiệm công chức', 'anchors' => array( 'thi thử trắc nghiệm công chức' ) ),
 	);
 }
 

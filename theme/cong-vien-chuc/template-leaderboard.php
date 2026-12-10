@@ -19,6 +19,13 @@ $bang = 'diem' === $g( 'bang' ) ? 'diem' : 'cham-chi';
 $trang = max( 1, absint( $g( 'trang' ) ) );
 
 $q = $de ? array( 'de' => $de ) : ( $dot ? array( 'dot' => $dot ) : array( 'ky' => $ky, 'thoi-gian' => $when, 'bang' => $bang ) );
+// 10/12/2026: bảng thi thử theo loại đề (từ trang Thi thử trắc nghiệm công chức / viên chức).
+$tuyen = in_array( $g( 'tuyen' ), array( 'civil', 'public' ), true ) ? $g( 'tuyen' ) : '';
+if ( '' !== $tuyen && ! $de && ! $dot ) {
+	$bang       = 'diem';
+	$q['bang']  = 'diem';
+	$q['tuyen'] = $tuyen;
+}
 if ( $tinh ) {
 	$q['tinh'] = $tinh;
 }
@@ -28,12 +35,12 @@ $multi = ! $de;
 $effort = 'effort' === ( $d['kind'] ?? '' );
 $provs = (array) ( cvc_employer_public_settings()['provinces'] ?? array() );
 
-$title = $de ? 'Bảng xếp hạng: ' . (string) ( $d['exam']['title'] ?? 'đề thi' ) : ( $dot ? 'Bảng xếp hạng ôn thi: ' . (string) ( $d['recruitment']['title'] ?? 'đợt tuyển dụng' ) : ( $effort ? 'Bảng xếp hạng ' . mb_strtolower( (string) ( $d['title'] ?? 'chăm chỉ' ) ) : 'Bảng xếp hạng thi thử ' . mb_strtolower( (string) ( $d['title'] ?? '' ) ) ) );
+$title = $de ? 'Bảng xếp hạng: ' . (string) ( $d['exam']['title'] ?? 'đề thi' ) : ( $dot ? 'Bảng xếp hạng ôn thi: ' . (string) ( $d['recruitment']['title'] ?? 'đợt tuyển dụng' ) : ( $effort || '' !== $tuyen ? 'Bảng xếp hạng ' . mb_strtolower( (string) ( $d['title'] ?? 'chăm chỉ' ) ) : 'Bảng xếp hạng thi thử ' . mb_strtolower( (string) ( $d['title'] ?? '' ) ) ) );
 cvc_seo_set_title( $title . ' | Công Viên Chức' );
 if ( function_exists( 'cvc_seo_set_description' ) ) {
 	cvc_seo_set_description( 'Top thí sinh thi thử công chức, viên chức điểm cao nhất trên congvienchuc.com — theo tuần, tháng, từng đề và từng đợt tuyển dụng.' );
 }
-if ( $tinh || $when || $trang > 1 ) {
+if ( $tinh || $when || $trang > 1 || '' !== $tuyen ) {
 	cvc_seo_set_noindex();
 }
 

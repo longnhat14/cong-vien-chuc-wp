@@ -101,6 +101,7 @@ require_once __DIR__ . '/inc/blog-hub.php'; // Liên kết nội bộ tới bài
 require_once __DIR__ . '/inc/law-blog.php'; // Trang Điều luật → bài viết blog theo cụm luật, luyện nhanh theo Điều (12/11/2026)
 require_once __DIR__ . '/inc/growth.php'; // Mời bạn bè, thách đấu, nhóm ôn thi (12/11/2026)
 require_once __DIR__ . '/inc/side-feed.php'; // Cột phải dùng chung, dải vinh danh chân trang, /moi-cap-nhat/ (12/11/2026)
+require_once __DIR__ . '/inc/track-pages.php'; // Ôn thi / Luyện thi / Thi thử theo công chức - viên chức (10/12/2026)
 require_once __DIR__ . '/inc/kw-hubs.php'; // Từ khóa chính + liên kết nội bộ, 301 trang lọc, nội dung trang chủ đề (09/12/2026)
 require_once __DIR__ . '/inc/pcseo-layouts.php'; // 10 bố cục + giọng văn xoay vòng cho bài AI (12/11/2026)
 require_once __DIR__ . '/inc/reports-pages.php'; // Báo cáo tuyển dụng tháng, câu hay sai nhất, khối cập nhật trực tiếp trong bài (12/11/2026)

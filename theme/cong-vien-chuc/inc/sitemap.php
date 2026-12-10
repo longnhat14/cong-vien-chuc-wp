@@ -68,6 +68,12 @@ function cvc_sitemap_render(): void {
 	foreach ( function_exists( 'cvc_cat_tracks' ) ? cvc_cat_tracks() : array() as $t ) {
 		$rows[] = array( 'path' => '/' . $t['path'] . '/', 'lastmod' => cvc_sitemap_lastmod( $data['notices'] ) );
 	}
+	// 10/12/2026: luyện thi / thi thử trắc nghiệm theo công chức, viên chức.
+	foreach ( function_exists( 'cvc_track_modes' ) ? cvc_track_modes() : array() as $tm ) {
+		foreach ( array( 'on-tap', 'thi-that' ) as $m ) {
+			$rows[] = array( 'path' => '/' . $tm[ $m ]['path'] . '/', 'lastmod' => cvc_sitemap_lastmod( $data['notices'] ) );
+		}
+	}
 	// Thư viện tài liệu (31/10/2026): 9 trang + trang ngành + trang tỉnh có dữ liệu.
 	if ( function_exists( 'cvc_library_views' ) ) {
 		foreach ( cvc_library_views() as $lk => $lv ) {

@@ -21,7 +21,35 @@ if ( '' === $cvc_cat_mode && '' !== (string) ( $cvc_cat_f['che-do'] ?? '' ) ) {
 
 $cvc_cat_track = (string) ( $cvc_cat_f['tuyen'] ?? '' );
 $cvc_track_cfg = '' !== $cvc_cat_track ? ( cvc_cat_tracks()[ $cvc_cat_track ] ?? null ) : null;
-if ( $cvc_track_cfg ) {
+$cvc_trk_mode  = $cvc_track_cfg && function_exists( 'cvc_track_modes' ) ? ( cvc_track_modes()[ $cvc_cat_track ] ?? null ) : null;
+
+// 10/12/2026: /on-thi-{vien,cong}-chuc/ = trang tổng quan. Phân trang / lọc cũ -> 301 sang trang luyện thi (giữ tham số).
+if ( $cvc_trk_mode && 'overview' === (string) get_query_var( 'cvc_exam_view' ) ) {
+	$cvc_q = array();
+	wp_parse_str( (string) wp_parse_url( (string) ( $_SERVER['REQUEST_URI'] ?? '' ), PHP_URL_QUERY ), $cvc_q ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+	$cvc_q = array_filter( $cvc_q, static fn ( $v, $k ) => '' !== $v && ! preg_match( '/^(utm_|gclid|fbclid|_ga)/', (string) $k ), ARRAY_FILTER_USE_BOTH );
+	unset( $cvc_q['tinh'], $cvc_q['tin-trang'] ); // lọc khối "đề riêng theo tin" vẫn ở trang tổng quan
+	if ( $cvc_cat_page > 1 || $cvc_q ) {
+		wp_safe_redirect( add_query_arg( $cvc_q, (string) cvc_cat_track_list_url( $cvc_cat_track, 'on-tap', $cvc_cat_page ) ), 301, 'Cong Vien Chuc' );
+		exit;
+	}
+	cvc_seo_set_title( $cvc_track_cfg['title'] );
+	cvc_seo_set_description( $cvc_track_cfg['desc'] );
+	cvc_seo_set_canonical( cvc_cat_track_url( $cvc_cat_track ) );
+	if ( ! empty( $_GET['tinh'] ) || ! empty( $_GET['tin-trang'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+		cvc_seo_set_noindex();
+	}
+	get_header();
+	cvc_track_render_overview( $cvc_cat_track );
+	if ( function_exists( 'cvc_side_feed' ) ) { cvc_side_feed( array( 'slot' => 'des', 'text' => 'ôn thi ' . $cvc_trk_mode['noun'], 'blocks' => array( 'fame', 'rec', 'blog' ) ), 'band' ); }
+	get_footer();
+	return;
+}
+
+if ( $cvc_trk_mode && isset( $cvc_trk_mode[ $cvc_cat_mode ] ) ) {
+	cvc_seo_set_title( $cvc_trk_mode[ $cvc_cat_mode ]['title'] );
+	cvc_seo_set_description( $cvc_trk_mode[ $cvc_cat_mode ]['desc'] );
+} elseif ( $cvc_track_cfg ) {
 	cvc_seo_set_title( $cvc_track_cfg['title'] );
 	cvc_seo_set_description( $cvc_track_cfg['desc'] );
 } elseif ( 'on-tap' === $cvc_cat_mode ) {
@@ -34,17 +62,12 @@ if ( $cvc_track_cfg ) {
 	cvc_seo_set_title( 'Đề thi thử trắc nghiệm công chức, viên chức miễn phí' );
 	cvc_seo_set_description( 'Làm đề thi thử trắc nghiệm công chức, viên chức miễn phí: lọc theo nhóm kiến thức, thời lượng; chấm điểm ngay khi nộp, xem giải thích và căn cứ pháp lý từng câu.' );
 }
-cvc_seo_set_listing_pagination_state( $cvc_cat_page, $cvc_track_cfg ? static fn ( int $p ): string => cvc_cat_track_url( $cvc_cat_track, $p ) : ( '' !== $cvc_cat_mode ? static fn ( int $p ): string => cvc_exams_mode_url( $cvc_cat_mode, $p ) : 'cvc_exams_url' ) );
+cvc_seo_set_listing_pagination_state( $cvc_cat_page, $cvc_trk_mode && isset( $cvc_trk_mode[ $cvc_cat_mode ] ) ? static fn ( int $p ): string => (string) cvc_cat_track_list_url( $cvc_cat_track, $cvc_cat_mode, $p ) : ( $cvc_track_cfg ? static fn ( int $p ): string => cvc_cat_track_url( $cvc_cat_track, $p ) : ( '' !== $cvc_cat_mode ? static fn ( int $p ): string => cvc_exams_mode_url( $cvc_cat_mode, $p ) : 'cvc_exams_url' ) ) );
 if ( cvc_cat_filter_count( $cvc_cat_f ) > 0 || ! empty( $_GET['tinh'] ) || ! empty( $_GET['tin-trang'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
 	cvc_seo_set_noindex();
 }
 
 get_header();
 cvc_cat_render_page( 'exams' );
-// 09/12/2026: trang "Ôn thi công chức/viên chức" (trang 1, không lọc): giới thiệu + câu hỏi thường gặp.
-if ( $cvc_track_cfg && 1 === $cvc_cat_page && in_array( $cvc_cat_track, array( 'cong-chuc', 'vien-chuc' ), true ) && 0 === cvc_cat_filter_count( $cvc_cat_f ) && function_exists( 'cvc_kw_hub_section' ) ) {
-	$kw_rp = cvc_ci_api( '/api/catalog/recruitment-exams', array( 'page' => 1, 'per_page' => 1 ) + (array) $cvc_track_cfg['rp'], null, 12, 600 );
-	cvc_kw_hub_section( 'cong-chuc' === $cvc_cat_track ? 'on-cong-chuc' : 'on-vien-chuc', array( 'rp_exams' => $kw_rp['ok'] ? (int) ( $kw_rp['data']['data']['pagination']['total'] ?? 0 ) : 0 ) );
-}
 if ( function_exists( 'cvc_side_feed' ) ) { cvc_side_feed( array( 'slot' => 'des', 'text' => 'thi trắc nghiệm công chức viên chức', 'blocks' => array( 'fame', 'rec', 'blog' ) ), 'band' ); } // 12/11/2026
 get_footer();
