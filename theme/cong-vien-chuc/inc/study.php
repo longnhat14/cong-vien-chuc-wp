@@ -266,6 +266,12 @@ function cvc_trial_widget( array $o ): void {
 				<button type="button" class="st-btn is-ghost" data-tr-again>Làm 5 câu khác</button>
 			</div>
 			<p class="st-hint">Miễn phí. 5 câu vừa làm được lưu vào tài khoản ngay khi bạn đăng nhập.</p>
+			<?php
+			// 10/12/2026: lựa chọn phụ cho người chưa muốn tạo tài khoản - nhận email tin tuyển dụng theo tỉnh (thu gọn, không lấn nút chính).
+			if ( function_exists( 'cvc_geo_alert_form' ) ) {
+				cvc_geo_alert_form( array( 'province_id' => (int) ( $o['province_id'] ?? 0 ), 'kind' => (string) ( $o['geo_kind'] ?? 'public' ), 'source' => 'lam-thu', 'collapsed' => true, 'title' => 'Chưa muốn tạo tài khoản? Nhận email khi có tin tuyển dụng mới ở tỉnh bạn' ) );
+			}
+			?>
 		</div>
 		<p class="tr-err" data-tr-err hidden></p>
 	</section>

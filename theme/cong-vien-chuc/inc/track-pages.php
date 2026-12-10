@@ -400,7 +400,7 @@ function cvc_track_render_questions( string $track ): void {
 				</section>
 			<?php endif; ?>
 
-			<?php if ( function_exists( 'cvc_trial_widget' ) ) { cvc_trial_widget( array( 'source' => 'practice', 'ref' => 'on-trac-nghiem', 'title' => 'Làm thử 5 câu ngay - không cần đăng nhập', 'continue' => $qb() ) ); } ?>
+			<?php // Làm thử 5 câu: khối đề riêng theo tin (cvc_cat_render_rp) đã có cho khách - không in lần 2. ?>
 
 			<?php cvc_cat_render_rp( 'on-tap', $token, (array) $cfg['rp'], $track ); ?>
 

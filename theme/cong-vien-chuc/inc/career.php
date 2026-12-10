@@ -413,7 +413,10 @@ function cvc_geo_alert_ajax(): void {
 	if ( ! is_email( $email ) || ! $prov || ! in_array( $kind, array( 'civil', 'public' ), true ) ) {
 		wp_send_json( array( 'success' => false, 'data' => array( 'message' => 'Vui lòng nhập email hợp lệ.' ) ) );
 	}
-	$res = ( new CVC_Api_Client( null, 20 ) )->post( '/api/career/geo-alerts', array( 'email' => $email, 'province_id' => $prov, 'kind' => $kind, 'source' => 'trang-tinh' ) );
+	$src = sanitize_key( wp_unslash( (string) ( $_POST['source'] ?? '' ) ) ); // phpcs:ignore WordPress.Security.NonceVerification
+	$src = in_array( $src, array( 'trang-tinh', 'tin-tuyen-dung', 'lam-thu' ), true ) ? $src : 'trang-tinh';
+	// 10/12/2026: gửi kèm token đăng nhập -> email tài khoản đã xác minh được bật ngay, không cần email xác nhận.
+	$res = ( new CVC_Api_Client( null, 20 ) )->post( '/api/career/geo-alerts', array( 'email' => $email, 'province_id' => $prov, 'kind' => $kind, 'source' => $src ), function_exists( 'cvc_auth_token' ) ? ( cvc_auth_token() ?: null ) : null );
 	$msg = (string) ( $res['data']['message'] ?? '' );
 	if ( 429 === (int) ( $res['status'] ?? 0 ) ) {
 		$msg = 'Bạn thao tác quá nhanh, vui lòng thử lại sau ít phút.';
@@ -421,6 +424,88 @@ function cvc_geo_alert_ajax(): void {
 		$msg = $res['ok'] ? 'Đã ghi nhận.' : 'Hệ thống đang bận, vui lòng thử lại sau.';
 	}
 	wp_send_json( array( 'success' => ! empty( $res['ok'] ), 'data' => array( 'message' => $msg ) ) );
+}
+
+/**
+ * Ô "Nhận email tin tuyển dụng theo tỉnh" dùng lại ở trang chi tiết tin và màn kết thúc làm thử (10/12/2026).
+ * $o: province_id (0 = để người dùng chọn), kind civil|public, source tin-tuyen-dung|lam-thu, title, lead, collapsed (bool).
+ */
+function cvc_geo_alert_form( array $o ): void {
+	static $n = 0;
+	++$n;
+	$prov  = (int) ( $o['province_id'] ?? 0 );
+	$kind  = in_array( $o['kind'] ?? '', array( 'civil', 'public' ), true ) ? (string) $o['kind'] : 'public';
+	$list  = cvc_rec_geo_provinces( 'civil' === $kind ? 'cong-chuc' : 'vien-chuc' );
+	$me    = function_exists( 'cvc_current_user' ) ? cvc_current_user() : null;
+	$email = is_array( $me ) ? (string) ( $me['email'] ?? '' ) : '';
+	$id    = 'cvc-ga-' . $n;
+	$title = (string) ( $o['title'] ?? 'Nhận email khi có tin tuyển dụng mới' );
+	$lead  = (string) ( $o['lead'] ?? 'Chỉ gửi khi có thông báo mới, kèm hạn nộp và nguồn chính thức. Hủy bất cứ lúc nào.' );
+	if ( ! $list ) {
+		return;
+	}
+	?>
+	<<?php echo ! empty( $o['collapsed'] ) ? 'details' : 'section'; ?> class="cvc-ga<?php echo ! empty( $o['collapsed'] ) ? ' is-collapsed' : ''; ?>" aria-label="<?php echo esc_attr( $title ); ?>">
+		<?php if ( ! empty( $o['collapsed'] ) ) : ?><summary><?php echo esc_html( $title ); ?></summary><?php else : ?><p class="cvc-ga-h"><?php echo esc_html( $title ); ?></p><?php endif; ?>
+		<p class="cvc-ga-lead"><?php echo esc_html( $lead ); ?></p>
+		<form class="cvc-ga-form" data-source="<?php echo esc_attr( (string) ( $o['source'] ?? 'trang-tinh' ) ); ?>" novalidate>
+			<div class="cvc-ga-row">
+				<label class="cvc-ga-sr" for="<?php echo esc_attr( $id ); ?>-p">Tỉnh, thành phố</label>
+				<select id="<?php echo esc_attr( $id ); ?>-p" name="province_id" required>
+					<?php if ( ! $prov ) : ?><option value="">Chọn tỉnh, thành phố</option><?php endif; ?>
+					<?php foreach ( $list as $g ) : ?><option value="<?php echo (int) $g['id']; ?>"<?php selected( $prov, (int) $g['id'] ); ?>><?php echo esc_html( (string) $g['label'] ); ?></option><?php endforeach; ?>
+				</select>
+				<label class="cvc-ga-sr" for="<?php echo esc_attr( $id ); ?>-k">Loại tin</label>
+				<select id="<?php echo esc_attr( $id ); ?>-k" name="kind">
+					<option value="public"<?php selected( $kind, 'public' ); ?>>Viên chức</option>
+					<option value="civil"<?php selected( $kind, 'civil' ); ?>>Công chức</option>
+				</select>
+			</div>
+			<div class="cvc-ga-row">
+				<label class="cvc-ga-sr" for="<?php echo esc_attr( $id ); ?>-e">Email nhận thông báo</label>
+				<input id="<?php echo esc_attr( $id ); ?>-e" type="email" name="email" required maxlength="190" autocomplete="email" placeholder="Email của bạn" value="<?php echo esc_attr( $email ); ?>">
+				<input type="text" name="website" tabindex="-1" autocomplete="off" class="cvc-ga-hp" aria-hidden="true">
+				<button type="submit">Nhận tin</button>
+			</div>
+			<p class="cvc-ga-msg" role="status" aria-live="polite"></p>
+		</form>
+	</<?php echo ! empty( $o['collapsed'] ) ? 'details' : 'section'; ?>>
+	<?php
+	if ( 1 === $n ) :
+		?>
+		<style>
+		.cvc-ga{margin:16px 0;padding:14px 16px;border:1px solid #d9e2ec;border-radius:12px;background:#f7fafc}
+		.cvc-ga-h,.cvc-ga summary{margin:0 0 4px;font-weight:bold;color:#123a63;font-size:16px}.cvc-ga summary{cursor:pointer;margin:0}
+		.cvc-ga.is-collapsed{background:#fff}.cvc-ga.is-collapsed[open] summary{margin-bottom:6px}
+		.cvc-ga-lead{margin:0 0 10px;color:#4a5a6b;font-size:14px}
+		.cvc-ga-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+		.cvc-ga select,.cvc-ga input[type=email]{flex:1 1 160px;min-width:0;border:1px solid #c9d3de;border-radius:8px;padding:9px 10px;font-size:15px;background:#fff;color:#14263b}
+		.cvc-ga button{flex:none;border:0;border-radius:8px;padding:9px 16px;background:#123a63;color:#fff;font-weight:bold;font-size:15px;cursor:pointer}
+		.cvc-ga button[disabled]{opacity:.6}
+		.cvc-ga-hp,.cvc-ga-sr{position:absolute!important;left:-9999px!important;width:1px;height:1px;overflow:hidden}
+		.cvc-ga-msg{margin:0;font-size:14px;color:#4a5a6b}.cvc-ga-msg.is-ok{color:#176c2b}.cvc-ga-msg.is-err{color:#c4232f}
+		</style>
+		<script>
+		(function () {
+			document.addEventListener('submit', function (ev) {
+				var f = ev.target;
+				if (!f.classList || !f.classList.contains('cvc-ga-form')) { return; }
+				ev.preventDefault();
+				var msg = f.querySelector('.cvc-ga-msg'), em = f.email.value.trim();
+				if (!f.province_id.value) { msg.textContent = 'Vui lòng chọn tỉnh, thành phố.'; msg.className = 'cvc-ga-msg is-err'; return; }
+				if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { msg.textContent = 'Vui lòng nhập email hợp lệ.'; msg.className = 'cvc-ga-msg is-err'; return; }
+				var btn = f.querySelector('button'); btn.disabled = true; msg.textContent = 'Đang gửi...'; msg.className = 'cvc-ga-msg';
+				var fd = new FormData(); fd.append('action', 'cvc_geo_alert'); fd.append('email', em); fd.append('website', f.website.value);
+				fd.append('province_id', f.province_id.value); fd.append('kind', f.kind.value); fd.append('source', f.getAttribute('data-source') || '');
+				fetch(<?php echo wp_json_encode( admin_url( 'admin-ajax.php' ) ); ?>, { method: 'POST', body: fd, credentials: 'same-origin' })
+					.then(function (r) { return r.json(); })
+					.then(function (r) { btn.disabled = false; msg.textContent = (r && r.data && r.data.message) || 'Có lỗi, vui lòng thử lại.'; msg.className = 'cvc-ga-msg ' + (r && r.success ? 'is-ok' : 'is-err'); })
+					.catch(function () { btn.disabled = false; msg.textContent = 'Lỗi kết nối, vui lòng thử lại.'; msg.className = 'cvc-ga-msg is-err'; });
+			});
+		})();
+		</script>
+		<?php
+	endif;
 }
 
 /** Khối liên kết đủ 34 tỉnh/thành của 1 loại (dùng ở trang loại và trang tỉnh). */
