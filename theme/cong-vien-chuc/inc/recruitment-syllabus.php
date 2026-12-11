@@ -158,13 +158,15 @@ function cvc_rd_render_official_syllabus( array $plan, array $recruitment ): voi
 					<?php foreach ( $positions as $i => $pos ) : ?>
 						<details class="rd-doctext rd-syl-posi"<?php echo 0 === $i ? ' open' : ''; ?>>
 							<summary><?php echo esc_html( (string) ( $pos['title'] ?? '' ) ); ?></summary>
+							<?php if ( ! empty( $pos['banks'] ) ) : ?><p class="rd-small rd-muted"><?php echo esc_html( 'Phần II ngoại ngữ của vị trí này: ' . implode( ' hoặc ', array_column( (array) $pos['banks'], 'label' ) ) . '.' ); ?></p><?php endif; ?>
 							<?php if ( ! empty( $pos['exams'] ) ) : ?>
 								<div class="rd-linkgrid">
 									<?php foreach ( (array) $pos['exams'] as $e ) : ?>
 										<a href="<?php echo esc_url( cvc_exam_url( (string) ( $e['slug'] ?? '' ) ) ); ?>"><b><?php echo esc_html( 'Phần I (Đề ' . ( preg_match( '/\(Đề (\d+)\)/u', (string) ( $e['title'] ?? '' ), $m ) ? $m[1] : '' ) . ')' ); ?></b><small><?php echo esc_html( (int) ( $e['total_questions'] ?? 0 ) . ' câu · ' . (int) ( $e['duration_minutes'] ?? 0 ) . ' phút' ); ?></small></a>
 									<?php endforeach; ?>
+									<?php $bl = array_column( (array) ( $pos['banks'] ?? array() ), 'label', 'bank' ); ?>
 									<?php foreach ( (array) ( $pos['full_exams'] ?? array() ) as $e ) : ?>
-										<a href="<?php echo esc_url( cvc_exam_url( (string) ( $e['slug'] ?? '' ) ) ); ?>"><b><?php echo esc_html( (string) preg_replace( '/^Thi thử Vòng 1 – |\s·\s[^·]*$/u', '', (string) ( $e['title'] ?? '' ) ) ); ?></b><small><?php echo esc_html( (int) ( $e['total_questions'] ?? 0 ) . ' câu · ' . (int) ( $e['duration_minutes'] ?? 0 ) . ' phút · 2 phần' ); ?></small></a>
+										<a href="<?php echo esc_url( cvc_exam_url( (string) ( $e['slug'] ?? '' ) ) ); ?>"><b><?php echo esc_html( '2 phần · ' . (string) ( $bl[ (string) ( $e['bank'] ?? '' ) ] ?? 'Ngoại ngữ' ) . ( preg_match( '/\(Đề (\d+)\)/u', (string) ( $e['title'] ?? '' ), $m2 ) ? ' (Đề ' . $m2[1] . ')' : '' ) ); ?></b><small><?php echo esc_html( (int) ( $e['total_questions'] ?? 0 ) . ' câu · ' . (int) ( $e['duration_minutes'] ?? 0 ) . ' phút · như thi thật' ); ?></small></a>
 									<?php endforeach; ?>
 								</div>
 							<?php endif; ?>
@@ -179,17 +181,41 @@ function cvc_rd_render_official_syllabus( array $plan, array $recruitment ): voi
 				</div>
 			<?php endif; ?>
 
+			<?php
+			$banks  = array_values( array_filter( (array) ( $lang['banks'] ?? array() ), 'is_array' ) );
+			$multi  = count( $banks ) > 1 || ( 1 === count( $banks ) && 'EN2' !== ( $banks[0]['bank'] ?? '' ) );
+			$alts   = array_values( array_filter( (array) ( $lang['alternatives'] ?? array() ), 'is_array' ) );
+			?>
 			<?php if ( $lang ) : ?>
 				<div class="rd-block">
-					<h3>Phần II – <?php echo esc_html( (string) ( $lang['name'] ?? 'Ngoại ngữ' ) ); ?> <?php if ( preg_match( '/A2|Bậc 2/u', (string) ( $lang['level'] ?? '' ) ) ) : ?><span class="rd-tag is-ok">Bậc 2 (A2)</span><?php endif; ?></h3>
-					<?php if ( $exams2 ) : ?>
-						<div class="rd-linkgrid">
-							<?php foreach ( $exams2 as $e ) : ?>
-								<a href="<?php echo esc_url( cvc_exam_url( (string) ( $e['slug'] ?? '' ) ) ); ?>"><b><?php echo esc_html( (string) preg_replace( '/\s·\s[^·]*$/u', '', (string) ( $e['title'] ?? '' ) ) ); ?></b><small><?php echo esc_html( (int) ( $e['total_questions'] ?? 0 ) . ' câu · ' . (int) ( $e['duration_minutes'] ?? 0 ) . ' phút' ); ?></small></a>
-							<?php endforeach; ?>
-						</div>
+					<?php if ( $multi ) : // KĐ-12/2026: nhiều ngoại ngữ / trình độ theo cấp học ?>
+						<h3>Phần II – Ngoại ngữ <span class="rd-tag">Chọn 1 theo vị trí</span></h3>
+						<p class="rd-small rd-muted"><?php echo esc_html( 'Theo danh mục: ' . trim( (string) ( $lang['name'] ?? '' ) . ' ' . (string) ( $lang['level'] ?? '' ) ) . ( $alts ? '; ' . implode( '; ', array_map( static fn ( $a ) => trim( (string) $a['name'] . ' ' . (string) $a['level'] ), $alts ) ) : '' ) . '.' ); ?></p>
+						<?php foreach ( $banks as $bk ) : ?>
+							<div class="rd-syl-bank">
+								<h4><?php echo esc_html( (string) ( $bk['label'] ?? '' ) ); ?><?php if ( ! empty( $bk['scope'] ) ) : ?> <small class="rd-muted"><?php echo esc_html( '– cấp ' . implode( ', ', (array) $bk['scope'] ) ); ?></small><?php endif; ?></h4>
+								<?php if ( ! empty( $bk['exams'] ) ) : ?>
+									<div class="rd-linkgrid">
+										<?php foreach ( (array) $bk['exams'] as $e ) : ?>
+											<a href="<?php echo esc_url( cvc_exam_url( (string) ( $e['slug'] ?? '' ) ) ); ?>"><b><?php echo esc_html( (string) preg_replace( '/^Đề thi thử Phần II – |\s·\s[^·]*$/u', '', (string) ( $e['title'] ?? '' ) ) ); ?></b><small><?php echo esc_html( (int) ( $e['total_questions'] ?? 0 ) . ' câu · ' . (int) ( $e['duration_minutes'] ?? 0 ) . ' phút' ); ?></small></a>
+										<?php endforeach; ?>
+									</div>
+								<?php else : ?>
+									<p class="rd-callout is-plain"><span aria-hidden="true">⏳</span><?php echo esc_html( 'Đang soạn kho câu ' . (string) ( $bk['label'] ?? '' ) . ' theo các chủ đề trong danh mục – đề sẽ xuất hiện khi đủ câu đã kiểm tra chéo.' ); ?></p>
+								<?php endif; ?>
+							</div>
+						<?php endforeach; ?>
 					<?php else : ?>
-						<p class="rd-callout is-plain"><span aria-hidden="true">⏳</span>Đang soạn kho câu tiếng Anh A2 theo đúng các chủ đề dưới đây – đề Phần II sẽ xuất hiện khi đủ câu đã kiểm tra.</p>
+					<h3>Phần II – <?php echo esc_html( (string) ( $lang['name'] ?? 'Ngoại ngữ' ) ); ?> <?php if ( preg_match( '/A2|Bậc 2/u', (string) ( $lang['level'] ?? '' ) ) ) : ?><span class="rd-tag is-ok">Bậc 2 (A2)</span><?php endif; ?></h3>
+						<?php if ( $exams2 ) : ?>
+							<div class="rd-linkgrid">
+								<?php foreach ( $exams2 as $e ) : ?>
+									<a href="<?php echo esc_url( cvc_exam_url( (string) ( $e['slug'] ?? '' ) ) ); ?>"><b><?php echo esc_html( (string) preg_replace( '/\s·\s[^·]*$/u', '', (string) ( $e['title'] ?? '' ) ) ); ?></b><small><?php echo esc_html( (int) ( $e['total_questions'] ?? 0 ) . ' câu · ' . (int) ( $e['duration_minutes'] ?? 0 ) . ' phút' ); ?></small></a>
+								<?php endforeach; ?>
+							</div>
+						<?php else : ?>
+							<p class="rd-callout is-plain"><span aria-hidden="true">⏳</span>Đang soạn kho câu tiếng Anh A2 theo đúng các chủ đề dưới đây – đề Phần II sẽ xuất hiện khi đủ câu đã kiểm tra.</p>
+						<?php endif; ?>
 					<?php endif; ?>
 					<?php if ( ! empty( $lang['topics'] ) ) : ?>
 						<p class="rd-tags rd-syl-topics"><?php foreach ( (array) $lang['topics'] as $t ) : ?><span class="rd-tag"><?php echo esc_html( cvc_syl_topic_short( (string) $t ) ); ?></span><?php endforeach; ?></p>
