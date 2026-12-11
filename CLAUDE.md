@@ -1,3 +1,5 @@
+> **Bàn giao / tiến độ chung** nằm ở repo backend (private) `longnhat14/cong-vien-chuc`: `docs/handoff/README.md` + `docs/handoff/TIEN-DO.md`. Việc sửa theme cũng ghi nhật ký ở đó. Repo này CÔNG KHAI: không ghi IP, tài khoản, đường dẫn máy chủ, khóa.
+
 # Công Viên Chức — WordPress Frontend
 
 ## Vai trò
