@@ -9,6 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 require_once __DIR__ . '/inc/api/class-cvc-api-client.php';
 require_once __DIR__ . '/inc/api/class-cvc-api-service.php';
+require_once __DIR__ . '/inc/api-origin.php'; // Gọi API thẳng máy chủ gốc, bỏ CDN (11/12/2026)
 require_once __DIR__ . '/inc/services/class-cvc-course-service.php';
 require_once __DIR__ . '/inc/services/class-cvc-topic-service.php';
 require_once __DIR__ . '/inc/services/class-cvc-knowledge-service.php';
@@ -115,6 +116,7 @@ require_once __DIR__ . '/inc/site-stats.php'; // Số liệu quảng bá câu h�
 require_once __DIR__ . '/inc/ai-coach.php';
 require_once __DIR__ . '/inc/sitemap.php';
 require_once __DIR__ . '/inc/sector-pages.php'; // Trang ngành Hải quan / Thuế (10/12/2026)
+require_once __DIR__ . '/inc/guest-cache.php'; // Cache trang cho khách ở tầng LiteSpeed (11/12/2026)
 require_once __DIR__ . '/inc/routes.php';
 require_once __DIR__ . '/inc/dev-tools.php';
 
