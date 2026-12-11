@@ -586,11 +586,12 @@ function cvc_ci_kinds(): array {
 }
 
 function cvc_ci_statuses(): array {
+	// 11/12/2026: mặc định "Tất cả" - tin đang nhận hồ sơ xếp trước, tin đã hết hạn vẫn hiện (ghi rõ hết hạn) để tìm được.
 	return array(
-		'open'         => 'Đang nhận hồ sơ',
+		'all'          => 'Tất cả (đang nhận hồ sơ trước, gồm tin đã hết hạn)',
+		'open'         => 'Chỉ tin đang nhận hồ sơ',
 		'closing_soon' => 'Sắp hết hạn (≤ 7 ngày)',
 		'examining'    => 'Đang tổ chức thi / có kết quả',
-		'all'          => 'Tất cả (gồm đã hết hạn)',
 	);
 }
 
@@ -662,7 +663,7 @@ function cvc_ci_filters_from_request( array $src ): array {
 		'nhom'        => isset( cvc_ci_families()[ $family ] ) ? $family : '',
 		'tinh'        => isset( $src['tinh'] ) ? absint( $src['tinh'] ) : 0,
 		'loai'        => array_values( $kinds ),
-		'trang-thai'  => isset( cvc_ci_statuses()[ $status ] ) ? $status : '',
+		'trang-thai'  => isset( cvc_ci_statuses()[ $status ] ) && 'all' !== $status ? $status : '',
 		'sap-xep'     => in_array( $sort, array( 'relevant', 'deadline', 'newest' ), true ) ? $sort : '',
 		'luu'         => ! empty( $src['luu'] ) ? 1 : 0,
 		'phuong-thuc' => function_exists( 'cvc_recruitment_method_options' ) && isset( cvc_recruitment_method_options()[ $method ] ) ? $method : '',
@@ -722,7 +723,7 @@ function cvc_ci_jobs_query( array $f, int $page ): array {
 			'job_family'  => $f['nhom'],
 			'province_id' => $f['tinh'] ?: null,
 			'kind'        => $f['loai'] ?: null,
-			'status'      => $f['trang-thai'] ?: 'open',
+			'status'      => $f['trang-thai'] ?: 'all',
 			'sort'        => $f['sap-xep'] ?: 'newest',
 			'saved'       => $f['luu'] ? 1 : null,
 			'method'      => $f['phuong-thuc'],
@@ -861,7 +862,8 @@ function cvc_ci_render_job_card( array $r, bool $logged_in, bool $hub = false ):
 		<?php if ( ! empty( $exams ) ) : ?>
 			<div class="ci-linked">
 				<?php $has_rp = (bool) array_filter( $exams, static fn( $e ) => 'personal' === ( $e['tier'] ?? '' ) ); ?>
-				<b><?php echo $has_rp ? 'ĐỀ THI RIÊNG CHO TIN NÀY' : 'ĐỀ LUYỆN CHUNG'; ?><?php if ( ! $has_rp ) : ?> <small>· chưa riêng cho tin này</small><?php endif; ?></b>
+				<?php $has_syl = (bool) array_filter( $exams, static fn( $e ) => 'syllabus' === ( $e['tier'] ?? '' ) ); ?>
+				<b><?php echo $has_syl ? 'ĐỀ BÁM SÁT DANH MỤC ÔN TẬP' : ( $has_rp ? 'ĐỀ THI RIÊNG CHO TIN NÀY' : 'ĐỀ LUYỆN CHUNG' ); ?><?php if ( ! $has_rp && ! $has_syl ) : ?> <small>· chưa riêng cho tin này</small><?php endif; ?></b>
 				<?php foreach ( $exams as $e ) : ?>
 					<div class="ci-linked-row">
 						<a href="<?php echo esc_url( cvc_exam_url( (string) $e['slug'] ) ); ?>"><?php echo esc_html( (string) $e['title'] ); ?></a>

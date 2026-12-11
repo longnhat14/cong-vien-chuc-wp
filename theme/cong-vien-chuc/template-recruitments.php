@@ -196,7 +196,7 @@ get_header();
 					<div>
 						<label class="ci-label" for="ci-f-status">Trạng thái</label>
 						<select id="ci-f-status" name="trang-thai" class="ci-field">
-							<?php foreach ( cvc_ci_statuses() as $k => $lbl ) : ?><option value="<?php echo esc_attr( 'open' === $k ? '' : $k ); ?>"<?php selected( $f['trang-thai'] ?: 'open', $k ); ?>><?php echo esc_html( $lbl ); ?></option><?php endforeach; ?>
+							<?php foreach ( cvc_ci_statuses() as $k => $lbl ) : ?><option value="<?php echo esc_attr( 'all' === $k ? '' : $k ); ?>"<?php selected( $f['trang-thai'] ?: 'all', $k ); ?>><?php echo esc_html( $lbl ); ?></option><?php endforeach; ?>
 						</select>
 						<label class="ci-check" style="margin-top:8px"><input type="checkbox" name="luu" value="1"<?php checked( (bool) $f['luu'] ); ?><?php disabled( ! $logged_in ); ?>> Chỉ xem tin đã lưu<?php echo $logged_in ? '' : ' (cần đăng nhập)'; ?></label>
 					</div>
