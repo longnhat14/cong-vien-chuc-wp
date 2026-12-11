@@ -46,6 +46,7 @@ require_once __DIR__ . '/inc/admin/syllabus.php';
 require_once __DIR__ . '/inc/admin/official-domains.php';
 require_once __DIR__ . '/inc/admin/rounds.php';
 require_once __DIR__ . '/inc/admin/personal-exams.php';
+require_once __DIR__ . '/inc/admin/subject-classify.php'; // Phân loại môn thi theo văn bản (11/12/2026)
 require_once __DIR__ . '/inc/admin/rec-syllabus.php'; // Tài liệu ôn tập (đợt 2) theo tin (11/12/2026)
 require_once __DIR__ . '/inc/admin/recruitment-imports.php';
 require_once __DIR__ . '/inc/admin/question-reports.php';

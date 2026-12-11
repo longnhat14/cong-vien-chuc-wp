@@ -311,6 +311,8 @@ get_header();
 				cvc_admin_render_email_retention();
 			} elseif ( 'duyet-ai' === $cvc_ing_view ) {
 				cvc_admin_render_content_review();
+			} elseif ( 'mon-thi' === $cvc_ing_view && function_exists( 'cvc_admin_render_subject_classify' ) ) {
+				cvc_admin_render_subject_classify();
 			} else {
 				cvc_admin_render_ingestion_index();
 			}

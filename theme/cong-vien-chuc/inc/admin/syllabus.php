@@ -100,6 +100,7 @@ function cvc_admin_render_syllabus_index(): void {
 		<span>Đang OCR: <strong class="text-ink tabular-nums"><?php echo esc_html( (string) (int) ( $worker['ocr_pending'] ?? 0 ) ); ?></strong></span>
 		<span>Lượt sinh nội dung: <strong class="text-ink tabular-nums"><?php echo esc_html( (string) (int) ( $worker['runs_active'] ?? 0 ) ); ?></strong></span>
 		<a class="text-acc underline" href="<?php echo esc_url( cvc_syl_url( 'duyet-ai' ) ); ?>">Chờ duyệt: <?php echo esc_html( (string) $review ); ?> câu hỏi</a>
+		<a class="text-acc underline" href="<?php echo esc_url( cvc_syl_url( 'mon-thi' ) ); ?>">Phân loại môn thi</a>
 	</p>
 
 	<?php if ( $can ) : ?>
