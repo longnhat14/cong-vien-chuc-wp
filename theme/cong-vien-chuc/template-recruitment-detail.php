@@ -703,6 +703,9 @@ get_header();
 	$rd_has_official = $study_plan && function_exists( 'cvc_rd_render_official_syllabus' ) && ( ! empty( $study_plan['round_1']['documents'] ) || ! empty( $study_plan['language'] ) );
 	if ( $rd_has_official ) {
 		cvc_rd_render_official_syllabus( $study_plan, $recruitment );
+		// 11/12/2026: đã có danh mục chính thức -> bỏ phần "Môn thi" gom theo môn của ngân hàng câu hỏi (tên môn chung,
+		// lẫn văn bản của đề dự đoán) để không mâu thuẫn với danh mục của Hội đồng.
+		$subjects = array();
 	}
 	// 28/10/2026: đề riêng của tin đặt ngay sau bảng vị trí (trước kho tài liệu, hồ sơ ôn thi).
 	if ( $personal ) {
