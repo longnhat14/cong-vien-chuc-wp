@@ -91,6 +91,22 @@ get_header();
 				</ul>
 			</section>
 		<?php endif; ?>
+		<?php
+		// 11/12/2026: người gửi tài liệu ôn tập được duyệt (60 ngày qua).
+		$cvc_rep = cvc_ci_api( '/api/syllabus/reporters', array(), null, 8, 600 );
+		$cvc_rep = ! empty( $cvc_rep['ok'] ) ? (array) ( $cvc_rep['data']['data'] ?? array() ) : array();
+		if ( $cvc_rep ) :
+			?>
+			<section class="cvc-fame-ch" id="bao-tin" aria-labelledby="fame-bt-h" style="margin:18px 0;padding:16px 18px;border:1px solid #cfe2ea;border-radius:14px;background:#f7fbfc">
+				<h2 id="fame-bt-h" style="margin:0 0 4px;font-size:20px;color:#0f2a4a">Người báo tin</h2>
+				<p style="margin:0 0 10px;color:#5c6b7a;font-size:14px">Gửi tài liệu ôn tập của kỳ tuyển dụng (ảnh chụp, PDF) và được duyệt – giúp mọi người ôn đúng danh mục sớm hơn.</p>
+				<ul style="display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none">
+					<?php foreach ( $cvc_rep as $cvc_r ) : ?>
+						<li style="padding:6px 12px;border:1px solid #9cc3d1;border-radius:999px;background:#fff;font-size:14px"><span aria-hidden="true" style="color:#2a7aa8">⇪</span> <?php echo esc_html( (string) $cvc_r['name'] ); ?><?php if ( ! empty( $cvc_r['recruitment']['slug'] ) ) : ?> · <a href="<?php echo esc_url( cvc_recruitment_url( (string) $cvc_r['recruitment']['slug'] ) ); ?>" style="color:#5c6b7a"><?php echo esc_html( wp_trim_words( (string) $cvc_r['recruitment']['title'], 7 ) ); ?></a><?php endif; ?><?php if ( false !== strpos( (string) $cvc_r['label'], 'đầu tiên' ) ) : ?> <b style="color:#a5803f">· đầu tiên</b><?php endif; ?></li>
+					<?php endforeach; ?>
+				</ul>
+			</section>
+		<?php endif; ?>
 		<?php if ( ! $token ) : ?>
 			<div class="cvc-fame-cta">
 				<p><b>Muốn có tên trên bảng vinh danh?</b> Mỗi ngày làm Bài ôn hôm nay 10 câu là đã có điểm Chăm chỉ.</p>

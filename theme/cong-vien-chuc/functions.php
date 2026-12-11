@@ -46,6 +46,7 @@ require_once __DIR__ . '/inc/admin/syllabus.php';
 require_once __DIR__ . '/inc/admin/official-domains.php';
 require_once __DIR__ . '/inc/admin/rounds.php';
 require_once __DIR__ . '/inc/admin/personal-exams.php';
+require_once __DIR__ . '/inc/admin/rec-syllabus.php'; // Tài liệu ôn tập (đợt 2) theo tin (11/12/2026)
 require_once __DIR__ . '/inc/admin/recruitment-imports.php';
 require_once __DIR__ . '/inc/admin/question-reports.php';
 require_once __DIR__ . '/inc/admin/google-indexing.php'; // Google Indexing API - trang việc làm (12/11/2026)
@@ -116,6 +117,7 @@ require_once __DIR__ . '/inc/site-stats.php'; // Số liệu quảng bá câu h�
 require_once __DIR__ . '/inc/ai-coach.php';
 require_once __DIR__ . '/inc/sitemap.php';
 require_once __DIR__ . '/inc/sector-pages.php'; // Trang ngành Hải quan / Thuế (10/12/2026)
+require_once __DIR__ . '/inc/recruitment-syllabus.php'; // Danh mục ôn tập chính thức + gửi tài liệu (11/12/2026)
 require_once __DIR__ . '/inc/guest-cache.php'; // Cache trang cho khách ở tầng LiteSpeed (11/12/2026)
 require_once __DIR__ . '/inc/routes.php';
 require_once __DIR__ . '/inc/dev-tools.php';

@@ -1,0 +1,253 @@
+<?php
+/**
+ * Noi dung on thi (dot 2) tren trang tin tuyen dung (11/12/2026):
+ *  - khoi "Danh muc on tap chinh thuc da co": cau truc de, dem nguoc ngay thi, de Phan I / Phan II, van ban (Dieu khong on),
+ *    do khop cua bo de du doan, ngoai ngu, "Minh co duoc mien ngoai ngu khong?";
+ *  - form "Gui tai lieu on tap" (nguoi dung dang nhap; quan tri duyet).
+ * Du lieu: study_plan cua API /recruitments/{slug}.
+ *
+ * @package CongVienChuc
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+add_action( 'wp_ajax_cvc_syllabus_submit', 'cvc_ajax_syllabus_submit' );
+
+/** Ten ngan cua chu de ngoai ngu: "Tenses (Cac thi): hien tai don..." -> "Tenses (Các thì)". */
+function cvc_syl_topic_short( string $t ): string {
+	$t = trim( $t );
+	if ( preg_match( '/^([^:]{3,60}):/u', $t, $m ) ) {
+		return trim( $m[1] );
+	}
+	return wp_trim_words( $t, 6, '…' );
+}
+
+/** Dong ngay thi gan nhat (chua qua) + so ngay con lai. */
+function cvc_syl_next_exam( array $dates ): ?array {
+	$tz    = wp_timezone();
+	$today = new DateTimeImmutable( 'today', $tz );
+	$group = array();
+	foreach ( $dates as $d ) {
+		$ts = strtotime( (string) ( $d['date'] ?? '' ) );
+		if ( ! $ts ) {
+			continue;
+		}
+		$label             = (string) ( $d['label'] ?? 'Ngày thi' );
+		$group[ $label ][] = $ts;
+	}
+	foreach ( $group as $label => $list ) {
+		sort( $list );
+		$last = new DateTimeImmutable( '@' . end( $list ) );
+		if ( $last->setTimezone( $tz )->format( 'Y-m-d' ) < $today->format( 'Y-m-d' ) ) {
+			continue;
+		}
+		$first = ( new DateTimeImmutable( '@' . $list[0] ) )->setTimezone( $tz );
+		$days  = (int) $today->diff( $first )->format( '%r%a' );
+		$txt   = 1 === count( $list ) ? wp_date( 'd/m/Y', $list[0] ) : implode( ', ', array_map( static fn ( $t ) => wp_date( 'd', $t ), array_slice( $list, 0, -1 ) ) ) . ' và ' . wp_date( 'd/m/Y', end( $list ) );
+		return array( 'label' => $label, 'text' => $txt, 'days' => $days );
+	}
+	return null;
+}
+
+function cvc_rd_render_official_syllabus( array $plan, array $recruitment ): void {
+	$syl    = (array) ( $plan['syllabus'] ?? array() );
+	$fmt    = (array) ( $plan['exam_format'] ?? array() );
+	$r1     = (array) ( $plan['round_1'] ?? array() );
+	$lang   = is_array( $plan['language'] ?? null ) ? $plan['language'] : null;
+	$match  = is_array( $plan['match'] ?? null ) ? $plan['match'] : null;
+	$rules  = (array) ( $plan['rules'] ?? array() );
+	$parts  = (array) ( $fmt['parts'] ?? array() );
+	$next   = cvc_syl_next_exam( (array) ( $fmt['exam_dates'] ?? array() ) );
+	$docs   = (array) ( $r1['documents'] ?? array() );
+	$exams1 = (array) ( $r1['exams'] ?? array() );
+	$exams2 = $lang ? (array) ( $lang['exams'] ?? array() ) : array();
+	$exempt = (array) ( $fmt['exemptions'] ?? array() );
+	?>
+	<section class="rd-card rd-syl" id="danh-muc-on-tap" aria-labelledby="rd-syl-h">
+		<div class="rd-card-head">
+			<h2 id="rd-syl-h"><span class="rd-ico" aria-hidden="true">◎</span>Danh mục ôn tập chính thức đã có</h2>
+			<?php if ( ! empty( $syl['curated'] ) ) : ?><span class="rd-tag is-warn" title="Tài liệu do Công Viên Chức sưu tầm (ảnh chụp / bản gửi), chưa có đường dẫn cổng thông tin chính thức. Hãy đối chiếu với văn bản của Hội đồng tuyển dụng.">Nguồn sưu tầm</span><?php endif; ?>
+		</div>
+		<div class="rd-card-body">
+			<p class="rd-muted">
+				<?php
+				$num = trim( (string) preg_replace( '/^số\s+/iu', '', (string) ( $syl['notice_number'] ?? '' ) ) );
+				$src = 'Theo ' . ( '' !== $num ? 'văn bản số ' . $num : 'danh mục của Hội đồng tuyển dụng' );
+				if ( ! empty( $syl['issued_date'] ) ) {
+					$src .= ' ngày ' . wp_date( 'd/m/Y', strtotime( (string) $syl['issued_date'] ) );
+				}
+				echo esc_html( $src . '. Đề dưới đây chỉ lấy câu hỏi từ đúng các văn bản trong danh mục, chia đều cho từng văn bản.' );
+				?>
+				<?php if ( ! empty( $syl['source_url'] ) ) : ?> <a href="<?php echo esc_url( (string) $syl['source_url'] ); ?>" target="_blank" rel="noopener nofollow">Văn bản gốc ↗</a><?php endif; ?>
+			</p>
+
+			<?php if ( $next || $parts ) : ?>
+				<div class="rd-syl-facts">
+					<?php if ( $next ) : ?>
+						<div class="rd-syl-count<?php echo $next['days'] <= 7 ? ' is-soon' : ''; ?>"><b><?php echo esc_html( $next['days'] > 0 ? 'Còn ' . $next['days'] . ' ngày' : ( 0 === $next['days'] ? 'Thi hôm nay' : 'Đang thi' ) ); ?></b><span><?php echo esc_html( $next['label'] . ' dự kiến ' . $next['text'] ); ?></span></div>
+					<?php endif; ?>
+					<?php foreach ( $parts as $i => $p ) : ?>
+						<div class="rd-syl-part"><small><?php echo esc_html( count( $parts ) > 1 ? 'Phần ' . ( $i + 1 ) : 'Vòng 1' ); ?></small><b><?php echo esc_html( (string) ( $p['name'] ?? '' ) ); ?></b><span><?php echo esc_html( trim( ( ! empty( $p['questions'] ) ? (int) $p['questions'] . ' câu' : '' ) . ( ! empty( $p['minutes'] ) ? ' / ' . (int) $p['minutes'] . ' phút' : '' ) ) ); ?></span></div>
+					<?php endforeach; ?>
+				</div>
+			<?php endif; ?>
+			<?php if ( ! empty( $fmt['pass_rule'] ) ) : ?><p class="rd-small rd-muted">Điểm đạt: <?php echo esc_html( (string) $fmt['pass_rule'] ); ?></p><?php elseif ( ! empty( $rules['round_1'] ) ) : ?><p class="rd-small rd-muted"><?php echo esc_html( (string) $rules['round_1'] ); ?></p><?php endif; ?>
+
+			<div class="rd-block">
+				<h3><?php echo esc_html( $lang ? 'Phần I – Kiến thức chung' : 'Vòng 1 – Kiến thức chung' ); ?> <span class="rd-tag is-ok">Bám sát danh mục</span></h3>
+				<?php if ( $exams1 ) : ?>
+					<div class="rd-linkgrid">
+						<?php foreach ( $exams1 as $e ) : ?>
+							<a href="<?php echo esc_url( cvc_exam_url( (string) ( $e['slug'] ?? '' ) ) ); ?>"><b><?php echo esc_html( (string) preg_replace( '/\s·\s[^·]*$/u', '', (string) ( $e['title'] ?? '' ) ) ); ?></b><small><?php echo esc_html( (int) ( $e['total_questions'] ?? 0 ) . ' câu · ' . (int) ( $e['duration_minutes'] ?? 0 ) . ' phút' ); ?></small></a>
+						<?php endforeach; ?>
+					</div>
+				<?php else : ?>
+					<p class="rd-callout is-plain"><span aria-hidden="true">⏳</span>Đang soạn câu hỏi cho các văn bản còn thiếu – đề bám sát danh mục sẽ xuất hiện tại đây, thường trong vài giờ.</p>
+				<?php endif; ?>
+				<?php if ( $docs ) : ?>
+					<details class="rd-doctext rd-syl-docs" open>
+						<summary><?php echo esc_html( count( $docs ) . ' văn bản trong danh mục' ); ?></summary>
+						<ol>
+							<?php foreach ( $docs as $d ) : ?>
+								<li>
+									<?php if ( ! empty( $d['slug'] ) ) : ?><a href="<?php echo esc_url( cvc_legal_document_url( (string) $d['slug'] ) ); ?>"><?php echo esc_html( (string) ( $d['title'] ?? '' ) ); ?></a><?php else : ?><span><?php echo esc_html( (string) ( $d['title'] ?? '' ) ); ?></span><?php endif; ?>
+									<small><?php echo esc_html( (string) ( $d['number'] ?? '' ) ); ?><?php echo (int) ( $d['questions'] ?? 0 ) > 0 ? esc_html( ' · ' . (int) $d['questions'] . ' câu luyện' ) : ' · đang soạn câu'; ?></small>
+									<?php foreach ( (array) ( $d['excluded_articles'] ?? array() ) as $n ) : ?><span class="rd-tag is-warn">Điều <?php echo esc_html( (string) $n ); ?> hết hiệu lực – không ôn</span><?php endforeach; ?>
+									<?php if ( ! empty( $d['practice_slug'] ) ) : ?> <a class="rd-tag is-link" href="<?php echo esc_url( cvc_exam_url( (string) $d['practice_slug'] ) ); ?>">Luyện văn bản này</a><?php endif; ?>
+								</li>
+							<?php endforeach; ?>
+						</ol>
+					</details>
+				<?php endif; ?>
+			</div>
+
+			<?php if ( $lang ) : ?>
+				<div class="rd-block">
+					<h3>Phần II – <?php echo esc_html( (string) ( $lang['name'] ?? 'Ngoại ngữ' ) ); ?> <?php if ( preg_match( '/A2|Bậc 2/u', (string) ( $lang['level'] ?? '' ) ) ) : ?><span class="rd-tag is-ok">Bậc 2 (A2)</span><?php endif; ?></h3>
+					<?php if ( $exams2 ) : ?>
+						<div class="rd-linkgrid">
+							<?php foreach ( $exams2 as $e ) : ?>
+								<a href="<?php echo esc_url( cvc_exam_url( (string) ( $e['slug'] ?? '' ) ) ); ?>"><b><?php echo esc_html( (string) preg_replace( '/\s·\s[^·]*$/u', '', (string) ( $e['title'] ?? '' ) ) ); ?></b><small><?php echo esc_html( (int) ( $e['total_questions'] ?? 0 ) . ' câu · ' . (int) ( $e['duration_minutes'] ?? 0 ) . ' phút' ); ?></small></a>
+							<?php endforeach; ?>
+						</div>
+					<?php else : ?>
+						<p class="rd-callout is-plain"><span aria-hidden="true">⏳</span>Đang soạn kho câu tiếng Anh A2 theo đúng các chủ đề dưới đây – đề Phần II sẽ xuất hiện khi đủ câu đã kiểm tra.</p>
+					<?php endif; ?>
+					<?php if ( ! empty( $lang['topics'] ) ) : ?>
+						<p class="rd-tags rd-syl-topics"><?php foreach ( (array) $lang['topics'] as $t ) : ?><span class="rd-tag"><?php echo esc_html( cvc_syl_topic_short( (string) $t ) ); ?></span><?php endforeach; ?></p>
+					<?php endif; ?>
+					<?php if ( $exempt ) : ?>
+						<details class="rd-doctext rd-syl-exempt" data-syl-exempt>
+							<summary>Mình có được miễn phần ngoại ngữ không?</summary>
+							<p class="rd-small rd-muted">Đánh dấu nếu bạn thuộc trường hợp nào dưới đây (theo thông báo tuyển dụng):</p>
+							<?php foreach ( $exempt as $i => $x ) : ?>
+								<label class="rd-check"><input type="checkbox" value="1"> <span><?php echo esc_html( (string) $x ); ?></span></label>
+							<?php endforeach; ?>
+							<p class="rd-syl-exempt-out" aria-live="polite">Chưa thuộc trường hợp miễn: bạn cần đạt từ 50% số câu ở Phần II.</p>
+						</details>
+					<?php endif; ?>
+				</div>
+			<?php endif; ?>
+
+			<?php if ( $match ) : ?>
+				<div class="rd-block rd-syl-match">
+					<h3>Bộ đề dự đoán trước đây khớp <?php echo (int) $match['pct']; ?>% danh mục</h3>
+					<p class="rd-small rd-muted">Trước khi Hội đồng công bố danh mục, Công Viên Chức dựng đề dự đoán từ căn cứ của thông báo. Đây là phần chênh lệch để bạn ôn bổ sung:</p>
+					<?php if ( ! empty( $match['missing'] ) ) : ?><p class="rd-small"><b>Cần ôn thêm:</b> <?php echo esc_html( implode( ', ', array_map( 'strval', (array) $match['missing'] ) ) ); ?></p><?php endif; ?>
+					<?php if ( ! empty( $match['off_list'] ) ) : ?><p class="rd-small"><b>Không có trong danh mục vòng 1 (có thể bớt):</b> <?php echo esc_html( implode( ', ', array_map( static fn ( $x ) => (string) ( $x['number'] ?? '' ), (array) $match['off_list'] ) ) ); ?></p><?php endif; ?>
+				</div>
+			<?php endif; ?>
+
+			<?php if ( ! empty( $fmt['round_2'] ) ) : ?><p class="rd-small rd-muted"><b>Vòng 2:</b> <?php echo esc_html( (string) $fmt['round_2'] ); ?></p><?php endif; ?>
+		</div>
+	</section>
+	<?php if ( $exempt ) : ?>
+	<script>
+	(function(){var w=document.querySelector('[data-syl-exempt]');if(!w)return;var o=w.querySelector('.rd-syl-exempt-out');w.addEventListener('change',function(){var n=w.querySelectorAll('input:checked').length;o.textContent=n?'Bạn có thể thuộc trường hợp miễn phần ngoại ngữ – nộp kèm văn bằng chứng minh theo hướng dẫn của Hội đồng; nếu được miễn, chỉ cần ôn Phần I.':'Chưa thuộc trường hợp miễn: bạn cần đạt từ 50% số câu ở Phần II.';o.classList.toggle('is-ok',n>0);});})();
+	</script>
+	<?php endif; ?>
+	<?php
+}
+
+/** Form gui tai lieu on tap (nguoi dung dang nhap). */
+function cvc_rd_render_syllabus_submit( array $recruitment, bool $has_plan ): void {
+	$rid = (int) ( $recruitment['id'] ?? 0 );
+	if ( $rid <= 0 ) {
+		return;
+	}
+	$logged = function_exists( 'cvc_auth_token' ) && null !== cvc_auth_token();
+	?>
+	<section class="rd-card rd-syl-send" id="gui-tai-lieu" aria-labelledby="rd-sylsend-h">
+		<div class="rd-card-head"><h2 id="rd-sylsend-h"><span class="rd-ico" aria-hidden="true">⇪</span><?php echo esc_html( $has_plan ? 'Có tài liệu ôn tập mới hơn?' : 'Đã có tài liệu ôn tập của kỳ này?' ); ?></h2></div>
+		<div class="rd-card-body">
+			<p class="rd-muted">Hội đồng thường công bố nội dung ôn tập sau thông báo vài tuần. Nếu bạn thấy trước (ảnh chụp, PDF), gửi cho Công Viên Chức – quản trị kiểm tra, đối chiếu nguồn rồi dựng đề bám sát danh mục cho mọi người. Người gửi được duyệt có tên ở mục <a href="<?php echo esc_url( home_url( '/vinh-danh/#bao-tin' ) ); ?>">Người báo tin</a>.</p>
+			<?php if ( ! $logged ) : ?>
+				<a class="rd-btn" href="<?php echo esc_url( add_query_arg( 'redirect_to', rawurlencode( (string) cvc_recruitment_url( (string) ( $recruitment['slug'] ?? '' ) ) . '#gui-tai-lieu' ), home_url( '/dang-nhap/' ) ) ); ?>">Đăng nhập để gửi tài liệu</a>
+			<?php else : ?>
+				<form class="rd-syl-form" data-syl-form enctype="multipart/form-data" novalidate>
+					<input type="hidden" name="action" value="cvc_syllabus_submit">
+					<input type="hidden" name="rid" value="<?php echo (int) $rid; ?>">
+					<?php wp_nonce_field( 'cvc_syllabus_submit', 'n', false ); ?>
+					<label for="rd-syl-files">Ảnh chụp / PDF / Word (tối đa 10 tệp, mỗi tệp ≤ 15MB)</label>
+					<input id="rd-syl-files" type="file" name="files[]" multiple accept=".jpg,.jpeg,.png,.webp,.heic,.pdf,.docx">
+					<label for="rd-syl-url">Link nguồn (nếu có)</label>
+					<input id="rd-syl-url" type="url" name="source_url" placeholder="https://...">
+					<label for="rd-syl-note">Ghi chú (không bắt buộc)</label>
+					<input id="rd-syl-note" type="text" name="note" maxlength="300" placeholder="VD: ảnh chụp từ bảng tin của trường">
+					<button class="rd-btn" type="submit">Gửi tài liệu</button>
+					<p class="rd-small" data-syl-msg aria-live="polite"></p>
+				</form>
+				<script>
+				(function(){var f=document.querySelector('[data-syl-form]');if(!f)return;var m=f.querySelector('[data-syl-msg]'),b=f.querySelector('button');
+				f.addEventListener('submit',function(e){e.preventDefault();var fl=f.querySelector('input[type=file]').files;if(!fl.length){m.textContent='Chọn ít nhất 1 tệp.';return;}if(fl.length>10){m.textContent='Tối đa 10 tệp.';return;}
+				b.disabled=true;m.textContent='Đang gửi...';fetch(<?php echo wp_json_encode( admin_url( 'admin-ajax.php' ) ); ?>,{method:'POST',body:new FormData(f),credentials:'same-origin'}).then(function(r){return r.json();}).then(function(j){m.textContent=(j&&j.data&&j.data.message)||(j&&j.success?'Đã gửi.':'Gửi chưa được, thử lại sau.');if(j&&j.success){f.reset();}}).catch(function(){m.textContent='Lỗi mạng, thử lại sau.';}).finally(function(){b.disabled=false;});});})();
+				</script>
+			<?php endif; ?>
+		</div>
+	</section>
+	<?php
+}
+
+function cvc_ajax_syllabus_submit(): void {
+	if ( ! check_ajax_referer( 'cvc_syllabus_submit', 'n', false ) ) {
+		wp_send_json_error( array( 'message' => 'Phiên làm việc hết hạn, tải lại trang.' ), 403 );
+	}
+	$token = function_exists( 'cvc_auth_token' ) ? cvc_auth_token() : null;
+	if ( null === $token ) {
+		wp_send_json_error( array( 'message' => 'Vui lòng đăng nhập.' ), 401 );
+	}
+	$rid   = absint( $_POST['rid'] ?? 0 );
+	$files = array();
+	$raw   = $_FILES['files'] ?? array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+	$names = (array) ( $raw['name'] ?? array() );
+	foreach ( $names as $i => $name ) {
+		$tmp = (string) ( $raw['tmp_name'][ $i ] ?? '' );
+		if ( '' === $tmp || ! is_uploaded_file( $tmp ) || (int) ( $raw['error'][ $i ] ?? 1 ) !== 0 ) {
+			continue;
+		}
+		if ( count( $files ) >= 10 ) {
+			break;
+		}
+		$files[ 'files[' . count( $files ) . ']' ] = array( $tmp, sanitize_file_name( (string) $name ), 'application/octet-stream' );
+	}
+	if ( ! $files ) {
+		wp_send_json_error( array( 'message' => 'Chọn ít nhất 1 tệp.' ), 422 );
+	}
+	$client = new CVC_Api_Client( null, 60 );
+	$res    = $client->post_multipart(
+		'/api/recruitments/' . $rid . '/syllabus-submissions',
+		array_filter(
+			array(
+				'source_url' => esc_url_raw( wp_unslash( (string) ( $_POST['source_url'] ?? '' ) ) ),
+				'note'       => sanitize_text_field( wp_unslash( (string) ( $_POST['note'] ?? '' ) ) ),
+			)
+		),
+		$files,
+		$token
+	);
+	$msg = (string) ( $res['data']['message'] ?? ( $res['error'] ?? '' ) );
+	if ( $res['ok'] ) {
+		wp_send_json_success( array( 'message' => $msg ) );
+	}
+	wp_send_json_error( array( 'message' => '' !== $msg ? $msg : 'Gửi chưa được, thử lại sau.' ), (int) ( $res['status'] ?: 500 ) );
+}

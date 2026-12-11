@@ -699,9 +699,14 @@ get_header();
 	</section>
 
 	<?php
+	// 11/12/2026: danh mục ôn tập chính thức (đợt 2) đứng trước đề dự đoán.
+	$rd_has_official = $study_plan && function_exists( 'cvc_rd_render_official_syllabus' ) && ( ! empty( $study_plan['round_1']['documents'] ) || ! empty( $study_plan['language'] ) );
+	if ( $rd_has_official ) {
+		cvc_rd_render_official_syllabus( $study_plan, $recruitment );
+	}
 	// 28/10/2026: đề riêng của tin đặt ngay sau bảng vị trí (trước kho tài liệu, hồ sơ ôn thi).
 	if ( $personal ) {
-		cvc_rd_render_personal_exams( $personal, is_array( $position ) ? (string) ( $position['name'] ?? '' ) : '', mb_strtolower( $type_lbl ), (array) ( $recruitment['personal_exams_pricing'] ?? array() ), (int) ( $recruitment['id'] ?? 0 ) );
+		cvc_rd_render_personal_exams( $personal, is_array( $position ) ? (string) ( $position['name'] ?? '' ) : '', mb_strtolower( $type_lbl ), (array) ( $recruitment['personal_exams_pricing'] ?? array() ), (int) ( $recruitment['id'] ?? 0 ), $rd_has_official ? (array) ( $study_plan['match'] ?? array( 'pct' => null ) ) : array() );
 		// 02/11/2026: khách làm thử 5 câu đề riêng của tin, không cần đăng nhập.
 		if ( function_exists( 'cvc_trial_widget' ) ) {
 			cvc_trial_widget( array( 'source' => 'recruitment', 'ref' => (string) ( $recruitment['slug'] ?? '' ), 'recruitment_id' => (int) ( $recruitment['id'] ?? 0 ), 'province_id' => (int) ( $province['id'] ?? 0 ), 'geo_kind' => 'civil_servant' === ( $recruitment['recruitment_type'] ?? '' ) ? 'civil' : 'public', 'title' => 'Làm thử 5 câu đề riêng của tin này', 'continue' => (string) cvc_recruitment_url( (string) ( $recruitment['slug'] ?? '' ) ) . '#de-rieng' ) );
@@ -716,6 +721,13 @@ get_header();
 			</div>
 		</section>
 		<?php
+	}
+	?>
+
+	<?php
+	// 11/12/2026: người dùng gửi tài liệu ôn tập (quản trị duyệt).
+	if ( function_exists( 'cvc_rd_render_syllabus_submit' ) ) {
+		cvc_rd_render_syllabus_submit( $recruitment, $rd_has_official );
 	}
 	?>
 
@@ -962,9 +974,10 @@ get_header();
 		echo '</div>';
 	}
 
-	if ( $study_plan ) {
+	// 11/12/2026: Vòng 1 đã nằm ở khối "Danh mục ôn tập chính thức"; khối cũ chỉ còn cho Vòng 2 theo vị trí.
+	if ( $study_plan && ( ! $rd_has_official || ! empty( $study_plan['round_2'] ) ) ) {
 		echo '<div class="rd-legacy">';
-		cvc_render_recruitment_study_plan( $study_plan );
+		cvc_render_recruitment_study_plan( $rd_has_official ? array_merge( $study_plan, array( 'round_1' => array() ) ) : $study_plan );
 		echo '</div>';
 	}
 
@@ -1120,7 +1133,7 @@ get_header();
 			<a class="rd-navitem" href="#vi-tri"><span aria-hidden="true">☷</span><b>Danh sách vị trí<small><?php echo esc_html( count( $positions ) . ' vị trí · lọc theo mã, chuyên ngành' ); ?></small></b></a>
 			<?php if ( ! $personal && 'building' === ( $recruitment['personal_exams_state'] ?? '' ) ) : ?><a class="rd-navitem" href="#de-rieng"><span aria-hidden="true">✎</span><b>Đề trắc nghiệm riêng cho tin<small>Đang tạo – thường xong trong 30 phút</small></b></a><?php endif; ?>
 			<?php if ( $personal ) : ?><a class="rd-navitem" href="#de-rieng"><span aria-hidden="true">✎</span><b>Đề trắc nghiệm riêng cho tin<small><?php echo esc_html( array_sum( array_map( fn ( $g ) => count( (array) ( $g['exams'] ?? array() ) ), $personal ) ) . ' đề mô phỏng vòng 1' ); ?></small></b></a><?php endif; ?>
-			<?php if ( $study_plan ) : ?><a class="rd-navitem" href="#lo-trinh-on"><span aria-hidden="true">◎</span><b>Lộ trình ôn của đợt<small>Theo danh mục tài liệu của Hội đồng</small></b></a><?php endif; ?>
+			<?php if ( $study_plan ) : ?><a class="rd-navitem" href="<?php echo ! empty( $rd_has_official ) ? '#danh-muc-on-tap' : '#lo-trinh-on'; ?>"><span aria-hidden="true">◎</span><b>Lộ trình ôn của đợt<small>Theo danh mục tài liệu của Hội đồng</small></b></a><?php endif; ?>
 			<?php if ( preg_match( '/giáo dục|giáo viên|trường|đào tạo|mầm non|tiểu học|THCS|THPT/ui', $title ) ) : ?><a class="rd-navitem" href="<?php echo esc_url( cvc_vtvl_url() ); ?>"><span aria-hidden="true">☰</span><b>Vị trí việc làm viên chức<small>NĐ 232/2026 và thông tư ngành giáo dục</small></b></a><?php endif; ?>
 			<a class="rd-navitem" href="#chuan-bi"><span aria-hidden="true">✓</span><b>Lộ trình chuẩn bị<small>Ba bước trước khi luyện đề</small></b></a>
 			<?php if ( ! empty( $province['slug'] ) ) : ?>
