@@ -547,3 +547,5 @@
 .rd-syl-bank{margin-top:12px}
 .rd-syl-bank h4{margin:0 0 8px;font-size:16px;color:var(--ink)}
 .rd-syl-bank h4 small{font-weight:normal;font-size:13.5px}
+.rd-syl-pdf .rd-pe-pdf{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.rd-syl-pdf-t{flex:1 1 100%;color:var(--ink);font-size:15px}

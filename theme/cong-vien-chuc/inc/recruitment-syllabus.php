@@ -66,7 +66,9 @@ function cvc_rd_render_official_syllabus( array $plan, array $recruitment ): voi
 	$full   = (array) ( $plan['full_exams'] ?? array() );
 	// 12/12/2026: tin đã thay đề dự đoán bằng đề bám sát danh mục -> có bộ PDF nhóm 'danh-muc'; đề 2 phần là đề chính.
 	$sets     = function_exists( 'cvc_pdf_set_slugs_for_recruitment' ) ? cvc_pdf_set_slugs_for_recruitment( $rid ) : array();
-	$repl     = isset( $sets['danh-muc'] );
+	$dm_sets  = array_filter( $sets, static fn ( $k ) => 0 === strpos( (string) $k, 'danh-muc' ), ARRAY_FILTER_USE_KEY );
+	$repl     = (bool) $dm_sets;
+	$has_pos  = ! empty( $r1['positions'] );
 	$main_n   = $full ? count( $full ) : count( $exams1 );
 	$render_full = static function () use ( $full ): void {
 		?>
@@ -115,10 +117,19 @@ function cvc_rd_render_official_syllabus( array $plan, array $recruitment ): voi
 			<?php if ( ! empty( $fmt['pass_rule'] ) ) : ?><p class="rd-small rd-muted">Điểm đạt: <?php echo esc_html( (string) $fmt['pass_rule'] ); ?></p><?php elseif ( ! empty( $rules['round_1'] ) ) : ?><p class="rd-small rd-muted"><?php echo esc_html( (string) $rules['round_1'] ); ?></p><?php endif; ?>
 
 			<?php if ( $repl ) : ?>
-				<?php $render_full(); ?>
+				<?php if ( ! $has_pos ) { $render_full(); } ?>
 				<div class="rd-block rd-syl-pdf">
 					<h3>Bộ đề PDF bám sát danh mục <span class="rd-tag is-ok">Đã thay đề dự đoán</span></h3>
-					<p class="rd-pe-pdf"><?php echo function_exists( 'cvc_pdf_button' ) ? cvc_pdf_button( 'recruitment', $rid, array( 'group' => 'danh-muc', 'label' => 'Tải trọn bộ ' . $main_n . ' đề PDF (có đáp án)', 'variant' => 'dap-an' ) ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput ?> <small class="rd-muted"><?php echo esc_html( $full ? 'Mỗi đề gồm Phần I và Phần II, phiếu tô và đáp án tách theo phần' : 'Kèm phiếu tô, đáp án và căn cứ Điều – khoản' ); ?></small> <a class="rd-pe-set" href="<?php echo esc_url( cvc_pdf_set_url( (string) $sets['danh-muc'] ) ); ?>">Trang bộ đề &amp; ảnh chia sẻ ›</a></p>
+					<?php if ( $has_pos ) : // KĐ-12/2026: mỗi cấp học 1 bộ ?>
+						<?php foreach ( (array) $r1['positions'] as $pos ) : ?>
+							<?php $g = 'danh-muc-' . strtolower( (string) ( $pos['key'] ?? '' ) ); ?>
+							<?php if ( empty( $dm_sets[ $g ] ) ) { continue; } ?>
+							<p class="rd-pe-pdf"><b class="rd-syl-pdf-t"><?php echo esc_html( trim( (string) preg_replace( '/\s*\(mã số[^)]*\)/iu', '', (string) ( $pos['title'] ?? '' ) ) ) ); ?></b> <?php echo function_exists( 'cvc_pdf_button' ) ? cvc_pdf_button( 'recruitment', $rid, array( 'group' => $g, 'label' => 'Tải trọn bộ đề PDF (có đáp án)', 'variant' => 'dap-an' ) ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput ?> <a class="rd-pe-set" href="<?php echo esc_url( cvc_pdf_set_url( (string) $dm_sets[ $g ] ) ); ?>">Trang bộ đề ›</a></p>
+						<?php endforeach; ?>
+						<p class="rd-small rd-muted">Mỗi bộ gồm đề 2 phần của cấp học (Phần I gồm văn bản dùng chung + tài liệu bổ sung, Phần II đúng ngoại ngữ – trình độ của cấp học); phiếu tô và đáp án tách theo phần.</p>
+					<?php else : ?>
+						<p class="rd-pe-pdf"><?php echo function_exists( 'cvc_pdf_button' ) ? cvc_pdf_button( 'recruitment', $rid, array( 'group' => 'danh-muc', 'label' => 'Tải trọn bộ ' . $main_n . ' đề PDF (có đáp án)', 'variant' => 'dap-an' ) ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput ?> <small class="rd-muted"><?php echo esc_html( $full ? 'Mỗi đề gồm Phần I và Phần II, phiếu tô và đáp án tách theo phần' : 'Kèm phiếu tô, đáp án và căn cứ Điều – khoản' ); ?></small><?php if ( ! empty( $dm_sets['danh-muc'] ) ) : ?> <a class="rd-pe-set" href="<?php echo esc_url( cvc_pdf_set_url( (string) $dm_sets['danh-muc'] ) ); ?>">Trang bộ đề &amp; ảnh chia sẻ ›</a><?php endif; ?></p>
+					<?php endif; ?>
 				</div>
 			<?php endif; ?>
 
@@ -233,7 +244,7 @@ function cvc_rd_render_official_syllabus( array $plan, array $recruitment ): voi
 				</div>
 			<?php endif; ?>
 
-			<?php if ( ! $repl ) { $render_full(); } ?>
+			<?php if ( ! $repl && ! $has_pos ) { $render_full(); } ?>
 
 			<?php if ( $match ) : ?>
 				<div class="rd-block rd-syl-match">
