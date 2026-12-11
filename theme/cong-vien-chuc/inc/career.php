@@ -1502,3 +1502,12 @@ function cvc_ci_render_detail_block( int $recruitment_id ): void {
 	</section>
 	<?php
 }
+
+/** Ghi nhận đáp án / lựa chọn bấm trong email (11/12/2026) -> Laravel POST /api/email-action (mã ký số). */
+add_action( 'wp_ajax_cvc_email_act', 'cvc_email_act_ajax' );
+add_action( 'wp_ajax_nopriv_cvc_email_act', 'cvc_email_act_ajax' );
+function cvc_email_act_ajax(): void {
+	$t = preg_replace( '/[^A-Za-z0-9_.-]/', '', (string) wp_unslash( $_POST['t'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification
+	$r = '' !== $t ? ( new CVC_Api_Client( null, 10 ) )->post( '/api/email-action', array( 't' => $t ) ) : array( 'ok' => false );
+	wp_send_json( array( 'success' => ! empty( $r['ok'] ) ) );
+}

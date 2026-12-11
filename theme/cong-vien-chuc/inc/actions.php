@@ -312,6 +312,10 @@ function cvc_handle_email_prefs(): void {
 			'digest'       => ! empty( $_POST['digest'] ),
 			'reminder'     => ! empty( $_POST['reminder'] ),
 			'unsubscribed' => ! empty( $_POST['unsubscribed'] ),
+			// 11/12/2026: nhịp, ngày nhận bản tin, tạm dừng
+			'cadence'       => in_array( (string) ( $_POST['cadence'] ?? '' ), array( 'normal', 'twice', 'important' ), true ) ? (string) $_POST['cadence'] : 'normal', // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+			'preferred_dow' => min( 7, absint( $_POST['preferred_dow'] ?? 0 ) ),
+			'pause_days'    => ! empty( $_POST['pause30'] ) ? 30 : 0,
 		),
 		$token
 	);

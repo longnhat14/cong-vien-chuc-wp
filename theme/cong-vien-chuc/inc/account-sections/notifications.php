@@ -99,8 +99,25 @@ $cvc_epd = ! empty( $cvc_ep['ok'] ) ? (array) ( $cvc_ep['data']['data'] ?? array
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="cvc-email-prefs" style="display:grid;gap:10px">
 			<?php wp_nonce_field( 'cvc_email_prefs' ); ?>
 			<input type="hidden" name="action" value="cvc_email_prefs">
-			<label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="ep-digest" name="digest" value="1" <?php checked( ! empty( $cvc_epd['digest'] ) ); ?>> <span><b>Bản tin hằng tuần</b> – tin tuyển dụng và bộ đề PDF mới theo tỉnh, ngành bạn quan tâm (sáng thứ Hai).</span></label>
-			<label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="ep-reminder" name="reminder" value="1" <?php checked( ! empty( $cvc_epd['reminder'] ) ); ?>> <span><b>Nhắc ôn</b> – khi bạn 3 ngày chưa vào học (tối đa 1 email / 10 ngày).</span></label>
+			<label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="ep-digest" name="digest" value="1" <?php checked( ! empty( $cvc_epd['digest'] ) ); ?>> <span><b>Tuần ôn thi của bạn</b> – kết quả ôn tuần, việc nên làm tiếp, tin tuyển dụng khớp với bạn (1 email / tuần, vào ngày bạn chọn bên dưới).</span></label>
+			<label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="ep-reminder" name="reminder" value="1" <?php checked( ! empty( $cvc_epd['reminder'] ) ); ?>> <span><b>Nhắc ôn &amp; đồng hành</b> – câu hỏi trong hộp thư, nhắc tin bạn quan tâm sắp hết hạn, đếm ngược đến ngày thi bạn đặt.</span></label>
+			<?php // 11/12/2026: nhịp nhận thư, tạm dừng, ngày nhận bản tin. ?>
+			<fieldset style="border:1px solid #e3e8ef;border-radius:10px;padding:10px 12px;margin:0">
+				<legend style="padding:0 6px;font-weight:bold">Nhịp nhận email</legend>
+				<?php $cvc_cad = (string) ( $cvc_epd['cadence'] ?? 'normal' ); ?>
+				<?php foreach ( array( 'normal' => 'Tối đa 3 email / tuần (mặc định)', 'twice' => 'Tối đa 2 email / tuần', 'important' => 'Chỉ tin quan trọng (tin bạn quan tâm sắp hết hạn)' ) as $cvc_k => $cvc_l ) : ?>
+					<label style="display:flex;gap:8px;align-items:center;margin:4px 0"><input type="radio" name="cadence" value="<?php echo esc_attr( $cvc_k ); ?>" <?php checked( $cvc_cad, $cvc_k ); ?>> <?php echo esc_html( $cvc_l ); ?></label>
+				<?php endforeach; ?>
+				<label style="display:flex;gap:8px;align-items:center;margin:8px 0 4px">Ngày nhận bản tin:
+					<select name="preferred_dow">
+						<option value="0">Tự chọn theo ngày bạn hay học</option>
+						<?php foreach ( array( 1 => 'Thứ Hai', 2 => 'Thứ Ba', 3 => 'Thứ Tư', 4 => 'Thứ Năm', 5 => 'Thứ Sáu', 6 => 'Thứ Bảy', 7 => 'Chủ nhật' ) as $cvc_d => $cvc_l ) : ?>
+							<option value="<?php echo (int) $cvc_d; ?>" <?php selected( (int) ( $cvc_epd['preferred_dow'] ?? 0 ), $cvc_d ); ?>><?php echo esc_html( $cvc_l ); ?></option>
+						<?php endforeach; ?>
+					</select>
+				</label>
+				<label style="display:flex;gap:8px;align-items:center;margin:4px 0"><input type="checkbox" name="pause30" value="1" <?php checked( ! empty( $cvc_epd['paused_until'] ) ); ?>> Tạm dừng email không bắt buộc 30 ngày<?php echo ! empty( $cvc_epd['paused_until'] ) ? esc_html( ' (đang tạm dừng đến ' . wp_date( 'd/m/Y', strtotime( (string) $cvc_epd['paused_until'] ) ) . ')' ) : ''; ?></label>
+			</fieldset>
 			<label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="ep-all" name="unsubscribed" value="1" <?php checked( ! empty( $cvc_epd['unsubscribed'] ) ); ?>> <span><b>Không nhận email nào</b> từ Công Viên Chức (trừ email đặt lại mật khẩu bạn tự yêu cầu).</span></label>
 			<p style="margin:0"><button type="submit" class="cvc-btn cvc-btn--small">Lưu lựa chọn</button></p>
 		</form>

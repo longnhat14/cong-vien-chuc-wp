@@ -21,8 +21,8 @@ function cvc_admin_render_email_retention(): void {
 	$fmt  = static fn ( $n ): string => number_format( (int) $n, 0, ',', '.' );
 	$desc = array(
 		'welcome'  => 'Từ 27/10 email chào mừng được gửi NGAY khi đăng ký, kèm mã xác minh email (luôn gửi, không phụ thuộc công tắc này). Công tắc này chỉ gửi bù cho người đăng ký 48 giờ qua chưa nhận.',
-		'digest'   => 'Sáng thứ Hai 07:35: tin mới 7 ngày + bộ đề PDF mới theo tỉnh/ngành quan tâm, kết quả ôn tuần qua. Không có tin mới thì không gửi.',
-		'reminder' => '19:05 hằng ngày cho người đã 3 ngày không vào: bài đang làm dở, đề làm lại, tin mới. Tối đa 1 lần / 10 ngày.',
+		'digest'   => 'Từ 11/12: gửi vào ngày + giờ riêng của từng người (giờ họ hay học), không dồn thứ Hai. Kết quả ôn 7 ngày, việc nên làm tiếp, tin khớp, 1 câu hỏi. Tắt = tắt cả bản tin lẫn chiến dịch.',
+		'reminder' => 'Từ 11/12: phễu theo giai đoạn (mới đăng ký, chững lại, ngủ đông, chưa làm bài, đếm ngược ngày thi, cột mốc) + nhắc tin quan tâm sắp hết hạn. Tắt = tắt toàn bộ phễu.',
 	);
 	?>
 	<header>
@@ -51,6 +51,8 @@ function cvc_admin_render_email_retention(): void {
 			<div class="border border-slate-300 rounded-xl p-3 bg-white"><p class="text-xs text-ink-muted"><?php echo esc_html( $kpi[0] ); ?></p><p class="text-xl font-black text-ink tabular-nums"><?php echo esc_html( is_numeric( $kpi[1] ) ? $fmt( $kpi[1] ) : (string) $kpi[1] ); ?></p><?php if ( '' !== $kpi[2] ) : ?><p class="text-xs text-ink-muted"><?php echo esc_html( $kpi[2] ); ?></p><?php endif; ?></div>
 		<?php endforeach; ?>
 	</section>
+
+	<?php cvc_admin_render_email_orchestrator( (array) ( $data['performance'] ?? array() ) ); ?>
 
 	<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="border border-slate-300 rounded-xl p-4 bg-white space-y-3">
 		<?php wp_nonce_field( 'cvc_admin_email_retention' ); ?>
@@ -84,11 +86,15 @@ function cvc_admin_render_email_retention(): void {
 			<h2 class="font-black text-ink">Gửi thử tới hộp thư của bạn</h2>
 			<p class="text-xs text-ink-muted">Email thử dùng dữ liệu của chính tài khoản quản trị đang đăng nhập (<?php echo esc_html( (string) ( ( cvc_current_user() ?? array() )['email'] ?? '' ) ); ?>), không tính vào giới hạn ngày.</p>
 			<div class="flex flex-wrap gap-2">
-				<?php foreach ( $kind as $k => $lbl ) : ?>
+				<?php
+				$cvc_step_lbl = array( 'g0-d1' => 'Mới ĐK – câu hỏi đầu tiên', 'g0-d3' => 'Mới ĐK – bạn thi kỳ nào?', 'g0-d10' => 'Mới ĐK – tính năng chưa dùng', 'g3' => 'Chững lại – câu từng sai', 'g4-1' => 'Ngủ đông 1 – tin mới', 'g4-2' => 'Ngủ đông 2 – điều gì thay đổi', 'g4-3' => 'Ngủ đông 3 – bạn còn ôn không?', 'g5-2' => 'Chưa làm bài – 10 câu', 'g2-t7' => 'Đếm ngược – còn 7 ngày', 'g2-t1' => 'Đêm trước kỳ thi', 'g2-after' => 'Sau kỳ thi', 'g1-q100' => 'Cột mốc 100 câu', 'g6' => 'Đã đỗ' );
+				$cvc_tests    = array_merge( array( 'welcome' => 'Chào mừng', 'digest' => 'Tuần ôn thi của bạn' ), array_combine( array_map( static fn ( $x ) => 'funnel:' . $x, array_keys( $cvc_step_lbl ) ), array_values( $cvc_step_lbl ) ) );
+				foreach ( $cvc_tests as $k => $lbl ) :
+					?>
 					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 						<?php wp_nonce_field( 'cvc_admin_email_retention' ); ?>
 						<input type="hidden" name="action" value="cvc_admin_email_retention"><input type="hidden" name="op" value="test"><input type="hidden" name="kind" value="<?php echo esc_attr( $k ); ?>">
-						<button type="submit" class="px-3 py-2 rounded-lg border border-slate-300 bg-white font-bold text-sm text-ink hover:border-acc-line">Gửi thử: <?php echo esc_html( (string) $lbl ); ?></button>
+						<button type="submit" class="px-3 py-2 rounded-lg border border-slate-300 bg-white font-bold text-sm text-ink hover:border-acc-line"><?php echo esc_html( (string) $lbl ); ?></button>
 					</form>
 				<?php endforeach; ?>
 			</div>
@@ -147,8 +153,12 @@ function cvc_admin_handle_email_retention(): void {
 		cvc_admin_redirect( $back, 'success', '' !== $gid ? 'Đã bật đăng nhập bằng Google.' : 'Đã tắt đăng nhập bằng Google.' );
 		return;
 	}
+	if ( 'campaign' === $op || 'campaign-status' === $op || 'campaign-test' === $op ) {
+		cvc_admin_handle_email_campaign( $op, $token, $back );
+		return;
+	}
 	if ( 'test' === $op ) {
-		$kind   = sanitize_key( wp_unslash( $_POST['kind'] ?? '' ) );
+		$kind   = preg_replace( '/[^a-z0-9:-]/', '', (string) wp_unslash( $_POST['kind'] ?? '' ) );
 		$result = ( new CVC_Api_Client( null, 60 ) )->post( '/api/admin/email-retention/test', array( 'kind' => $kind ), $token );
 		if ( ! $result['ok'] ) {
 			cvc_admin_redirect( $back, 'error', cvc_admin_error_message( $result ) );
@@ -170,4 +180,124 @@ function cvc_admin_handle_email_retention(): void {
 		return;
 	}
 	cvc_admin_redirect( $back, 'success', 'Đã lưu cài đặt email.' );
+}
+
+/** Bộ điều phối email (11/12/2026): hiệu quả theo loại, nhóm đối chứng, giai đoạn, chiến dịch phát rải. */
+function cvc_admin_render_email_orchestrator( array $p ): void {
+	$kl     = array( 'welcome' => 'Chào mừng', 'digest' => 'Tuần ôn thi của bạn', 'funnel' => 'Phễu đồng hành', 'urgent' => 'Tin sắp hết hạn', 'campaign' => 'Chiến dịch', 'daily' => 'Ôn hôm nay (tự bật)', 'reminder' => 'Nhắc ôn (cũ)', 'verify' => 'Xác minh' );
+	$st     = array( 'g0' => 'Mới đăng ký (≤14 ngày)', 'g1' => 'Đang ôn (≤7 ngày)', 'g2' => 'Có ngày thi', 'g3' => 'Chững lại (8–14 ngày)', 'g4' => 'Ngủ đông (15–45 ngày)', 'g5' => 'Chưa làm bài', 'g6' => 'Đã đỗ', 'g9' => 'Ngủ sâu (>45 ngày)' );
+	$days   = array( 1 => 'T2', 2 => 'T3', 3 => 'T4', 4 => 'T5', 5 => 'T6', 6 => 'T7', 7 => 'CN' );
+	$h      = (array) ( $p['holdout'] ?? array() );
+	$camps  = cvc_admin_api_get( '/api/admin/email-campaigns' );
+	$camps  = $camps['ok'] ? (array) ( $camps['data']['data'] ?? array() ) : array();
+	$can    = cvc_admin_can( 'settings.update' );
+	?>
+	<section class="border border-slate-300 rounded-xl p-4 bg-white space-y-3">
+		<h2 class="font-black text-ink">Bộ điều phối email <span class="text-xs font-normal text-ink-muted">– 1 email không bắt buộc / người / ngày, tối đa 3 / tuần, gửi theo giờ riêng của từng người</span></h2>
+		<div class="grid lg:grid-cols-3 gap-4 text-sm">
+			<div>
+				<h3 class="font-bold mb-1">Hiệu quả 28 ngày</h3>
+				<table class="w-full tabular-nums"><tr class="text-left text-ink-muted"><th>Loại</th><th>Gửi</th><th>Click</th><th>Làm bài 48h</th></tr>
+					<?php foreach ( (array) ( $p['kinds'] ?? array() ) as $r ) : ?>
+						<tr class="border-t border-slate-200"><td class="py-1"><?php echo esc_html( $kl[ (string) $r['kind'] ] ?? (string) $r['kind'] ); ?></td><td><?php echo (int) $r['sent']; ?></td><td><?php echo esc_html( (string) $r['click_rate'] ); ?>%</td><td><b><?php echo esc_html( (string) $r['act48_rate'] ); ?>%</b></td></tr>
+					<?php endforeach; ?>
+				</table>
+				<p class="text-xs text-ink-muted mt-1">Click đếm từ 11/12 (liên kết ký số, bỏ lượt quét tự động). <?php echo (int) ( $p['clicks_28d'] ?? 0 ); ?> click, <?php echo (int) ( $p['answers_28d'] ?? 0 ); ?> câu trả lời trong email.</p>
+			</div>
+			<div>
+				<h3 class="font-bold mb-1">Nhóm đối chứng (khóa <?php echo esc_html( (string) ( $h['key'] ?? '' ) ); ?>)</h3>
+				<table class="w-full tabular-nums"><tr class="text-left text-ink-muted"><th>Nhóm</th><th>Người</th><th>Học 7 ngày</th><th>Học 30 ngày</th></tr>
+					<?php foreach ( array( 'treatment' => 'Nhận email', 'holdout' => 'Đối chứng 10%' ) as $gk => $gl ) : $g = (array) ( $h[ $gk ] ?? array() ); ?>
+						<tr class="border-t border-slate-200"><td class="py-1"><?php echo esc_html( $gl ); ?></td><td><?php echo (int) ( $g['users'] ?? 0 ); ?></td><td><?php echo esc_html( null !== ( $g['active7_rate'] ?? null ) ? $g['active7_rate'] . '%' : '–' ); ?></td><td><?php echo esc_html( null !== ( $g['active30_rate'] ?? null ) ? $g['active30_rate'] . '%' : '–' ); ?></td></tr>
+					<?php endforeach; ?>
+				</table>
+				<p class="text-xs text-ink-muted mt-1">Tài khoản tạo trước 30 ngày. Nhóm đối chứng chỉ nhận email bắt buộc và tin sắp hết hạn; chênh lệch hai nhóm = hiệu quả thật của email. Cần ≥ 4 tuần mới so sánh được.</p>
+			</div>
+			<div>
+				<h3 class="font-bold mb-1">Giai đoạn</h3>
+				<ul class="space-y-0.5"><?php foreach ( $st as $sk => $sl ) : ?><li><?php echo esc_html( $sl ); ?>: <b class="tabular-nums"><?php echo (int) ( ( (array) ( $p['stages'] ?? array() ) )[ $sk ] ?? 0 ); ?></b></li><?php endforeach; ?></ul>
+				<p class="text-xs text-ink-muted mt-2">Ngày nhận bản tin: <?php foreach ( $days as $dk => $dl ) { echo esc_html( $dl . ' ' . (int) ( ( (array) ( $p['slots'] ?? array() ) )[ $dk ] ?? 0 ) . '  ' ); } ?></p>
+				<p class="text-xs text-ink-muted">Chặn gửi: <?php echo (int) ( ( (array) ( $p['suppressed'] ?? array() ) )['bounce'] ?? 0 ); ?> bounce, <?php echo (int) ( ( (array) ( $p['suppressed'] ?? array() ) )['complaint'] ?? 0 ); ?> báo spam. <?php echo empty( $p['ses_last_event'] ) ? '<b>Chưa nhận thông báo nào từ Amazon SES</b> – cần cấu hình SNS (xem tài liệu dự án).' : esc_html( 'SES gần nhất: ' . (string) ( $p['ses_last_event']['type'] ?? '' ) . ' ' . (string) ( $p['ses_last_event']['at'] ?? '' ) ); // phpcs:ignore ?></p>
+			</div>
+		</div>
+	</section>
+
+	<section class="border border-slate-300 rounded-xl p-4 bg-white space-y-3">
+		<h2 class="font-black text-ink">Chiến dịch phát rải <span class="text-xs font-normal text-ink-muted">– gửi trong N ngày theo giờ riêng từng người; ngày đầu 15% người nhận, tự tạm dừng khi có ≥ 2 báo spam hoặc bounce ≥ 5%</span></h2>
+		<p class="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded p-2">Chỉ email học tập / dịch vụ. Chưa gửi thư quảng cáo [QC] cho tới khi có tên pháp nhân, địa chỉ, số điện thoại ở chân thư (Nghị định 91/2020/NĐ-CP).</p>
+		<?php if ( $camps ) : ?>
+			<table class="w-full text-sm tabular-nums"><tr class="text-left text-ink-muted"><th>Chiến dịch</th><th>Trạng thái</th><th>Bắt đầu</th><th>Gửi</th><th>Click</th><th></th></tr>
+				<?php foreach ( $camps as $c ) : $cs = (array) ( $c['stats'] ?? array() ); ?>
+					<tr class="border-t border-slate-200"><td class="py-1"><b><?php echo esc_html( (string) $c['name'] ); ?></b><br><span class="text-xs text-ink-muted"><?php echo esc_html( (string) $c['subject'] ); ?><?php echo ! empty( $c['note'] ) ? ' · ' . esc_html( (string) $c['note'] ) : ''; ?></span></td>
+						<td><?php echo esc_html( array( 'draft' => 'Nháp', 'running' => 'Đang chạy', 'paused' => 'Tạm dừng', 'done' => 'Xong' )[ (string) $c['status'] ] ?? (string) $c['status'] ); ?></td>
+						<td><?php echo ! empty( $c['start_at'] ) ? esc_html( wp_date( 'd/m H:i', strtotime( (string) $c['start_at'] . ' UTC' ) ) . ' · ' . (int) $c['days'] . ' ngày' ) : '–'; ?></td>
+						<td><?php echo (int) ( $cs['sent'] ?? 0 ); ?></td><td><?php echo (int) ( $cs['clicked'] ?? 0 ); ?></td>
+						<td class="whitespace-nowrap"><?php if ( $can ) : foreach ( array( 'campaign-test' => array( 'Gửi thử', '' ), 'campaign-status' => array( 'running' === $c['status'] ? 'Tạm dừng' : 'Chạy', 'running' === $c['status'] ? 'paused' : 'running' ) ) as $op => $btn ) : ?>
+							<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="inline"><?php wp_nonce_field( 'cvc_admin_email_retention' ); ?><input type="hidden" name="action" value="cvc_admin_email_retention"><input type="hidden" name="op" value="<?php echo esc_attr( $op ); ?>"><input type="hidden" name="id" value="<?php echo (int) $c['id']; ?>"><input type="hidden" name="status" value="<?php echo esc_attr( $btn[1] ); ?>"><button class="text-xs font-bold underline mr-2"><?php echo esc_html( $btn[0] ); ?></button></form>
+						<?php endforeach; endif; ?></td></tr>
+				<?php endforeach; ?>
+			</table>
+		<?php endif; ?>
+		<?php if ( $can ) : ?>
+			<details class="text-sm"><summary class="cursor-pointer font-bold">+ Tạo chiến dịch</summary>
+				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="grid sm:grid-cols-2 gap-2 mt-2">
+					<?php wp_nonce_field( 'cvc_admin_email_retention' ); ?><input type="hidden" name="action" value="cvc_admin_email_retention"><input type="hidden" name="op" value="campaign">
+					<label>Mã (a-z, 0-9, -) <input name="key" required pattern="[a-z0-9-]+" class="w-full border border-slate-300 rounded px-2 py-1" placeholder="luat-moi-01-2027"></label>
+					<label>Tên nội bộ <input name="name" required class="w-full border border-slate-300 rounded px-2 py-1"></label>
+					<label class="sm:col-span-2">Tiêu đề email ({ten} = tên người nhận) <input name="subject" required maxlength="190" class="w-full border border-slate-300 rounded px-2 py-1"></label>
+					<label class="sm:col-span-2">Dòng xem trước <input name="preheader" maxlength="190" class="w-full border border-slate-300 rounded px-2 py-1"></label>
+					<label class="sm:col-span-2">Tiêu đề trong email <input name="title" required maxlength="190" class="w-full border border-slate-300 rounded px-2 py-1"></label>
+					<label class="sm:col-span-2">Đoạn mở đầu (mỗi dòng 1 đoạn) <textarea name="intro" rows="3" class="w-full border border-slate-300 rounded px-2 py-1"></textarea></label>
+					<label class="sm:col-span-2">Mục liên kết (mỗi dòng: Tiêu đề | mô tả | /duong-dan/ | Nút) <textarea name="items" rows="3" class="w-full border border-slate-300 rounded px-2 py-1" placeholder="Luật Quản lý thuế 2025 | Hiệu lực 01/7/2026 · 53 điều | /tuyen-dung-thue/ | Ôn ngay"></textarea></label>
+					<label>Nút chính <input name="cta_label" class="w-full border border-slate-300 rounded px-2 py-1" placeholder="Ôn 10 câu hôm nay"></label>
+					<label>Đường dẫn nút <input name="cta_path" class="w-full border border-slate-300 rounded px-2 py-1" placeholder="/on-hom-nay/"></label>
+					<fieldset class="sm:col-span-2"><legend class="font-bold">Nhóm nhận (để trống = tất cả)</legend>
+						<?php foreach ( $st as $sk => $sl ) : ?><label class="mr-3"><input type="checkbox" name="stages[]" value="<?php echo esc_attr( $sk ); ?>"> <?php echo esc_html( $sl ); ?></label><?php endforeach; ?>
+						<br><?php foreach ( array( 'education' => 'Giáo dục', 'health' => 'Y tế', 'finance' => 'Tài chính', 'admin' => 'Hành chính' ) as $fk => $fl ) : ?><label class="mr-3"><input type="checkbox" name="families[]" value="<?php echo esc_attr( $fk ); ?>"> <?php echo esc_html( $fl ); ?></label><?php endforeach; ?>
+					</fieldset>
+					<label>Bắt đầu <input type="datetime-local" name="start_at" class="w-full border border-slate-300 rounded px-2 py-1"></label>
+					<label>Số ngày phát rải <input type="number" name="days" min="1" max="14" value="5" class="w-full border border-slate-300 rounded px-2 py-1"></label>
+					<p class="sm:col-span-2"><button class="px-4 py-2 rounded-lg bg-acc text-white font-bold">Lưu nháp</button> <span class="text-xs text-ink-muted">Lưu xong bấm "Gửi thử" để xem email, rồi "Chạy".</span></p>
+				</form>
+			</details>
+		<?php endif; ?>
+	</section>
+	<?php
+}
+
+function cvc_admin_handle_email_campaign( string $op, string $token, string $back ): void {
+	// phpcs:disable WordPress.Security.NonceVerification -- đã check_admin_referer ở hàm gọi.
+	$api = new CVC_Api_Client( null, 60 );
+	$id  = absint( $_POST['id'] ?? 0 );
+	if ( 'campaign-status' === $op ) {
+		$r = $api->post( '/api/admin/email-campaigns/' . $id . '/status', array( 'status' => sanitize_key( wp_unslash( $_POST['status'] ?? '' ) ) ), $token );
+		cvc_admin_redirect( $back, $r['ok'] ? 'success' : 'error', $r['ok'] ? 'Đã đổi trạng thái chiến dịch.' : cvc_admin_error_message( $r ) );
+		return;
+	}
+	if ( 'campaign-test' === $op ) {
+		$r = $api->post( '/api/admin/email-campaigns/' . $id . '/test', array(), $token );
+		cvc_admin_redirect( $back, $r['ok'] ? 'success' : 'error', $r['ok'] ? 'Đã gửi thử chiến dịch tới hộp thư của bạn.' : cvc_admin_error_message( $r ) );
+		return;
+	}
+	$lines = static fn ( string $f ): array => array_values( array_filter( array_map( 'trim', preg_split( '/\R/', (string) wp_unslash( $_POST[ $f ] ?? '' ) ) ?: array() ) ) );
+	$items = array();
+	foreach ( $lines( 'items' ) as $ln ) {
+		$p = array_map( 'trim', explode( '|', $ln ) );
+		$items[] = array( 'title' => sanitize_text_field( $p[0] ?? '' ), 'meta' => sanitize_text_field( $p[1] ?? '' ), 'path' => '/' . ltrim( sanitize_text_field( $p[2] ?? '/' ), '/' ), 'cta' => sanitize_text_field( $p[3] ?? 'Xem' ) );
+	}
+	$start = sanitize_text_field( wp_unslash( $_POST['start_at'] ?? '' ) );
+	$body  = array(
+		'key'       => sanitize_key( wp_unslash( $_POST['key'] ?? '' ) ),
+		'name'      => sanitize_text_field( wp_unslash( $_POST['name'] ?? '' ) ),
+		'subject'   => sanitize_text_field( wp_unslash( $_POST['subject'] ?? '' ) ),
+		'preheader' => sanitize_text_field( wp_unslash( $_POST['preheader'] ?? '' ) ),
+		'start_at'  => '' !== $start ? gmdate( 'Y-m-d H:i:s', (int) strtotime( $start . ' Asia/Ho_Chi_Minh' ) ) : null,
+		'days'      => max( 1, min( 14, absint( $_POST['days'] ?? 5 ) ) ),
+		'segment'   => array( 'stages' => array_map( 'sanitize_key', (array) wp_unslash( $_POST['stages'] ?? array() ) ), 'families' => array_map( 'sanitize_key', (array) wp_unslash( $_POST['families'] ?? array() ) ) ),
+		'content'   => array( 'title' => sanitize_text_field( wp_unslash( $_POST['title'] ?? '' ) ), 'intro' => array_map( 'sanitize_text_field', $lines( 'intro' ) ), 'items' => $items,
+			'cta' => array( 'label' => sanitize_text_field( wp_unslash( $_POST['cta_label'] ?? '' ) ), 'path' => '/' . ltrim( sanitize_text_field( wp_unslash( $_POST['cta_path'] ?? '/' ) ), '/' ) ) ),
+	);
+	// phpcs:enable
+	$r = $api->post( '/api/admin/email-campaigns', $body, $token );
+	cvc_admin_redirect( $back, $r['ok'] ? 'success' : 'error', $r['ok'] ? 'Đã lưu chiến dịch (nháp).' : cvc_admin_error_message( $r ) );
 }

@@ -276,7 +276,8 @@ function cvc_rd_ajax_ctx(): void {
 	$out = array( 'viewers' => null, 'near_html' => '' );
 	$api = new CVC_Api_Client( null, 8 );
 	if ( $id > 0 && $view ) {
-		$r = $api->post( '/api/recruitments/' . $id . '/view', array_filter( array( 'vid' => strlen( $vid ) >= 8 ? substr( $vid, 0, 64 ) : null ) ) );
+		// 11/12/2026: kèm token đăng nhập -> API ghi "tin đã xem" của tài khoản (email nhắc tin quan tâm sắp hết hạn).
+		$r = $api->post( '/api/recruitments/' . $id . '/view', array_filter( array( 'vid' => strlen( $vid ) >= 8 ? substr( $vid, 0, 64 ) : null ) ), function_exists( 'cvc_auth_token' ) ? ( cvc_auth_token() ?: null ) : null );
 		if ( $r['ok'] ) {
 			$out['viewers'] = (int) ( $r['data']['data']['viewers'] ?? 0 );
 		}

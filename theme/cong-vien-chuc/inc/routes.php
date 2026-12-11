@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // Tăng số này khi thêm/sửa rewrite rule để buộc flush lại đúng 1 lần.
-const CVC_REWRITE_VERSION = '40';
+const CVC_REWRITE_VERSION = '41';
 
 /**
  * Section hợp lệ của /tai-khoan/{section}/ (Phase 10) - map slug tiếng
@@ -68,6 +68,7 @@ function cvc_register_rewrite_rules(): void {
 		// 10/12/2026: /on-thi-trac-nghiem-{vien,cong}-chuc/ - ôn theo câu hỏi.
 		add_rewrite_rule( '^on-thi-trac-nghiem-' . $cvc_k . '/?$', 'index.php?cvc_page=exams&cvc_exam_mode=on-tap&cvc_exam_track=' . $cvc_k . '&cvc_exam_view=questions', 'top' );
 	}
+	add_rewrite_rule( '^hop-thu/?$', 'index.php?cvc_page=email-action', 'top' ); // 11/12/2026: đáp án / lựa chọn trong email
 	// 10/12/2026: trang ngành /tuyen-dung-hai-quan/, /tuyen-dung-thue/ (inc/sector-pages.php).
 	foreach ( function_exists( 'cvc_sector_pages' ) ? cvc_sector_pages() : array() as $cvc_k => $cvc_sp ) {
 		add_rewrite_rule( '^' . $cvc_sp['path'] . '/?$', 'index.php?cvc_page=sector&cvc_sector=' . $cvc_k, 'top' );
@@ -566,6 +567,7 @@ function cvc_template_include( string $template ): string {
 		'report-month'          => 'template-report-month.php',
 		'hardest'               => 'template-hardest.php',
 		'sector'                => 'template-sector.php',
+		'email-action'          => 'template-email-action.php',
 		'latest'                => 'template-latest.php',
 		'challenge'             => 'template-challenge.php',
 		'groups'                => 'template-groups.php',
