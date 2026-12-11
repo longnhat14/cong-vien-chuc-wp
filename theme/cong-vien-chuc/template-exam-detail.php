@@ -30,6 +30,26 @@ if ( $result['ok'] ) {
 	$is_found = null !== $exam;
 }
 
+/*
+ * 12/12/2026: đề dự đoán đã được thay bằng đề bám sát danh mục ôn tập -> 301 sang đề mới.
+ * Người đang làm dở đề cũ thì mở lại đúng lượt đó (vẫn nộp được).
+ */
+$cvc_repl = ( ! $is_found && is_array( $result['data']['replaced'] ?? null ) ) ? $result['data']['replaced'] : null;
+if ( $cvc_repl && ! empty( $cvc_repl['by']['slug'] ) ) {
+	$cvc_tok = cvc_auth_token();
+	if ( null !== $cvc_tok ) {
+		$open    = ( new CVC_Api_Client( null, 8 ) )->get( '/api/my-exam-attempts', array( 'status' => 'in_progress', 'exam_id' => (int) ( $cvc_repl['exam_id'] ?? 0 ), 'per_page' => 1 ), $cvc_tok );
+		$open_id = (int) ( $open['data']['data']['data'][0]['id'] ?? ( $open['data']['data'][0]['id'] ?? 0 ) );
+		if ( $open['ok'] && $open_id > 0 ) {
+			nocache_headers();
+			wp_safe_redirect( cvc_exam_attempt_url( $open_id ) );
+			exit;
+		}
+	}
+	wp_safe_redirect( cvc_exam_url( (string) $cvc_repl['by']['slug'] ), 301 );
+	exit;
+}
+
 // Slug không tồn tại -> 404 thật (trước đây hiện nội dung mẫu/fixture: soft-404, sai nội dung).
 if ( ! $is_found ) {
 	status_header( 404 );

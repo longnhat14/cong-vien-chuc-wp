@@ -47,5 +47,10 @@ function cvc_admin_handle_rec_syllabus(): void {
 		cvc_admin_redirect( $back, $r['ok'] ? 'success' : 'error', $msg( $r, 'Đã chạy.' ) );
 		return;
 	}
+	if ( in_array( $op, array( 'replace', 'revert' ), true ) ) {
+		$r = $api->post( '/api/admin/recruitments/' . $id . '/exam-replacement', array( 'action' => $op ), $token );
+		cvc_admin_redirect( $back, $r['ok'] ? 'success' : 'error', $msg( $r, 'Đã cập nhật.' ) );
+		return;
+	}
 	cvc_admin_redirect( $back, 'error', 'Thao tác không hợp lệ.' );
 }

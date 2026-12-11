@@ -8,8 +8,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 $slug = sanitize_title( (string) get_query_var( 'cvc_pdf_slug' ) );
-$d    = '' !== $slug ? cvc_pdf_api( '/api/pdf-sets/' . $slug, array(), 600 ) : array();
+$raw  = '' !== $slug ? cvc_ci_api( '/api/pdf-sets/' . $slug, array(), null, 15, 600 ) : array();
+$d    = ! empty( $raw['ok'] ) && is_array( $raw['data']['data'] ?? null ) ? (array) $raw['data']['data'] : array();
 $set  = is_array( $d['set'] ?? null ) ? $d['set'] : null;
+
+// 12/12/2026: bộ đề dự đoán của tin đã được thay bằng bộ bám sát danh mục ôn tập -> 301 sang bộ mới.
+$cvc_to = (string) ( $raw['data']['redirect'] ?? '' );
+if ( null === $set && '' !== $cvc_to && preg_match( '/^[a-z0-9-]{3,140}$/', $cvc_to ) ) {
+	wp_safe_redirect( cvc_pdf_set_url( $cvc_to ), 301 );
+	exit;
+}
 
 if ( null === $set ) {
 	status_header( 404 );
@@ -28,14 +36,16 @@ $related  = array_values( array_filter( (array) ( $d['related'] ?? array() ), 'i
 $pos      = array_values( array_filter( (array) ( $set['positions'] ?? array() ), 'is_string' ) );
 $rid      = (int) ( $set['recruitment_id'] ?? 0 );
 $group    = (string) ( $set['group'] ?? '' );
-$rec_url  = cvc_recruitment_url( (string) ( $set['recruitment_slug'] ?? '' ) ) . '#de-rieng';
+$rec_url  = cvc_recruitment_url( (string) ( $set['recruitment_slug'] ?? '' ) ) . ( ! empty( $set['syllabus'] ) ? '#danh-muc-on-tap' : '#de-rieng' );
 $url      = cvc_pdf_set_url( $slug );
 $cover    = (string) ( $set['cover'] ?? cvc_pdf_cover_url( 'set', $slug ) );
 $label    = (string) ( $set['label'] ?? '' );
 $n_q      = (int) ( $set['questions'] ?? 0 );
 $n_e      = (int) ( $set['exams'] ?? count( $exams ) );
 $fmt_date = static fn ( ?string $d ): string => $d ? wp_date( 'd/m/Y', (int) strtotime( $d ) ) : '';
-$desc     = 'Tải miễn phí ' . $n_e . ' đề trắc nghiệm (' . $n_q . ' câu) ôn thi ' . ( '' !== $label ? $label . ' ' : '' ) . 'theo tin "' . (string) ( $set['recruitment_short'] ?? $set['recruitment_title'] ?? '' ) . '". PDF có đáp án, giải thích, căn cứ Điều – khoản và mã QR làm bài online.';
+$desc     = ! empty( $set['syllabus'] )
+	? 'Tải miễn phí ' . $n_e . ' đề trắc nghiệm (' . $n_q . ' câu) bám sát danh mục tài liệu ôn tập chính thức của tin "' . (string) ( $set['recruitment_short'] ?? $set['recruitment_title'] ?? '' ) . '"' . ( ! empty( $set['two_parts'] ) ? ', mỗi đề 2 phần liền nhau như thi thật' : '' ) . '. PDF có đáp án, giải thích, căn cứ Điều – khoản và mã QR làm bài online.'
+	: 'Tải miễn phí ' . $n_e . ' đề trắc nghiệm (' . $n_q . ' câu) ôn thi ' . ( '' !== $label ? $label . ' ' : '' ) . 'theo tin "' . (string) ( $set['recruitment_short'] ?? $set['recruitment_title'] ?? '' ) . '". PDF có đáp án, giải thích, căn cứ Điều – khoản và mã QR làm bài online.';
 
 $crumbs = array(
 	array( 'label' => 'Trang chủ', 'url' => home_url( '/' ) ),

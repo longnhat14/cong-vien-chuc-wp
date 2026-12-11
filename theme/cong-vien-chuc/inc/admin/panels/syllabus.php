@@ -38,7 +38,7 @@ $form = static function ( string $op, int $sid, string $label, string $cls, stri
 <section class="dz-card space-y-4" id="tai-lieu-on-tap" aria-labelledby="cvc-syl-h">
 	<div>
 		<h2 id="cvc-syl-h" class="text-base font-black text-ink">Tài liệu ôn tập (đợt 2) của tin này</h2>
-		<p class="text-xs text-ink-muted">Nội dung ôn thi thường ra sau thông báo vài tuần. Tải ảnh chụp / PDF scan / Word hoặc dán chữ → hệ thống đọc chữ, trích danh mục văn bản, ngoại ngữ, cấu trúc đề → sinh câu cho văn bản còn thiếu → dựng đề bám sát danh mục (RS-) và đổi đề cũ thành "Đề dự đoán". Không có link cổng chính thức → hiện nhãn "Nguồn sưu tầm".</p>
+		<p class="text-xs text-ink-muted">Nội dung ôn thi thường ra sau thông báo vài tuần. Tải ảnh chụp / PDF scan / Word hoặc dán chữ → hệ thống đọc chữ, trích danh mục văn bản, ngoại ngữ, cấu trúc đề → sinh câu cho văn bản còn thiếu → dựng đề bám sát danh mục (RS-) → khi ≥ 90% văn bản Phần I có từ 8 câu và đủ 3 đề, tự thay đề dự đoán (RP-) và bộ PDF cũ (URL cũ chuyển 301 sang đề mới). Không có link cổng chính thức → hiện nhãn "Nguồn sưu tầm".</p>
 	</div>
 
 	<?php if ( ! $res['ok'] ) : ?>
@@ -95,6 +95,35 @@ $form = static function ( string $op, int $sid, string $label, string $cls, stri
 				<?php endif; ?>
 			</div>
 		<?php endforeach; ?>
+
+		<?php $rp = (array) ( $d['replacement'] ?? array() ); $gate = (array) ( $rp['gate'] ?? array() ); ?>
+		<?php if ( $rp ) : ?>
+			<div class="p-3 rounded-xl border <?php echo ! empty( $rp['replaced'] ) ? 'border-emerald-200 bg-emerald-50' : 'border-slate-200 bg-slate-50'; ?> space-y-1 text-xs">
+				<p class="font-bold text-ink">Thay đề dự đoán bằng đề bám sát danh mục:
+					<?php if ( ! empty( $rp['replaced'] ) ) : ?>
+						<span class="text-emerald-800">đã thay<?php echo ! empty( $rp['replaced_at'] ) ? esc_html( ' lúc ' . wp_date( 'd/m H:i', strtotime( (string) $rp['replaced_at'] ) ) ) : ''; ?></span>
+					<?php elseif ( ! empty( $rp['held'] ) ) : ?>
+						<span class="text-amber-800">đã hoàn tác – chỉ thay lại khi bấm "Thay ngay"</span>
+					<?php elseif ( ! empty( $gate['ok'] ) ) : ?>
+						<span class="text-sky-800">đạt điều kiện – sẽ tự thay ở lượt chạy kế tiếp (≤ 30 phút)</span>
+					<?php else : ?>
+						<span class="text-amber-800">chưa đạt điều kiện</span>
+					<?php endif; ?>
+				</p>
+				<?php if ( $gate ) : ?><p><?php echo esc_html( 'Văn bản Phần I có từ ' . (int) ( $gate['min_questions'] ?? 8 ) . ' câu: ' . (int) ( $gate['docs_ready'] ?? 0 ) . '/' . (int) ( $gate['docs_total'] ?? 0 ) . ' · đề Phần I: ' . (int) ( $gate['exams'] ?? 0 ) . '/3' . ( ! empty( $gate['reasons'] ) ? ' · ' . implode( '; ', (array) $gate['reasons'] ) : '' ) ); ?></p><?php endif; ?>
+				<?php if ( ! empty( $rp['targets'] ) ) : ?><p><?php echo esc_html( 'Đề chính: ' . implode( ', ', (array) $rp['targets'] ) ); ?></p><?php endif; ?>
+				<?php if ( ! empty( $rp['pairs'] ) ) : ?><p class="text-ink-muted"><?php echo esc_html( implode( ' · ', array_map( static fn ( $x ) => (string) $x['old'] . ' → ' . (string) $x['new'], (array) $rp['pairs'] ) ) ); ?></p><?php endif; ?>
+				<?php if ( $can ) : ?>
+					<div class="flex flex-wrap gap-2 pt-1">
+						<?php if ( ! empty( $rp['replaced'] ) ) : ?>
+							<?php $form( 'revert', 0, 'Hoàn tác thay thế (hiện lại đề dự đoán)', 'bg-white border border-red-200 text-red-800' ); ?>
+						<?php elseif ( ! empty( $rp['targets'] ) ) : ?>
+							<?php $form( 'replace', 0, 'Thay ngay', 'bg-emerald-700 text-white' ); ?>
+						<?php endif; ?>
+					</div>
+				<?php endif; ?>
+			</div>
+		<?php endif; ?>
 
 		<?php if ( ! empty( $d['exams'] ) ) : ?>
 			<p class="text-xs text-ink-muted">Đề gắn tin: <?php echo esc_html( implode( ' · ', array_map( static fn ( $e ) => (string) $e['code'] . ' (' . (int) $e['total_questions'] . ')', (array) $d['exams'] ) ) ); ?></p>

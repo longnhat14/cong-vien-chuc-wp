@@ -62,6 +62,27 @@ function cvc_rd_render_official_syllabus( array $plan, array $recruitment ): voi
 	$exams1 = (array) ( $r1['exams'] ?? array() );
 	$exams2 = $lang ? (array) ( $lang['exams'] ?? array() ) : array();
 	$exempt = (array) ( $fmt['exemptions'] ?? array() );
+	$rid    = (int) ( $recruitment['id'] ?? 0 );
+	$full   = (array) ( $plan['full_exams'] ?? array() );
+	// 12/12/2026: tin đã thay đề dự đoán bằng đề bám sát danh mục -> có bộ PDF nhóm 'danh-muc'; đề 2 phần là đề chính.
+	$sets     = function_exists( 'cvc_pdf_set_slugs_for_recruitment' ) ? cvc_pdf_set_slugs_for_recruitment( $rid ) : array();
+	$repl     = isset( $sets['danh-muc'] );
+	$main_n   = $full ? count( $full ) : count( $exams1 );
+	$render_full = static function () use ( $full ): void {
+		?>
+			<?php if ( $full ) : ?>
+				<div class="rd-block">
+					<h3>Thi thử 2 phần liền nhau <span class="rd-tag is-ok">Như thi thật</span></h3>
+					<p class="rd-small rd-muted">Làm Phần I và Phần II trong một lượt, một đồng hồ. Kết quả chấm riêng từng phần – mỗi phần cần đúng từ 50% số câu mới đạt.</p>
+					<div class="rd-linkgrid">
+						<?php foreach ( $full as $e ) : ?>
+							<a href="<?php echo esc_url( cvc_exam_url( (string) ( $e['slug'] ?? '' ) ) ); ?>"><b><?php echo esc_html( (string) preg_replace( '/\s·\s[^·]*$/u', '', (string) ( $e['title'] ?? '' ) ) ); ?></b><small><?php echo esc_html( (int) ( $e['total_questions'] ?? 0 ) . ' câu · ' . (int) ( $e['duration_minutes'] ?? 0 ) . ' phút' ); ?></small></a>
+						<?php endforeach; ?>
+					</div>
+				</div>
+			<?php endif; ?>
+		<?php
+	};
 	?>
 	<section class="rd-card rd-syl" id="danh-muc-on-tap" aria-labelledby="rd-syl-h">
 		<div class="rd-card-head">
@@ -92,6 +113,14 @@ function cvc_rd_render_official_syllabus( array $plan, array $recruitment ): voi
 				</div>
 			<?php endif; ?>
 			<?php if ( ! empty( $fmt['pass_rule'] ) ) : ?><p class="rd-small rd-muted">Điểm đạt: <?php echo esc_html( (string) $fmt['pass_rule'] ); ?></p><?php elseif ( ! empty( $rules['round_1'] ) ) : ?><p class="rd-small rd-muted"><?php echo esc_html( (string) $rules['round_1'] ); ?></p><?php endif; ?>
+
+			<?php if ( $repl ) : ?>
+				<?php $render_full(); ?>
+				<div class="rd-block rd-syl-pdf">
+					<h3>Bộ đề PDF bám sát danh mục <span class="rd-tag is-ok">Đã thay đề dự đoán</span></h3>
+					<p class="rd-pe-pdf"><?php echo function_exists( 'cvc_pdf_button' ) ? cvc_pdf_button( 'recruitment', $rid, array( 'group' => 'danh-muc', 'label' => 'Tải trọn bộ ' . $main_n . ' đề PDF (có đáp án)', 'variant' => 'dap-an' ) ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput ?> <small class="rd-muted"><?php echo esc_html( $full ? 'Mỗi đề gồm Phần I và Phần II, phiếu tô và đáp án tách theo phần' : 'Kèm phiếu tô, đáp án và căn cứ Điều – khoản' ); ?></small> <a class="rd-pe-set" href="<?php echo esc_url( cvc_pdf_set_url( (string) $sets['danh-muc'] ) ); ?>">Trang bộ đề &amp; ảnh chia sẻ ›</a></p>
+				</div>
+			<?php endif; ?>
 
 			<div class="rd-block">
 				<h3><?php echo esc_html( $lang ? 'Phần I – Kiến thức chung' : 'Vòng 1 – Kiến thức chung' ); ?> <span class="rd-tag is-ok">Bám sát danh mục</span></h3>
@@ -149,23 +178,12 @@ function cvc_rd_render_official_syllabus( array $plan, array $recruitment ): voi
 				</div>
 			<?php endif; ?>
 
-			<?php $full = (array) ( $plan['full_exams'] ?? array() ); ?>
-			<?php if ( $full ) : ?>
-				<div class="rd-block">
-					<h3>Thi thử 2 phần liền nhau <span class="rd-tag is-ok">Như thi thật</span></h3>
-					<p class="rd-small rd-muted">Làm Phần I và Phần II trong một lượt, một đồng hồ. Kết quả chấm riêng từng phần – mỗi phần cần đúng từ 50% số câu mới đạt.</p>
-					<div class="rd-linkgrid">
-						<?php foreach ( $full as $e ) : ?>
-							<a href="<?php echo esc_url( cvc_exam_url( (string) ( $e['slug'] ?? '' ) ) ); ?>"><b><?php echo esc_html( (string) preg_replace( '/\s·\s[^·]*$/u', '', (string) ( $e['title'] ?? '' ) ) ); ?></b><small><?php echo esc_html( (int) ( $e['total_questions'] ?? 0 ) . ' câu · ' . (int) ( $e['duration_minutes'] ?? 0 ) . ' phút' ); ?></small></a>
-						<?php endforeach; ?>
-					</div>
-				</div>
-			<?php endif; ?>
+			<?php if ( ! $repl ) { $render_full(); } ?>
 
 			<?php if ( $match ) : ?>
 				<div class="rd-block rd-syl-match">
 					<h3>Bộ đề dự đoán trước đây khớp <?php echo (int) $match['pct']; ?>% danh mục</h3>
-					<p class="rd-small rd-muted">Trước khi Hội đồng công bố danh mục, Công Viên Chức dựng đề dự đoán từ căn cứ của thông báo. Đây là phần chênh lệch để bạn ôn bổ sung:</p>
+					<p class="rd-small rd-muted">Trước khi Hội đồng công bố danh mục, Công Viên Chức dựng đề dự đoán từ căn cứ của thông báo.<?php echo $repl ? ' Bộ đề đó đã được thay bằng đề bám sát danh mục ở trên (liên kết cũ tự chuyển sang đề mới, kết quả đã làm vẫn được lưu).' : ''; ?> Đây là phần chênh lệch để bạn ôn bổ sung:</p>
 					<?php if ( ! empty( $match['missing'] ) ) : ?><p class="rd-small"><b>Cần ôn thêm:</b> <?php echo esc_html( implode( ', ', array_map( 'strval', (array) $match['missing'] ) ) ); ?></p><?php endif; ?>
 					<?php if ( ! empty( $match['off_list'] ) ) : ?><p class="rd-small"><b>Không có trong danh mục vòng 1 (có thể bớt):</b> <?php echo esc_html( implode( ', ', array_map( static fn ( $x ) => (string) ( $x['number'] ?? '' ), (array) $match['off_list'] ) ) ); ?></p><?php endif; ?>
 				</div>
