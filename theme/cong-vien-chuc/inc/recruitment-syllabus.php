@@ -150,6 +150,35 @@ function cvc_rd_render_official_syllabus( array $plan, array $recruitment ): voi
 				<?php endif; ?>
 			</div>
 
+			<?php $positions = array_values( array_filter( (array) ( $r1['positions'] ?? array() ), 'is_array' ) ); ?>
+			<?php if ( $positions ) : // KĐ-12/2026: tài liệu bổ sung theo vị trí / cấp học là một phần bài thi Vòng 1 ?>
+				<div class="rd-block rd-syl-pos">
+					<h3>Tài liệu bổ sung theo cấp học <span class="rd-tag">Cùng bài thi Vòng 1</span></h3>
+					<p class="rd-small rd-muted">Đề Phần I của mỗi cấp học gồm các văn bản dùng chung ở trên và tài liệu bổ sung của cấp học đó. Chọn đúng vị trí bạn dự tuyển:</p>
+					<?php foreach ( $positions as $i => $pos ) : ?>
+						<details class="rd-doctext rd-syl-posi"<?php echo 0 === $i ? ' open' : ''; ?>>
+							<summary><?php echo esc_html( (string) ( $pos['title'] ?? '' ) ); ?></summary>
+							<?php if ( ! empty( $pos['exams'] ) ) : ?>
+								<div class="rd-linkgrid">
+									<?php foreach ( (array) $pos['exams'] as $e ) : ?>
+										<a href="<?php echo esc_url( cvc_exam_url( (string) ( $e['slug'] ?? '' ) ) ); ?>"><b><?php echo esc_html( 'Phần I (Đề ' . ( preg_match( '/\(Đề (\d+)\)/u', (string) ( $e['title'] ?? '' ), $m ) ? $m[1] : '' ) . ')' ); ?></b><small><?php echo esc_html( (int) ( $e['total_questions'] ?? 0 ) . ' câu · ' . (int) ( $e['duration_minutes'] ?? 0 ) . ' phút' ); ?></small></a>
+									<?php endforeach; ?>
+									<?php foreach ( (array) ( $pos['full_exams'] ?? array() ) as $e ) : ?>
+										<a href="<?php echo esc_url( cvc_exam_url( (string) ( $e['slug'] ?? '' ) ) ); ?>"><b><?php echo esc_html( (string) preg_replace( '/^Thi thử Vòng 1 – |\s·\s[^·]*$/u', '', (string) ( $e['title'] ?? '' ) ) ); ?></b><small><?php echo esc_html( (int) ( $e['total_questions'] ?? 0 ) . ' câu · ' . (int) ( $e['duration_minutes'] ?? 0 ) . ' phút · 2 phần' ); ?></small></a>
+									<?php endforeach; ?>
+								</div>
+							<?php endif; ?>
+							<ol>
+								<?php foreach ( (array) ( $pos['documents'] ?? array() ) as $d ) : ?>
+									<li><?php if ( ! empty( $d['slug'] ) ) : ?><a href="<?php echo esc_url( cvc_legal_document_url( (string) $d['slug'] ) ); ?>"><?php echo esc_html( (string) ( $d['title'] ?? '' ) ); ?></a><?php else : ?><span><?php echo esc_html( (string) ( $d['title'] ?? '' ) ); ?></span><?php endif; ?>
+										<small><?php echo esc_html( (string) ( $d['number'] ?? '' ) ); ?><?php echo (int) ( $d['questions'] ?? 0 ) > 0 ? esc_html( ' · ' . (int) $d['questions'] . ' câu luyện' ) : ' · đang soạn câu'; ?></small></li>
+								<?php endforeach; ?>
+							</ol>
+						</details>
+					<?php endforeach; ?>
+				</div>
+			<?php endif; ?>
+
 			<?php if ( $lang ) : ?>
 				<div class="rd-block">
 					<h3>Phần II – <?php echo esc_html( (string) ( $lang['name'] ?? 'Ngoại ngữ' ) ); ?> <?php if ( preg_match( '/A2|Bậc 2/u', (string) ( $lang['level'] ?? '' ) ) ) : ?><span class="rd-tag is-ok">Bậc 2 (A2)</span><?php endif; ?></h3>

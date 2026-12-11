@@ -537,3 +537,10 @@
 .rd-syl-form input[type=file]{font-size:14px;max-width:100%}
 .rd-syl-form .rd-btn{justify-self:start;margin-top:8px;background:var(--n);border-color:var(--n);color:#fff}
 .rd-syl-form .rd-btn:disabled{opacity:.6}
+/* KĐ-12/2026: tài liệu bổ sung theo cấp học */
+.rd-syl-posi{margin-top:10px}
+.rd-syl-posi summary{font-weight:bold;color:var(--ink)}
+.rd-syl-posi .rd-linkgrid{margin:10px 0 6px}
+.rd-syl-posi ol{margin:8px 0 0;padding-left:22px;display:flex;flex-direction:column;gap:6px}
+.rd-syl-posi li{font-size:15px;line-height:1.45}
+.rd-syl-posi li small{display:block;color:var(--m);font-size:13px}
