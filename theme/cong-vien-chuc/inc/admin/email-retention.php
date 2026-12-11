@@ -87,7 +87,7 @@ function cvc_admin_render_email_retention(): void {
 			<p class="text-xs text-ink-muted">Email thử dùng dữ liệu của chính tài khoản quản trị đang đăng nhập (<?php echo esc_html( (string) ( ( cvc_current_user() ?? array() )['email'] ?? '' ) ); ?>), không tính vào giới hạn ngày.</p>
 			<div class="flex flex-wrap gap-2">
 				<?php
-				$cvc_step_lbl = array( 'g0-d1' => 'Mới ĐK – câu hỏi đầu tiên', 'g0-d3' => 'Mới ĐK – bạn thi kỳ nào?', 'g0-d10' => 'Mới ĐK – tính năng chưa dùng', 'g3' => 'Chững lại – câu từng sai', 'g4-1' => 'Ngủ đông 1 – tin mới', 'g4-2' => 'Ngủ đông 2 – điều gì thay đổi', 'g4-3' => 'Ngủ đông 3 – bạn còn ôn không?', 'g5-2' => 'Chưa làm bài – 10 câu', 'g2-t7' => 'Đếm ngược – còn 7 ngày', 'g2-t1' => 'Đêm trước kỳ thi', 'g2-after' => 'Sau kỳ thi', 'g1-q100' => 'Cột mốc 100 câu', 'g6' => 'Đã đỗ' );
+				$cvc_step_lbl = array( 'g0-d1' => 'Mới ĐK – câu hỏi đầu tiên', 'g0-d3' => 'Mới ĐK – bạn thi kỳ nào?', 'g0-d10' => 'Mới ĐK – tính năng chưa dùng', 'g3' => 'Chững lại – câu từng sai', 'g4-1' => 'Ngủ đông 1 – tin mới', 'g4-2' => 'Ngủ đông 2 – điều gì thay đổi', 'g4-3' => 'Ngủ đông 3 – bạn còn ôn không?', 'g5-2' => 'Chưa làm bài – 10 câu', 'g2-t7' => 'Đếm ngược – còn 7 ngày', 'g2-t1' => 'Đêm trước kỳ thi', 'g2-after' => 'Sau kỳ thi', 'g1-q100' => 'Cột mốc 100 câu', 'g6' => 'Đã đỗ', 'ch7' => 'Thử thách 7 ngày (ngày 3)', 'report' => 'Hồ sơ năng lực tháng' );
 				$cvc_tests    = array_merge( array( 'welcome' => 'Chào mừng', 'digest' => 'Tuần ôn thi của bạn' ), array_combine( array_map( static fn ( $x ) => 'funnel:' . $x, array_keys( $cvc_step_lbl ) ), array_values( $cvc_step_lbl ) ) );
 				foreach ( $cvc_tests as $k => $lbl ) :
 					?>

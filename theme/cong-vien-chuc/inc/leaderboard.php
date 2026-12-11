@@ -258,7 +258,8 @@ function cvc_render_my_leaderboard(): void {
 		<?php if ( $badges ) : ?>
 			<ul class="cvc-lb-badges">
 				<?php foreach ( $badges as $b ) : ?>
-					<li class="<?php echo esc_attr( cvc_lb_medal( min( 3, (int) $b['rank'] ) ) ); ?>" title="<?php echo esc_attr( 'Hạng ' . (int) $b['rank'] ); ?>"><span aria-hidden="true">★</span> <?php echo esc_html( (string) $b['label'] ); ?></li>
+					<?php $cvc_is_ch = 0 === strpos( (string) ( $b['board'] ?? '' ), 'challenge7:' ); // 11/12/2026: huy hiệu Thử thách 7 ngày (không có hạng) ?>
+					<li class="<?php echo esc_attr( $cvc_is_ch ? 'is-gold' : cvc_lb_medal( min( 3, (int) $b['rank'] ) ) ); ?>" title="<?php echo esc_attr( $cvc_is_ch ? 'Thử thách 7 ngày' : 'Hạng ' . (int) $b['rank'] ); ?>"><span aria-hidden="true">★</span> <?php echo esc_html( (string) $b['label'] ); ?></li>
 				<?php endforeach; ?>
 			</ul>
 		<?php endif; ?>

@@ -75,6 +75,22 @@ get_header();
 			cvc_fame_render_board( (array) ( $d['score'] ?? array() ), 'Điểm thi thử cao nhất', 'Trung bình điểm cao nhất các đề thi thật, tối thiểu ' . (int) ( $d['score']['min_exams'] ?? 2 ) . ' đề trong kỳ.', 'score', $token );
 			?>
 		</div>
+		<?php
+		// 11/12/2026: người hoàn thành Thử thách 7 ngày qua email (30 ngày qua; theo chế độ hiển thị trên bảng xếp hạng).
+		$cvc_fin = cvc_ci_api( '/api/challenge/finishers', array(), null, 8, 600 );
+		$cvc_fin = ! empty( $cvc_fin['ok'] ) ? (array) ( $cvc_fin['data']['data'] ?? array() ) : array();
+		if ( ! empty( $cvc_fin['items'] ) ) :
+			?>
+			<section class="cvc-fame-ch" id="thu-thach" aria-labelledby="fame-ch-h" style="margin:18px 0;padding:16px 18px;border:1px solid #e8dfc9;border-radius:14px;background:#fffdf8">
+				<h2 id="fame-ch-h" style="margin:0 0 4px;font-size:20px;color:#0f2a4a">Hoàn thành Thử thách 7 ngày</h2>
+				<p style="margin:0 0 10px;color:#5c6b7a;font-size:14px"><?php echo esc_html( (int) $cvc_fin['total'] . ' người hoàn thành trong 30 ngày qua: mỗi ngày 1 câu hỏi qua email, trả lời đủ 7 ngày.' ); ?></p>
+				<ul style="display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none">
+					<?php foreach ( (array) $cvc_fin['items'] as $cvc_f ) : ?>
+						<li style="padding:6px 12px;border:1px solid #c9a052;border-radius:999px;background:#fff;font-size:14px"><span aria-hidden="true" style="color:#a5803f">★</span> <?php echo esc_html( (string) $cvc_f['name'] ); ?> <small style="color:#5c6b7a"><?php echo esc_html( (int) $cvc_f['correct'] . '/7 · ' . (string) $cvc_f['date'] ); ?></small></li>
+					<?php endforeach; ?>
+				</ul>
+			</section>
+		<?php endif; ?>
 		<?php if ( ! $token ) : ?>
 			<div class="cvc-fame-cta">
 				<p><b>Muốn có tên trên bảng vinh danh?</b> Mỗi ngày làm Bài ôn hôm nay 10 câu là đã có điểm Chăm chỉ.</p>

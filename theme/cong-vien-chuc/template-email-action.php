@@ -62,8 +62,12 @@ $cvc_next   = $cvc_logged ? home_url( '/on-hom-nay/' ) : home_url( '/on-hom-nay/
 			<?php if ( ! empty( $cvc_d['doc_slug'] ) ) : ?>Căn cứ: <a href="<?php echo esc_url( cvc_legal_document_url( (string) $cvc_d['doc_slug'] ) ); ?>"><?php echo esc_html( trim( ( ! empty( $cvc_d['article'] ) ? 'Điều ' . $cvc_d['article'] . ' ' : '' ) . (string) ( $cvc_d['doc_number'] ?? '' ) ) ); ?></a><?php elseif ( ! empty( $cvc_d['source'] ) ) : ?>Căn cứ: <?php echo esc_html( (string) $cvc_d['source'] ); ?><?php endif; ?>
 			<?php if ( ! empty( $cvc_d['stats'] ) ) : ?> · <?php echo esc_html( (int) $cvc_d['stats']['correct_rate'] . '% trong ' . (int) $cvc_d['stats']['people'] . ' người trả lời qua email chọn đúng' ); ?><?php endif; ?>
 		</p>
+		<?php if ( ! empty( $cvc_d['challenge'] ) ) : ?>
+			<p class="cvc-ht-ex"><b>Thử thách 7 ngày:</b> <?php echo esc_html( 'đã trả lời ' . min( 7, (int) $cvc_d['challenge']['answered'] ) . '/7 câu (ngày ' . (int) $cvc_d['challenge']['day'] . '/7). ' . ( (int) $cvc_d['challenge']['answered'] >= 7 ? 'Hoàn thành! Huy hiệu đã được trao.' : 'Câu tiếp theo đến hộp thư của bạn vào ngày mai.' ) ); ?></p>
+		<?php endif; ?>
 		<div class="cvc-ht-act">
 			<a class="is-primary" href="<?php echo esc_url( $cvc_next ); ?>">Làm tiếp 10 câu (khoảng 8 phút)</a>
+			<?php if ( ! empty( $cvc_d['join_token'] ) ) : ?><a href="<?php echo esc_url( add_query_arg( 't', rawurlencode( (string) $cvc_d['join_token'] ), home_url( '/hop-thu/' ) ) ); ?>">Tham gia Thử thách 7 ngày</a><?php endif; ?>
 			<?php if ( ! $cvc_logged ) : ?><a href="<?php echo esc_url( cvc_login_url( '/on-hom-nay/' ) ); ?>" rel="nofollow">Đăng nhập để lưu kết quả</a><?php endif; ?>
 		</div>
 	<?php else : ?>
@@ -72,6 +76,7 @@ $cvc_next   = $cvc_logged ? home_url( '/on-hom-nay/' ) : home_url( '/on-hom-nay/
 		$cvc_msg = array(
 			'con-on'   => array( 'Tuyệt – cùng tiếp tục nhé!', 'Chúng tôi sẽ gửi đúng nhịp ôn của bạn: câu hỏi trong hộp thư, tin tuyển dụng khớp và đếm ngược khi bạn đặt ngày thi.', 'Ôn 10 câu hôm nay', home_url( '/on-hom-nay/' ) ),
 			'tam-dung' => array( 'Đã tạm dừng email 30 ngày', 'Trong 30 ngày tới bạn chỉ nhận email bắt buộc (bảo mật tài khoản). Sau đó email tự bật lại; bạn có thể đổi trong Tùy chọn email bất cứ lúc nào.', 'Tùy chọn email', home_url( '/tai-khoan/thong-bao/#email' ) ),
+			'thu-thach' => array( 'Bạn đã tham gia Thử thách 7 ngày!', 'Từ lượt gửi tiếp theo, mỗi ngày bạn nhận 1 câu hỏi qua email vào giờ bạn hay học. Trả lời đủ 7 câu (trả lời bù vẫn tính) để nhận huy hiệu và có tên trên Bảng vinh danh.', 'Ôn 10 câu trong lúc chờ', home_url( '/on-hom-nay/' ) ),
 			'da-do'    => array( 'Chúc mừng bạn! 🎉', 'Cảm ơn bạn đã báo tin vui. Bạn có thể lưu lại hành trình trên Bảng vinh danh hoặc mời bạn bè đang ôn thi.', 'Bảng vinh danh', home_url( '/vinh-danh/' ) ),
 		)[ $cvc_v ] ?? array( 'Đã ghi nhận', '', 'Về trang chủ', home_url( '/' ) );
 		?>
