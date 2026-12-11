@@ -382,7 +382,7 @@
   function render() {
     if (!TOTAL) return;
     var q = Q[current];
-    $('#sx-counter').textContent = 'Câu ' + (current + 1) + '/' + TOTAL;
+    $('#sx-counter').textContent = 'Câu ' + (current + 1) + '/' + TOTAL + (q.part ? ' · ' + q.part : '');
     $('#sx-topic').textContent = topicLabel(q.topic);
     $('#sx-qtext').textContent = q.text;
     $('#sx-hintline').textContent = submitted ? 'Bài đã nộp - chọn một phương án để xem giải thích.' : (PRACTICE ? (q.feedback ? 'Câu đã chấm - đáp án đã khóa.' : 'Chọn một đáp án - đáp án đúng, giải thích và căn cứ pháp luật hiện ngay (câu đã chọn không đổi được).') : 'Chọn một đáp án đúng nhất.');
@@ -414,7 +414,7 @@
   function paintMob(n, pct) {
     var c = document.getElementById('sx-mbCount'); if (!c) return;
     var q = Q[current];
-    c.textContent = 'Câu ' + (current + 1) + '/' + TOTAL;
+    c.textContent = 'Câu ' + (current + 1) + '/' + TOTAL + (q && q.part ? ' · ' + q.part.replace(/\s–.*$/, '') : '');
     document.getElementById('sx-mbAns').textContent = n + '/' + TOTAL;
     document.getElementById('sx-mbProg').style.width = pct + '%';
     if (PRACTICE && !submitted) {

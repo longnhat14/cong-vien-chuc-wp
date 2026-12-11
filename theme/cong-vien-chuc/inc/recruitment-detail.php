@@ -355,7 +355,7 @@ function cvc_rd_render_personal_exams( array $groups, string $focus_position = '
 		<div class="rd-card-head"><h2 id="rd-pe-h"><span class="rd-ico" aria-hidden="true">✎</span><?php echo $predicted ? 'Đề dự đoán (trước khi có danh mục chính thức)' : 'Đề thi trắc nghiệm dành riêng cho tin này'; ?></h2></div>
 		<div class="rd-card-body">
 			<?php if ( $predicted ) : ?>
-				<p class="rd-callout is-plain"><span aria-hidden="true">ⓘ</span>Các đề này được dựng từ căn cứ của thông báo, trước khi Hội đồng công bố danh mục ôn tập<?php echo isset( $predicted['pct'] ) && null !== $predicted['pct'] ? esc_html( ' (khớp ' . (int) $predicted['pct'] . '% danh mục)' ) : ''; ?>. Nên ưu tiên <a href="#danh-muc-on-tap">đề bám sát danh mục chính thức</a> ở trên.</p>
+				<p class="rd-callout is-plain"><span aria-hidden="true">ⓘ</span><span>Các đề này được dựng từ căn cứ của thông báo, trước khi Hội đồng công bố danh mục ôn tập<?php echo isset( $predicted['pct'] ) && null !== $predicted['pct'] ? esc_html( ' (khớp ' . (int) $predicted['pct'] . '% danh mục)' ) : ''; ?>. Nên ưu tiên <a href="#danh-muc-on-tap">đề bám sát danh mục chính thức</a> ở trên.</span></p>
 			<?php endif; ?>
 			<?php if ( ! empty( $pricing['active'] ) ) : ?>
 				<p class="rd-pe-price"><b>Làm thử <?php echo (int) ( $pricing['preview'] ?? 10 ); ?> câu đầu mỗi đề miễn phí</b> · Bộ đề của nhóm vị trí <?php echo esc_html( number_format( (float) ( $pricing['prices']['pack'] ?? 0 ), 0, ',', '.' ) ); ?> ₫ · Gói <?php echo (int) ( $pricing['pass_days'] ?? 30 ); ?> ngày <?php echo esc_html( number_format( (float) ( $pricing['prices']['pass'] ?? 0 ), 0, ',', '.' ) ); ?> ₫ mở mọi đề cá nhân hóa</p>

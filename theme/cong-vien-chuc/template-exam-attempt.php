@@ -192,6 +192,13 @@ if ( $api_clock ) {
  * đáp án đúng chỉ có sau khi nộp bài (API che đáp án khi đang làm).
  */
 $smart_questions = array();
+// 11/12/2026: đề 2 phần liền nhau (RS-…-FULL-n) - nhãn phần cho từng câu.
+$part_of = array();
+foreach ( ( isset( $attempt_res['data']['parts'] ) && is_array( $attempt_res['data']['parts'] ) ? $attempt_res['data']['parts'] : array() ) as $pt ) {
+	foreach ( (array) ( $pt['question_ids'] ?? array() ) as $pq ) {
+		$part_of[ (int) $pq ] = (string) ( $pt['label'] ?? '' );
+	}
+}
 foreach ( (array) ( $attempt_data['answers'] ?? array() ) as $answer ) {
 	$question = $answer['question'] ?? null;
 	if ( ! is_array( $question ) || empty( $question['id'] ) ) {
@@ -221,6 +228,7 @@ foreach ( (array) ( $attempt_data['answers'] ?? array() ) as $answer ) {
 		'flagged'    => ! empty( $state['is_flagged'] ),
 		'feedback'   => $fb_by_q[ $qid ] ?? null,
 		'key'        => $key_by_q[ $qid ] ?? null,
+		'part'       => $part_of[ $qid ] ?? '',
 	);
 	if ( $is_submitted && array_key_exists( 'is_correct', $answer ) ) {
 		// Câu bỏ trống: không tính là "sai" trên bản đồ câu hỏi.

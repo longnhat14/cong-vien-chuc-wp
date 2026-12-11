@@ -149,6 +149,19 @@ function cvc_rd_render_official_syllabus( array $plan, array $recruitment ): voi
 				</div>
 			<?php endif; ?>
 
+			<?php $full = (array) ( $plan['full_exams'] ?? array() ); ?>
+			<?php if ( $full ) : ?>
+				<div class="rd-block">
+					<h3>Thi thử 2 phần liền nhau <span class="rd-tag is-ok">Như thi thật</span></h3>
+					<p class="rd-small rd-muted">Làm Phần I và Phần II trong một lượt, một đồng hồ. Kết quả chấm riêng từng phần – mỗi phần cần đúng từ 50% số câu mới đạt.</p>
+					<div class="rd-linkgrid">
+						<?php foreach ( $full as $e ) : ?>
+							<a href="<?php echo esc_url( cvc_exam_url( (string) ( $e['slug'] ?? '' ) ) ); ?>"><b><?php echo esc_html( (string) preg_replace( '/\s·\s[^·]*$/u', '', (string) ( $e['title'] ?? '' ) ) ); ?></b><small><?php echo esc_html( (int) ( $e['total_questions'] ?? 0 ) . ' câu · ' . (int) ( $e['duration_minutes'] ?? 0 ) . ' phút' ); ?></small></a>
+						<?php endforeach; ?>
+					</div>
+				</div>
+			<?php endif; ?>
+
 			<?php if ( $match ) : ?>
 				<div class="rd-block rd-syl-match">
 					<h3>Bộ đề dự đoán trước đây khớp <?php echo (int) $match['pct']; ?>% danh mục</h3>

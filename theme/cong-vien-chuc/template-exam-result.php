@@ -164,12 +164,29 @@ else :
 			<div class="ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="track" cx="60" cy="60" r="52"/><circle class="value" cx="60" cy="60" r="52" style="stroke-dashoffset:<?php echo esc_attr( (string) $offset ); ?>"/></svg><div class="ring-copy"><strong><?php $e( cvc_result_num( $pct, 0 ) ); ?>%</strong><span>Tỷ lệ đúng</span></div></div>
 			<div class="score-text">
 				<h2><?php $e( $headline ); ?></h2>
-				<p>Bạn đã hoàn thành <?php echo empty( $ex['personal'] ) ? 'đề' : 'bài'; ?> <strong><?php $e( $trim( $ex['title'] ?? '', 150 ) ); ?></strong>.<?php if ( null !== $passed && null !== $at['passing_score'] ) : ?> Điểm đạt: <?php $e( cvc_result_num( $at['passing_score'] ) . '/' . cvc_result_num( $at['total_score'] ) ); ?> — <?php echo $passed ? 'bạn đã <strong>đạt</strong>.' : 'bạn <strong>chưa đạt</strong>.'; ?><?php endif; ?> Hãy dùng kết quả này để xác định bước học tiếp theo.</p>
+				<p>Bạn đã hoàn thành <?php echo empty( $ex['personal'] ) ? 'đề' : 'bài'; ?> <strong><?php $e( $trim( $ex['title'] ?? '', 150 ) ); ?></strong>.<?php if ( null !== $passed && null !== $at['passing_score'] && empty( $r['parts'] ) ) : ?> Điểm đạt: <?php $e( cvc_result_num( $at['passing_score'] ) . '/' . cvc_result_num( $at['total_score'] ) ); ?> — <?php echo $passed ? 'bạn đã <strong>đạt</strong>.' : 'bạn <strong>chưa đạt</strong>.'; ?><?php endif; ?> Hãy dùng kết quả này để xác định bước học tiếp theo.</p>
 				<div class="score-meta"><?php if ( null !== $at['duration_seconds'] ) : ?><span>◷ <?php $e( cvc_result_duration( (int) $at['duration_seconds'] ) ); ?></span><?php endif; ?><span><?php $e( (int) $c['total'] ); ?> câu hỏi</span><span>Mã lượt thi: #<?php $e( (int) $at['id'] ); ?></span><?php if ( ! empty( $at['submitted_at'] ) ) : ?><span>Nộp lúc <?php $e( $fmt_date( $at['submitted_at'], true ) ); ?></span><?php endif; ?></div>
 			</div>
 		</div>
 		<div class="stats"><div class="stat good"><span>Câu trả lời đúng</span><b><?php $e( (int) $c['correct'] ); ?></b></div><div class="stat bad"><span>Câu trả lời sai</span><b><?php $e( (int) $c['wrong'] ); ?></b></div><div class="stat skip"><span>Câu bỏ trống</span><b><?php $e( (int) $c['blank'] ); ?></b></div><div class="stat"><span><?php echo null !== $at['total_score'] ? 'Điểm đạt được' : 'Điểm quy đổi'; ?></span><b><?php $e( $score_lbl ); ?></b></div></div>
 	</div></section>
+
+	<?php if ( ! empty( $r['parts'] ) && is_array( $r['parts'] ) ) : ?>
+	<section class="card" aria-labelledby="xr-parts-h"><div class="pad">
+		<h2 id="xr-parts-h" style="margin:0 0 4px;font-size:18px">Kết quả từng phần</h2>
+		<p style="margin:0 0 12px;color:#5b6773;font-size:14px">Như thi thật: mỗi phần cần đúng từ 50% số câu thì mới được thi tiếp vòng 2. Kết quả chung: <b><?php echo true === $passed ? 'đạt' : 'chưa đạt'; ?></b>.</p>
+		<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">
+			<?php foreach ( $r['parts'] as $pt ) : ?>
+				<?php $ok = ! empty( $pt['passed'] ); ?>
+				<div style="padding:12px 14px;border-radius:12px;border:1px solid <?php echo $ok ? '#bfe3d6' : '#f1c7bd'; ?>;background:<?php echo $ok ? '#eef8f4' : '#fff4f1'; ?>">
+					<div style="font-weight:bold;color:#17334f"><?php $e( (string) ( $pt['label'] ?? '' ) ); ?></div>
+					<div style="font-size:24px;font-weight:bold;font-variant-numeric:tabular-nums;color:<?php echo $ok ? '#0e645d' : '#963b3b'; ?>"><?php $e( (int) ( $pt['correct'] ?? 0 ) . '/' . (int) ( $pt['total'] ?? 0 ) ); ?> <small style="font-size:14px">(<?php $e( (int) ( $pt['pct'] ?? 0 ) ); ?>%)</small></div>
+					<div style="font-size:14px;color:<?php echo $ok ? '#0e645d' : '#963b3b'; ?>"><?php echo $ok ? 'Đạt (≥ 50%)' : 'Chưa đạt – cần ít nhất ' . esc_html( (string) (int) ceil( (int) ( $pt['total'] ?? 0 ) / 2 ) ) . ' câu đúng'; ?></div>
+				</div>
+			<?php endforeach; ?>
+		</div>
+	</div></section>
+	<?php endif; ?>
 
 	<?php
 	// 03/11/2026: bước tiếp theo ngay dưới điểm - Luyện nhanh 10 câu tiếp / làm cả đề; điểm thấp có lời động viên.
