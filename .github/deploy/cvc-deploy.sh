@@ -75,6 +75,8 @@ if [ -n "${INPUT_ROLLBACK:-}" ]; then
   exit 0
 fi
 
+PFX0=""; [ "$SRC_DIR" != "." ] && PFX0="$SRC_DIR/"
+
 # 4. Chọn commit gốc để so: nhập tay > commit đã deploy gần nhất (ghi trên máy chủ) > commit trước khi push.
 valid() { [ -n "$1" ] && [[ $1 =~ ^[0-9a-f]{7,40}$ ]] && git cat-file -e "$1^{commit}" 2>/dev/null && git merge-base --is-ancestor "$1" "$HEAD"; }
 LAST=$(remote last) || die "Không thấy thư mục đích trên máy chủ (kiểm tra Secret đường dẫn)."
@@ -90,6 +92,29 @@ elif valid "${EVENT_BEFORE:-}"; then
 else
   die "Chưa biết commit nào đang chạy trên máy chủ. Chạy tay workflow này và nhập 'base' = commit cuối đã deploy."
 fi
+# Lần chạy đầu (máy chủ chưa ghi commit nào): so toàn bộ file trong phạm vi với main, CHỈ báo cáo.
+# Cho biết file nào trên máy chủ đang khác main (chưa deploy, hoặc sửa tay) để anh quyết định.
+if [ -z "$LAST" ] && [ -z "${INPUT_BASE:-}" ]; then
+  ALL=$(mktemp)
+  git -c core.quotepath=off ls-files -- "$SRC_DIR" | while IFS= read -r p; do
+    r=${p#"$PFX0"}; [[ $r =~ $INCLUDE_RE ]] && printf '%s\n' "$r"
+  done > "$ALL" || true
+  scp_ "$ALL" "$RHOST:tmp/cvc-gha-$KIND-$RUN.list" || die "Không tải được danh sách file."
+  BSUMS=$(remote md5 "tmp/cvc-gha-$KIND-$RUN.list") || die "Không đọc được md5 trên máy chủ."
+  same=0; DIFF=(); MISS=()
+  while read -r sum rel; do
+    [ -n "$rel" ] || continue
+    if [ "$sum" = MISSING ]; then MISS+=("$rel"); continue; fi
+    if [ "$(git show "$HEAD:$PFX0$rel" | tr -d '\r' | md5sum | cut -c1-32)" = "$sum" ]; then same=$((same+1)); else DIFF+=("$rel"); fi
+  done <<<"$BSUMS"
+  note "Lần chạy đầu: so $(wc -l < "$ALL") file với main. Trùng: $same. Khác: ${#DIFF[@]}. Máy chủ chưa có: ${#MISS[@]}."
+  if [ ${#DIFF[@]} -gt 0 ] || [ ${#MISS[@]} -gt 0 ]; then
+    echo "::warning::Máy chủ đang khác main ở $(( ${#DIFF[@]} + ${#MISS[@]} )) file (xem tóm tắt). Lần này không đụng tới các file đó."
+    [ ${#DIFF[@]} -gt 0 ] && { echo "File trên máy chủ khác main:"; printf -- '- `%s`\n' "${DIFF[@]}"; } >> "$SUMMARY"
+    [ ${#MISS[@]} -gt 0 ] && { echo "File có trong main nhưng máy chủ chưa có:"; printf -- '- `%s`\n' "${MISS[@]}"; } >> "$SUMMARY"
+  fi
+fi
+
 note "So từ \`${BASE:0:7}\` tới \`${HEAD:0:7}\`."
 if [ "$BASE" = "$HEAD" ]; then note "Không có gì mới để deploy."; exit 0; fi
 
@@ -138,7 +163,7 @@ if command -v php >/dev/null; then
   [ $ERR = 0 ] || die "Lỗi cú pháp PHP, chưa đụng máy chủ."
 fi
 
-# 7. So md5 với máy chủ: file trên máy chủ phải trùng một phiên bản trong git (từ BASE tới HEAD).
+# 7. So md5 với máy chủ: file trên máy chủ phải trùng một phiên bản nào đó trong lịch sử git.
 #    Không trùng nghĩa là có người sửa tay trên máy chủ -> dừng (giống md5check.sh).
 LIST=$(mktemp); printf '%s\n' "${DEPLOY[@]}" > "$LIST"
 scp_ "$LIST" "$RHOST:tmp/cvc-gha-$KIND-$RUN.list" || die "Không tải được danh sách file."
@@ -150,7 +175,7 @@ while read -r sum rel; do
   p="$PFX$rel"
   if [ "$sum" = MISSING ]; then continue; fi
   ok=0
-  for c in "$HEAD" "$BASE" $(git log --format=%H "$BASE..$HEAD" -- "$p"); do
+  for c in "$HEAD" "$BASE" $(git log -n 300 --format=%H "$HEAD" -- "$p"); do
     git cat-file -e "$c:$p" 2>/dev/null || continue
     [ "$(gitmd5 "$c" "$p")" = "$sum" ] && { ok=1; break; }
   done

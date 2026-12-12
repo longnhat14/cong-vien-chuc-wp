@@ -12,11 +12,12 @@ Script dùng chung: `.github/deploy/cvc-deploy.sh` (chạy trên máy GitHub) v�
 
 ## Các bước mỗi lần deploy
 
+0. Lần chạy đầu tiên (máy chủ chưa ghi commit nào): so toàn bộ file trong phạm vi trên máy chủ với `main` và **chỉ báo cáo** trong tóm tắt file nào đang khác hoặc chưa có. Không đè file nào vì việc này.
 1. Chọn commit gốc để so: commit đã deploy gần nhất (ghi trên máy chủ ở `~/backups/.cvc-gha-<be|th>-last`). Lần đầu chưa có thì dùng commit trước khi push. Chạy tay thì có thể nhập `base`.
 2. Lấy danh sách file đổi từ commit gốc tới `main`. File bị xóa trong git **không** bị xóa trên máy chủ, chỉ liệt kê trong tóm tắt.
 3. Backend: `composer.json`/`composer.lock` đổi thì dừng, trừ khi chạy tay với `allow_composer`.
 4. `php -l` trên máy GitHub. Lỗi thì dừng, chưa đụng máy chủ.
-5. So md5 file trên máy chủ với git (bỏ ký tự CR). File trên máy chủ phải trùng một phiên bản nào đó trong git từ commit gốc tới `main`. Không trùng nghĩa là có người sửa tay trên máy chủ: dừng (giống `md5check.sh`). Chạy tay với `allow_drift` để vẫn đè.
+5. So md5 file trên máy chủ với git (bỏ ký tự CR). File trên máy chủ phải trùng một phiên bản nào đó trong lịch sử git. Không trùng nghĩa là có người sửa tay trên máy chủ: dừng (giống `md5check.sh`). Chạy tay với `allow_drift` để vẫn đè.
 6. Đóng gói với quyền `u=rwX,go=rX`, tải lên, `php -l` lại trên máy chủ, sao lưu file cũ vào `~/backups/<be|th>-<số>`.
 7. Chép đè. Theme: `chmod 644`.
 8. Backend: `composer install --no-dev` (nếu được phép), `migrate --force` (khi có file trong `database/migrations/`), `config:cache` (khi đổi `config/` và máy chủ đang cache config), `route:cache`, kiểm tra Laravel khởi động được, gọi `/up`.
