@@ -219,7 +219,10 @@ get_header();
 			<?php cvc_render_track_marker( 'exam_viewed', 'exam', $exam_id ); ?>
 
 			<header class="dz-pagehead">
-				<p class="dz-kicker">Đề thi trắc nghiệm<?php echo ! empty( $exam['code'] ) ? ' · Mã đề ' . esc_html( (string) $exam['code'] ) : ''; ?></p>
+				<p class="dz-kicker"><?php echo esc_html( ! empty( $exam['kind']['label'] ) ? (string) $exam['kind']['label'] : 'Đề thi trắc nghiệm' ); ?><?php echo ! empty( $exam['code'] ) ? ' · Mã đề ' . esc_html( (string) $exam['code'] ) : ''; ?></p>
+				<?php if ( ! empty( $exam['kind']['source'] ) ) : // Vòng 7: luôn cho biết đề bám danh mục chính thức hay chỉ tham khảo ?>
+				<p class="dz-kind<?php echo empty( $exam['kind']['official_scope'] ) ? ' is-ref' : ''; ?>"><?php echo esc_html( (string) $exam['kind']['source'] . ' · ' . (string) ( $exam['kind']['description'] ?? '' ) ); ?></p>
+				<?php endif; ?>
 				<h1><?php echo esc_html( $exam['title'] ); ?></h1>
 				<?php if ( '' !== $short_desc && ! $show_gate ) : ?><p class="xd-desc"><?php echo esc_html( $short_desc ); ?></p><?php endif; ?>
 				<p class="dz-pagehead-stats"><?php echo esc_html( implode( ' · ', array_merge( $stats, $exam_subject_names && ! $show_gate ? array( implode( ', ', $exam_subject_names ) ) : array() ) ) ); ?></p>

@@ -486,3 +486,7 @@ body.cvc-doc .cvc-google + .cvc-form--auth{margin-top:0;border-top:0}
 .cvc-avatar-check{margin:0;padding:8px 10px;border-radius:8px;background:#fdf3e1;color:#7a4b12;font-size:13.5px}
 .cvc-radio,.cvc-form .cvc-form__field label.cvc-radio{display:grid!important;grid-template-columns:20px minmax(0,1fr);gap:8px;align-items:start;justify-items:start;text-align:left;font-weight:400;font-size:14.5px;line-height:1.45;margin:6px 0;width:100%}
 .cvc-radio input{margin:3px 0 0;width:18px;height:18px}
+
+/* Vòng 7: nguồn / loại đề trên trang đề */
+.dz-kind{margin:6px 0 0;font-size:13px;line-height:1.5;color:#1f5130}
+.dz-kind.is-ref{color:#7a4b00}

@@ -144,6 +144,10 @@ if ( ! empty( $study_plan ) ) {
 // Đề cá nhân hóa theo tin (RP-) hiển thị ở khối riêng.
 $personal = array_values( array_filter( (array) ( $recruitment['personal_exams'] ?? array() ), 'is_array' ) );
 $exams    = array_values( array_filter( $exams, fn ( $e ) => 0 !== strpos( (string) ( $e['code'] ?? '' ), 'RP-' ) ) );
+// Vòng 7: đề ôn tập chung / theo nhóm ngành (GEN-, link_type=general) hiển thị ở khối riêng có nhãn – không lẫn vào "đề luyện chung".
+$is_gen   = static fn ( $e ) => 0 === strpos( (string) ( $e['code'] ?? '' ), 'GEN-' ) || 'general' === ( $e['link_type'] ?? '' );
+$gen_sets = array_values( array_filter( $exams, $is_gen ) );
+$exams    = array_values( array_filter( $exams, static fn ( $e ) => ! $is_gen( $e ) ) );
 $in_progress = ! $is_open && in_array( $stage, array( 'examining', 'result' ), true );
 if ( 0 === $total ) {
 	$total = array_sum( array_map( fn ( $p ) => (int) ( $p['quantity'] ?? 0 ), $positions ) );
@@ -728,6 +732,10 @@ get_header();
 	?>
 
 	<?php
+	// Vòng 7: đề ôn tập do Công Viên Chức biên soạn (kiến thức chung / nhóm ngành).
+	if ( $gen_sets && function_exists( 'cvc_rd_render_general_sets' ) ) {
+		cvc_rd_render_general_sets( $gen_sets, (bool) $rd_has_official );
+	}
 	// 11/12/2026: người dùng gửi tài liệu ôn tập (quản trị duyệt).
 	if ( function_exists( 'cvc_rd_render_syllabus_submit' ) ) {
 		cvc_rd_render_syllabus_submit( $recruitment, $rd_has_official );
