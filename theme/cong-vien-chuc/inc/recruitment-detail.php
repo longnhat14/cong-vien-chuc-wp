@@ -352,8 +352,9 @@ function cvc_rd_render_personal_exams( array $groups, string $focus_position = '
 	$set_slugs = function_exists( 'cvc_pdf_set_slugs_for_recruitment' ) ? cvc_pdf_set_slugs_for_recruitment( $recruitment_id ) : array();
 	?>
 	<section class="rd-card" id="de-rieng" aria-labelledby="rd-pe-h">
-		<div class="rd-card-head"><h2 id="rd-pe-h"><span class="rd-ico" aria-hidden="true">✎</span><?php echo $predicted ? 'Đề dự đoán (trước khi có danh mục chính thức)' : 'Đề thi trắc nghiệm dành riêng cho tin này'; ?></h2></div>
+		<div class="rd-card-head"><h2 id="rd-pe-h"><span class="rd-ico" aria-hidden="true">✎</span>Đề tham khảo theo tin tuyển dụng</h2></div>
 		<div class="rd-card-body">
+			<p class="rd-kindline"><span class="rd-kind is-ref">Tham khảo – chưa phải danh mục ôn tập chính thức</span> AI/hệ thống biên soạn theo thông tin tuyển dụng; không phải đề của Hội đồng tuyển dụng.</p>
 			<?php if ( $predicted ) : ?>
 				<p class="rd-callout is-plain"><span aria-hidden="true">ⓘ</span><span>Các đề này được dựng từ căn cứ của thông báo, trước khi Hội đồng công bố danh mục ôn tập<?php echo isset( $predicted['pct'] ) && null !== $predicted['pct'] ? esc_html( ' (khớp ' . (int) $predicted['pct'] . '% danh mục)' ) : ''; ?>. Nên ưu tiên <a href="#danh-muc-on-tap">đề bám sát danh mục chính thức</a> ở trên.</span></p>
 			<?php endif; ?>

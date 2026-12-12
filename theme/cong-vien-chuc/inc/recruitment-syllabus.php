@@ -246,6 +246,33 @@ function cvc_rd_render_official_syllabus( array $plan, array $recruitment ): voi
 
 			<?php if ( ! $repl && ! $has_pos ) { $render_full(); } ?>
 
+			<?php
+			// PHỦ-ĐỀ (vòng 7): Bộ đề luyện phủ kiến thức – mỗi vị trí 1 bộ, phủ mọi Điều có câu hỏi của danh mục.
+			$cov = array_values( array_filter( (array) ( $plan['coverage_sets'] ?? array() ), 'is_array' ) );
+			if ( $cov ) :
+				?>
+				<div class="rd-block rd-syl-cover" id="luyen-phu" data-cov-rid="<?php echo (int) $rid; ?>">
+					<h3>Bộ đề luyện phủ kiến thức</h3>
+					<p class="rd-kindline"><span class="rd-kind">Bám danh mục ôn tập chính thức</span> Giúp ôn tập toàn bộ các Điều thuộc phạm vi. Không phải đề thi thật – để làm quen cấu trúc thi, dùng <b>Đề thi thử</b> ở trên.</p>
+					<?php foreach ( $cov as $set ) : $n = count( (array) $set['exams'] ); ?>
+						<div class="rd-cov-set" data-cov-prefix="<?php echo esc_attr( (string) ( $set['prefix'] ?? '' ) ); ?>">
+							<p class="rd-small"><b><?php echo esc_html( ! empty( $set['title'] ) ? trim( (string) preg_replace( '/\s*\(mã số[^)]*\)/iu', '', (string) $set['title'] ) ) : 'Toàn bộ danh mục' ); ?></b> · <?php echo (int) $n; ?> đề × 60 câu · phủ <?php echo (int) ( $set['articles'] ?? 0 ); ?> Điều có câu hỏi của <?php echo (int) ( $set['documents'] ?? 0 ); ?> văn bản <span class="rd-cov-prog" data-cov-prog hidden></span></p>
+							<div class="rd-linkgrid rd-cov-grid">
+								<?php foreach ( (array) $set['exams'] as $i => $ex ) : ?>
+									<a href="<?php echo esc_url( cvc_exam_url( (string) ( $ex['slug'] ?? '' ) ) ); ?>" data-cov-exam="<?php echo (int) ( $ex['id'] ?? 0 ); ?>"><b>Đề <?php echo (int) ( $i + 1 ); ?>/<?php echo (int) $n; ?></b><small><?php echo (int) ( $ex['total_questions'] ?? 0 ); ?> câu · <?php echo (int) ( $ex['duration_minutes'] ?? 0 ); ?> phút</small></a>
+								<?php endforeach; ?>
+							</div>
+						</div>
+					<?php endforeach; ?>
+				</div>
+				<?php if ( function_exists( 'cvc_auth_token' ) && null !== cvc_auth_token() ) : ?>
+				<script>
+				(function(){var w=document.querySelector('[data-cov-rid]');if(!w||!window.fetch)return;var fd=new FormData();fd.append('action','cvc_coverage_progress');fd.append('rid',w.getAttribute('data-cov-rid'));
+				fetch(<?php echo wp_json_encode( admin_url( 'admin-ajax.php' ) ); ?>,{method:'POST',body:fd,credentials:'same-origin'}).then(function(r){return r.json();}).then(function(j){var sets=(j&&j.success&&j.data&&j.data.sets)||[];sets.forEach(function(s){var box=w.querySelector('[data-cov-prefix="'+s.prefix+'"]');if(!box)return;(s.exams||[]).forEach(function(e){var a=box.querySelector('[data-cov-exam="'+e.exam_id+'"]');if(a&&e.done){a.classList.add('is-done');a.setAttribute('title','Đã làm'+(e.best!==null?' – cao nhất '+e.best+'%':''));}});var p=box.querySelector('[data-cov-prog]');if(p){p.hidden=false;p.textContent='· Bạn đã làm '+s.done+'/'+(s.exams||[]).length+' đề, đã gặp '+s.articles_seen+'/'+s.articles_total+' Điều';}});}).catch(function(){});})();
+				</script>
+				<?php endif; ?>
+			<?php endif; ?>
+
 			<?php if ( $match ) : ?>
 				<div class="rd-block rd-syl-match">
 					<h3>Bộ đề dự đoán trước đây khớp <?php echo (int) $match['pct']; ?>% danh mục</h3>
@@ -348,3 +375,57 @@ function cvc_ajax_syllabus_submit(): void {
 	}
 	wp_send_json_error( array( 'message' => '' !== $msg ? $msg : 'Gửi chưa được, thử lại sau.' ), (int) ( $res['status'] ?: 500 ) );
 }
+
+/**
+ * Vòng 7 (12/12/2026): Đề ôn tập kiến thức chung / theo nhóm ngành gắn vào tin (link_type=general).
+ * Do Công Viên Chức biên soạn – KHÔNG phải đề của Hội đồng, KHÔNG phải danh mục chính thức, không thay đề riêng theo vị trí.
+ *
+ * @param array<int, array<string, mixed>> $gen
+ */
+function cvc_rd_render_general_sets( array $gen, bool $has_official ): void {
+	if ( ! $gen ) {
+		return;
+	}
+	$groups = array();
+	foreach ( $gen as $e ) {
+		if ( ! preg_match( '/^(GEN-[A-Z0-9]+)-(\d+)$/', (string) ( $e['code'] ?? '' ), $m ) ) {
+			continue;
+		}
+		$groups[ $m[1] ]['exams'][ (int) $m[2] ] = $e;
+		$groups[ $m[1] ]['kind']                 = (array) ( $e['kind'] ?? array() );
+		$groups[ $m[1] ]['basis']                = (string) ( $e['link_basis'] ?? '' );
+	}
+	uksort( $groups, static fn ( $a, $b ) => ( 'GEN-KTC' === $a ? 0 : 1 ) <=> ( 'GEN-KTC' === $b ? 0 : 1 ) ?: strcmp( $a, $b ) );
+	?>
+	<section class="rd-card rd-gen" id="de-on-tap-chung" aria-labelledby="rd-gen-h">
+		<div class="rd-card-head"><h2 id="rd-gen-h"><span class="rd-ico" aria-hidden="true">✎</span><?php echo $has_official ? 'Ôn rộng thêm – đề ôn tập do Công Viên Chức biên soạn' : 'Đề ôn tập do Công Viên Chức biên soạn'; ?></h2></div>
+		<div class="rd-card-body">
+			<p class="rd-callout is-plain"><span aria-hidden="true">ⓘ</span><span><?php echo $has_official ? 'Đã có danh mục ôn tập chính thức – hãy ưu tiên đề bám sát danh mục ở trên. Các bộ dưới đây để ôn rộng thêm.' : 'Hội đồng tuyển dụng chưa công bố danh mục tài liệu ôn tập cho tin này. Trong lúc chờ, bạn có thể ôn các bộ đề chung dưới đây; khi có danh mục, hệ thống sẽ thêm đề riêng theo danh mục của tin.'; ?> Đây là đề ôn tập bổ trợ do Công Viên Chức biên soạn, <b>không phải đề của Hội đồng tuyển dụng</b>, không phải danh mục ôn tập chính thức và không thay cho đề riêng của từng vị trí.</span></p>
+			<?php foreach ( $groups as $prefix => $g ) : ksort( $g['exams'] ); $n = count( $g['exams'] ); $k = (array) $g['kind']; ?>
+				<div class="rd-block">
+					<h3><?php echo esc_html( (string) ( $k['label'] ?? 'Đề ôn tập' ) . ( 'nganh' === ( $k['kind'] ?? '' ) && preg_match( '/^GEN-(GD|YT)$/', $prefix, $mm ) ? ( 'GD' === $mm[1] ? ' – Giáo dục' : ' – Y tế' ) : '' ) ); ?></h3>
+					<p class="rd-kindline"><span class="rd-kind is-ref">Tham khảo – do Công Viên Chức biên soạn</span> <?php echo esc_html( (string) ( $k['description'] ?? '' ) ); ?> · <?php echo (int) $n; ?> đề × 60 câu<?php echo '' !== $g['basis'] ? ' · ' . esc_html( $g['basis'] ) : ''; ?></p>
+					<div class="rd-linkgrid">
+						<?php foreach ( $g['exams'] as $i => $ex ) : ?>
+							<a href="<?php echo esc_url( cvc_exam_url( (string) ( $ex['slug'] ?? '' ) ) ); ?>"><b>Đề <?php echo (int) $i; ?>/<?php echo (int) $n; ?></b><small><?php echo (int) ( $ex['total_questions'] ?? 0 ); ?> câu · <?php echo (int) ( $ex['duration_minutes'] ?? 0 ); ?> phút</small></a>
+						<?php endforeach; ?>
+					</div>
+				</div>
+			<?php endforeach; ?>
+		</div>
+	</section>
+	<?php
+}
+
+/** Vòng 7: tiến độ cá nhân trên bộ đề luyện phủ (người đăng nhập). */
+function cvc_ajax_coverage_progress(): void {
+	$token = function_exists( 'cvc_auth_token' ) ? cvc_auth_token() : null;
+	$rid   = absint( $_POST['rid'] ?? 0 ); // phpcs:ignore WordPress.Security.NonceVerification
+	if ( null === $token || $rid <= 0 ) {
+		wp_send_json_success( array( 'sets' => array() ) );
+	}
+	$res = ( new CVC_Api_Client( null, 10 ) )->get( '/api/me/coverage-progress', array( 'recruitment_id' => $rid ), $token );
+	wp_send_json_success( array( 'sets' => $res['ok'] ? (array) ( $res['data']['sets'] ?? array() ) : array() ) );
+}
+add_action( 'wp_ajax_cvc_coverage_progress', 'cvc_ajax_coverage_progress' );
+add_action( 'wp_ajax_nopriv_cvc_coverage_progress', 'cvc_ajax_coverage_progress' );

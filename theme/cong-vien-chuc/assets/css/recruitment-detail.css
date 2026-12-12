@@ -549,3 +549,11 @@
 .rd-syl-bank h4 small{font-weight:normal;font-size:13.5px}
 .rd-syl-pdf .rd-pe-pdf{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
 .rd-syl-pdf-t{flex:1 1 100%;color:var(--ink);font-size:15px}
+
+/* Vòng 7: nhãn loại đề / nguồn */
+.rd-kindline{margin:0 0 10px;font-size:13px;line-height:1.5;color:var(--rd-muted,#5b6675)}
+.rd-kind{display:inline-block;margin-right:6px;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;background:#e8f1ea;color:#1f5130;white-space:nowrap}
+.rd-kind.is-ref{background:#fbf1e1;color:#7a4b00}
+.rd-cov-set{margin:12px 0}
+.rd-cov-grid a.is-done{border-color:#2f7d4a;background:#f1f8f3}
+.rd-cov-grid a.is-done b::after{content:" ✓";color:#2f7d4a}
