@@ -32,6 +32,8 @@ fi
 # Bỏ khoảng trắng, CR, xuống dòng và dấu nháy thừa ở đầu/cuối (hay dính vào khi dán từ Windows).
 trim() { local x; x=$(printf '%s' "$1" | tr -d '\r'); x="${x#"${x%%[![:space:]]*}"}"; x="${x%"${x##*[![:space:]]}"}"; x=${x#[\"\']}; x=${x%[\"\']}; printf '%s' "$x"; }
 for v in CVC_SSH_HOST CVC_SSH_PORT CVC_SSH_USER TARGET_PATH WP_PATH; do [ -n "${!v:-}" ] && printf -v "$v" '%s' "$(trim "${!v}")"; done
+# Theme: dựng lại đường dẫn theme từ CVC_WP_PATH đã làm sạch (workflow ghép từ giá trị thô).
+[ "$KIND" = th ] && [ -n "${WP_PATH:-}" ] && TARGET_PATH="${WP_PATH%/}/wp-content/themes/cong-vien-chuc"
 for v in CVC_SSH_HOST CVC_SSH_PORT CVC_SSH_USER CVC_SSH_KEY TARGET_PATH; do
   n=$v; [ "$v" = TARGET_PATH ] && { [ "$KIND" = be ] && n=CVC_BE_PATH || n=CVC_WP_PATH; }
   [ -n "${!v:-}" ] || die "Thiếu Secret $n (xem .github/DEPLOY.md)."
