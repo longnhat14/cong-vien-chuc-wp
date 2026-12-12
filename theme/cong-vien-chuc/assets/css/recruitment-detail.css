@@ -555,5 +555,8 @@
 .rd-kind{display:inline-block;margin-right:6px;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;background:#e8f1ea;color:#1f5130;white-space:nowrap}
 .rd-kind.is-ref{background:#fbf1e1;color:#7a4b00}
 .rd-cov-set{margin:12px 0}
-.rd-cov-grid a.is-done{border-color:#2f7d4a;background:#f1f8f3}
-.rd-cov-grid a.is-done b::after{content:" ✓";color:#2f7d4a}
+.rd-chipgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin:8px 0 4px}
+.rd-chipgrid a{display:block;padding:8px 6px;border:1px solid #d7dee6;border-radius:8px;text-align:center;font-weight:700;font-size:14px;color:#1d2733;text-decoration:none;background:#fff;font-variant-numeric:tabular-nums}
+.rd-chipgrid a:hover,.rd-chipgrid a:focus-visible{border-color:#1f5130;outline:none;box-shadow:0 0 0 2px #cfe3d5}
+.rd-cov-grid a.is-done{border-color:#2f7d4a;background:#f1f8f3;color:#1f5130}
+.rd-cov-grid a.is-done::after{content:" ✓"}

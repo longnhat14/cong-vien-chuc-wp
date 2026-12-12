@@ -257,9 +257,9 @@ function cvc_rd_render_official_syllabus( array $plan, array $recruitment ): voi
 					<?php foreach ( $cov as $set ) : $n = count( (array) $set['exams'] ); ?>
 						<div class="rd-cov-set" data-cov-prefix="<?php echo esc_attr( (string) ( $set['prefix'] ?? '' ) ); ?>">
 							<p class="rd-small"><b><?php echo esc_html( ! empty( $set['title'] ) ? trim( (string) preg_replace( '/\s*\(mã số[^)]*\)/iu', '', (string) $set['title'] ) ) : 'Toàn bộ danh mục' ); ?></b> · <?php echo (int) $n; ?> đề × 60 câu · phủ <?php echo (int) ( $set['articles'] ?? 0 ); ?> Điều có câu hỏi của <?php echo (int) ( $set['documents'] ?? 0 ); ?> văn bản <span class="rd-cov-prog" data-cov-prog hidden></span></p>
-							<div class="rd-linkgrid rd-cov-grid">
+							<div class="rd-chipgrid rd-cov-grid">
 								<?php foreach ( (array) $set['exams'] as $i => $ex ) : ?>
-									<a href="<?php echo esc_url( cvc_exam_url( (string) ( $ex['slug'] ?? '' ) ) ); ?>" data-cov-exam="<?php echo (int) ( $ex['id'] ?? 0 ); ?>"><b>Đề <?php echo (int) ( $i + 1 ); ?>/<?php echo (int) $n; ?></b><small><?php echo (int) ( $ex['total_questions'] ?? 0 ); ?> câu · <?php echo (int) ( $ex['duration_minutes'] ?? 0 ); ?> phút</small></a>
+									<a href="<?php echo esc_url( cvc_exam_url( (string) ( $ex['slug'] ?? '' ) ) ); ?>" data-cov-exam="<?php echo (int) ( $ex['id'] ?? 0 ); ?>" title="<?php echo esc_attr( 'Đề ' . ( $i + 1 ) . '/' . $n . ' · ' . (int) ( $ex['total_questions'] ?? 0 ) . ' câu · ' . (int) ( $ex['duration_minutes'] ?? 0 ) . ' phút' ); ?>">Đề <?php echo (int) ( $i + 1 ); ?>/<?php echo (int) $n; ?></a>
 								<?php endforeach; ?>
 							</div>
 						</div>
@@ -404,10 +404,10 @@ function cvc_rd_render_general_sets( array $gen, bool $has_official ): void {
 			<?php foreach ( $groups as $prefix => $g ) : ksort( $g['exams'] ); $n = count( $g['exams'] ); $k = (array) $g['kind']; ?>
 				<div class="rd-block">
 					<h3><?php echo esc_html( (string) ( $k['label'] ?? 'Đề ôn tập' ) . ( 'nganh' === ( $k['kind'] ?? '' ) && preg_match( '/^GEN-(GD|YT)$/', $prefix, $mm ) ? ( 'GD' === $mm[1] ? ' – Giáo dục' : ' – Y tế' ) : '' ) ); ?></h3>
-					<p class="rd-kindline"><span class="rd-kind is-ref">Tham khảo – do Công Viên Chức biên soạn</span> <?php echo esc_html( (string) ( $k['description'] ?? '' ) ); ?> · <?php echo (int) $n; ?> đề × 60 câu<?php echo '' !== $g['basis'] ? ' · ' . esc_html( $g['basis'] ) : ''; ?></p>
-					<div class="rd-linkgrid">
+					<p class="rd-kindline"><span class="rd-kind is-ref">Tham khảo – do Công Viên Chức biên soạn</span> <?php echo esc_html( (string) ( $k['description'] ?? '' ) ); ?> · <?php echo (int) $n; ?> đề × 60 câu<?php echo '' !== $g['basis'] ? ' · ' . esc_html( trim( (string) preg_replace( '/\s*\(job_family=[^)]*\)/', '', $g['basis'] ) ) ) : ''; ?></p>
+					<div class="rd-chipgrid">
 						<?php foreach ( $g['exams'] as $i => $ex ) : ?>
-							<a href="<?php echo esc_url( cvc_exam_url( (string) ( $ex['slug'] ?? '' ) ) ); ?>"><b>Đề <?php echo (int) $i; ?>/<?php echo (int) $n; ?></b><small><?php echo (int) ( $ex['total_questions'] ?? 0 ); ?> câu · <?php echo (int) ( $ex['duration_minutes'] ?? 0 ); ?> phút</small></a>
+							<a href="<?php echo esc_url( cvc_exam_url( (string) ( $ex['slug'] ?? '' ) ) ); ?>" title="<?php echo esc_attr( 'Đề ' . $i . '/' . $n . ' · ' . (int) ( $ex['total_questions'] ?? 0 ) . ' câu · ' . (int) ( $ex['duration_minutes'] ?? 0 ) . ' phút' ); ?>">Đề <?php echo (int) $i; ?>/<?php echo (int) $n; ?></a>
 						<?php endforeach; ?>
 					</div>
 				</div>
