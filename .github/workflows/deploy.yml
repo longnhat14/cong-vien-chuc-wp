@@ -1,0 +1,66 @@
+# Tự deploy theme lên Hostinger khi có commit mới trên main, hoặc chạy tay.
+# Repo CÔNG KHAI: thông tin máy chủ chỉ nằm trong GitHub Secrets, script không in host/tài khoản/đường dẫn.
+# Workflow không chạy cho pull request (bản fork không bao giờ nhận được Secrets).
+name: Deploy theme
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'theme/cong-vien-chuc/**'
+      - 'plugins/**'
+      - 'wp-content/**'
+      - '.github/deploy/**'
+      - '.github/workflows/deploy.yml'
+  workflow_dispatch:
+    inputs:
+      base:
+        description: 'Commit gốc để so (để trống = commit đã deploy gần nhất)'
+        required: false
+        default: ''
+      rollback:
+        description: 'Khôi phục bản sao lưu, VD th-1765450000123 (để trống = deploy bình thường)'
+        required: false
+        default: ''
+      allow_drift:
+        description: 'Vẫn đè dù file trên máy chủ bị sửa tay (chỉ chọn khi đã kiểm tra)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-hostinger-theme
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.repository == 'longnhat14/cong-vien-chuc-wp' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Deploy
+        env:
+          KIND: th
+          SRC_DIR: theme/cong-vien-chuc
+          INCLUDE_RE: '.'
+          WARN_RE: '^(plugins|wp-content)/'
+          CVC_SSH_HOST: ${{ secrets.CVC_SSH_HOST }}
+          CVC_SSH_PORT: ${{ secrets.CVC_SSH_PORT }}
+          CVC_SSH_USER: ${{ secrets.CVC_SSH_USER }}
+          CVC_SSH_KEY: ${{ secrets.CVC_SSH_KEY }}
+          CVC_SSH_KNOWN_HOSTS: ${{ secrets.CVC_SSH_KNOWN_HOSTS }}
+          WP_PATH: ${{ secrets.CVC_WP_PATH }}
+          EVENT_BEFORE: ${{ github.event.before }}
+          INPUT_BASE: ${{ inputs.base }}
+          INPUT_ROLLBACK: ${{ inputs.rollback }}
+          INPUT_ALLOW_DRIFT: ${{ inputs.allow_drift }}
+        run: |
+          [ -n "$WP_PATH" ] && export TARGET_PATH="${WP_PATH%/}/wp-content/themes/cong-vien-chuc"
+          bash .github/deploy/cvc-deploy.sh
