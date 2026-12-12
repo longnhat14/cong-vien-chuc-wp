@@ -13,7 +13,7 @@
 set -uo pipefail
 cd "$HOME" || exit 2
 
-KIND=$1; TARGET=$2; WPROOT=$3; MODE=$4; shift 4
+KIND=$1; TARGET=$2; WPROOT=$3; MODE=$4; RAW_T=$2; shift 4
 
 # Đường dẫn trong Secrets có thể viết "~/x", "x" (tính từ thư mục nhà) hoặc "/x".
 norm() { local p=${1#\~/}; case $p in /*) echo "$p" ;; *) echo "$HOME/$p" ;; esac; }
@@ -30,7 +30,24 @@ API_HOST=${CVC_API_HOST:-api.congvienchuc.com}
 say() { printf '%s\n' "$*" | sed "s#$HOME#~#g"; }
 run() { "$@" 2>&1 | sed "s#$HOME#~#g"; return "${PIPESTATUS[0]}"; }
 
-[ -d "$TARGET" ] || { say "Không thấy thư mục đích trên máy chủ (kiểm tra Secret đường dẫn)."; exit 2; }
+if [ ! -d "$TARGET" ]; then
+  # Gợi ý mà không in đường dẫn (log repo theme là công khai).
+  say "Không thấy thư mục đích. Gợi ý:"
+  case $RAW_T in /*) say "- Secret là đường dẫn tuyệt đối." ;; \~/*) say "- Secret bắt đầu bằng ~/." ;; *) say "- Secret là đường dẫn tính từ thư mục nhà." ;; esac
+  case $RAW_T in /*) [[ $RAW_T == "$HOME"/* ]] || say "- Đường dẫn tuyệt đối không nằm trong thư mục nhà của tài khoản SSH." ;; esac
+  case $RAW_T in *\$*|*\`*|*\\*) say "- Secret có ký tự lạ (\$, \` hoặc \\)." ;; esac
+  if [ "$KIND" = th ]; then
+    if [ -d "$WPROOT" ]; then
+      say "- Thư mục WordPress (CVC_WP_PATH) có tồn tại."
+      [ -d "$WPROOT/wp-content/themes" ] && say "- Có wp-content/themes nhưng không có theme cong-vien-chuc." || say "- Thư mục WordPress không có wp-content/themes: có thể chưa phải public_html."
+    else
+      say "- Thư mục WordPress (CVC_WP_PATH) không tồn tại."
+    fi
+  else
+    [ -d "$(dirname "$TARGET")" ] && say "- Thư mục cha có tồn tại, chỉ sai tên thư mục cuối." || say "- Thư mục cha cũng không tồn tại."
+  fi
+  exit 2
+fi
 
 http_code() { # $1 host, $2 path
   curl -s -o /dev/null -m 20 -w '%{http_code}' --resolve "$1:443:127.0.0.1" "https://$1$2" 2>/dev/null || echo 000

@@ -29,6 +29,11 @@ if [ -z "${CVC_SSH_HOST:-}${CVC_SSH_USER:-}${CVC_SSH_KEY:-}" ]; then
   note "Chưa nhập GitHub Secrets nên bỏ qua deploy. Xem .github/DEPLOY.md."
   exit 0
 fi
+# Bỏ khoảng trắng, CR, xuống dòng và dấu nháy thừa ở đầu/cuối (hay dính vào khi dán từ Windows).
+trim() { local x; x=$(printf '%s' "$1" | tr -d '\r'); x="${x#"${x%%[![:space:]]*}"}"; x="${x%"${x##*[![:space:]]}"}"; x=${x#[\"\']}; x=${x%[\"\']}; printf '%s' "$x"; }
+for v in CVC_SSH_HOST CVC_SSH_PORT CVC_SSH_USER TARGET_PATH WP_PATH; do [ -n "${!v:-}" ] && printf -v "$v" '%s' "$(trim "${!v}")"; done
+# Theme: dựng lại đường dẫn theme từ CVC_WP_PATH đã làm sạch (workflow ghép từ giá trị thô).
+[ "$KIND" = th ] && [ -n "${WP_PATH:-}" ] && TARGET_PATH="${WP_PATH%/}/wp-content/themes/cong-vien-chuc"
 for v in CVC_SSH_HOST CVC_SSH_PORT CVC_SSH_USER CVC_SSH_KEY TARGET_PATH; do
   n=$v; [ "$v" = TARGET_PATH ] && { [ "$KIND" = be ] && n=CVC_BE_PATH || n=CVC_WP_PATH; }
   [ -n "${!v:-}" ] || die "Thiếu Secret $n (xem .github/DEPLOY.md)."
@@ -79,7 +84,10 @@ PFX0=""; [ "$SRC_DIR" != "." ] && PFX0="$SRC_DIR/"
 
 # 4. Chọn commit gốc để so: nhập tay > commit đã deploy gần nhất (ghi trên máy chủ) > commit trước khi push.
 valid() { [ -n "$1" ] && [[ $1 =~ ^[0-9a-f]{7,40}$ ]] && git cat-file -e "$1^{commit}" 2>/dev/null && git merge-base --is-ancestor "$1" "$HEAD"; }
-LAST=$(remote last) || die "Không thấy thư mục đích trên máy chủ (kiểm tra Secret đường dẫn)."
+if ! LAST=$(remote last); then
+  echo "$LAST"
+  die "Không thấy thư mục đích trên máy chủ (kiểm tra Secret $( [ "$KIND" = be ] && echo CVC_BE_PATH || echo CVC_WP_PATH ); xem gợi ý ở dòng trên)."
+fi
 LAST=$(tr -d '[:space:]' <<<"$LAST")
 BASE=""
 if [ -n "${INPUT_BASE:-}" ]; then
