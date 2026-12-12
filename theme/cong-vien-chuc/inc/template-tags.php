@@ -1768,7 +1768,9 @@ function cvc_search_result_link( array $result ): array {
 	if ( ! empty( $meta['effective_date'] ) && is_string( $meta['effective_date'] ) && ( $ts = strtotime( $meta['effective_date'] ) ) ) {
 		$info[] = 'Hiệu lực ' . wp_date( 'd/m/Y', $ts );
 	}
-	if ( ! empty( $meta['application_deadline'] ) && is_string( $meta['application_deadline'] ) && ( $ts = strtotime( $meta['application_deadline'] ) ) ) {
+	if ( ! empty( $meta['expired'] ) ) {
+		$info[] = 'Đã hết hạn nộp hồ sơ'; // 12/12/2026: tin hết hạn vẫn hiện trong tìm kiếm
+	} elseif ( ! empty( $meta['application_deadline'] ) && is_string( $meta['application_deadline'] ) && ( $ts = strtotime( $meta['application_deadline'] ) ) ) {
 		$info[] = 'Hạn nộp ' . wp_date( 'd/m/Y', $ts );
 	}
 	if ( ! empty( $meta['total_questions'] ) ) {
