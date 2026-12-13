@@ -377,6 +377,23 @@ function cvc_ajax_syllabus_submit(): void {
 }
 
 /**
+ * 13/12/2026: Tên nhóm ngành của bộ đề GEN-{mã} (nối sau nhãn "Đề ôn tập theo nhóm ngành").
+ */
+function cvc_rd_gen_sector( string $prefix ): string {
+	$names = array(
+		'GEN-GD'   => 'Giáo dục',
+		'GEN-YT'   => 'Y tế',
+		'GEN-NV'   => 'Nội vụ – Hành chính',
+		'GEN-TC'   => 'Tài chính – Thuế – Kho bạc',
+		'GEN-TP'   => 'Tư pháp – Hộ tịch',
+		'GEN-NNMT' => 'Nông nghiệp – Môi trường',
+		'GEN-VH'   => 'Du lịch',
+		'GEN-KHCN' => 'Khoa học – Công nghệ – Chuyển đổi số',
+	);
+	return isset( $names[ $prefix ] ) ? ' – ' . $names[ $prefix ] : '';
+}
+
+/**
  * Vòng 7 (12/12/2026): Đề ôn tập kiến thức chung / theo nhóm ngành gắn vào tin (link_type=general).
  * Do Công Viên Chức biên soạn – KHÔNG phải đề của Hội đồng, KHÔNG phải danh mục chính thức, không thay đề riêng theo vị trí.
  *
@@ -410,7 +427,7 @@ function cvc_rd_render_general_sets( array $gen, bool $has_official, bool $expir
 			<p class="rd-callout is-plain"><span aria-hidden="true">ⓘ</span><span><?php echo $has_official ? 'Đã có danh mục ôn tập chính thức – hãy ưu tiên đề bám sát danh mục ở trên. Các bộ dưới đây để ôn rộng thêm.' : 'Hội đồng tuyển dụng chưa công bố danh mục tài liệu ôn tập cho tin này. Trong lúc chờ, bạn có thể ôn các bộ đề chung dưới đây; khi có danh mục, hệ thống sẽ thêm đề riêng theo danh mục của tin.'; ?> Đây là đề ôn tập bổ trợ do Công Viên Chức biên soạn, <b>không phải đề của Hội đồng tuyển dụng</b>, không phải danh mục ôn tập chính thức và không thay cho đề riêng của từng vị trí.</span></p>
 			<?php foreach ( $groups as $prefix => $g ) : ksort( $g['exams'] ); $n = count( $g['exams'] ); $k = (array) $g['kind']; ?>
 				<div class="rd-block">
-					<h3><?php echo esc_html( (string) ( $k['label'] ?? 'Đề ôn tập' ) . ( 'nganh' === ( $k['kind'] ?? '' ) && preg_match( '/^GEN-(GD|YT)$/', $prefix, $mm ) ? ( 'GD' === $mm[1] ? ' – Giáo dục' : ' – Y tế' ) : '' ) ); ?></h3>
+					<h3><?php echo esc_html( (string) ( $k['label'] ?? 'Đề ôn tập' ) . ( 'nganh' === ( $k['kind'] ?? '' ) ? cvc_rd_gen_sector( $prefix ) : '' ) ); ?></h3>
 					<p class="rd-kindline"><span class="rd-kind is-ref">Tham khảo – do Công Viên Chức biên soạn</span> <?php echo esc_html( (string) ( $k['description'] ?? '' ) ); ?> · <?php echo (int) $n; ?> đề × 60 câu<?php echo '' !== $g['basis'] ? ' · ' . esc_html( trim( (string) preg_replace( '/\s*\(job_family=[^)]*\)/', '', $g['basis'] ) ) ) : ''; ?></p>
 					<div class="rd-chipgrid">
 						<?php foreach ( $g['exams'] as $i => $ex ) : ?>
@@ -438,7 +455,7 @@ function cvc_rd_render_contract_sets( array $groups, bool $expired = false ): vo
 			<p class="rd-callout is-plain"><span aria-hidden="true">ⓘ</span><span>Tin này tuyển theo <b>hình thức hợp đồng</b>. Cách xét chọn do đơn vị nêu trong thông báo (thường là xét hồ sơ, phỏng vấn hoặc kiểm tra chuyên môn) – <b>không có môn thi kiến thức chung</b> như thi tuyển công chức, viên chức. Các bộ đề dưới đây chỉ để tham khảo, do Công Viên Chức biên soạn, không phải đề của đơn vị tuyển dụng.</span></p>
 			<?php foreach ( $groups as $prefix => $g ) : ksort( $g['exams'] ); $n = count( $g['exams'] ); $k = (array) $g['kind']; ?>
 				<div class="rd-block">
-					<h3><?php echo esc_html( (string) ( $k['label'] ?? 'Đề ôn tập' ) . ( preg_match( '/^GEN-(GD|YT)$/', $prefix, $mm ) ? ( 'GD' === $mm[1] ? ' – Giáo dục' : ' – Y tế' ) : '' ) ); ?></h3>
+					<h3><?php echo esc_html( (string) ( $k['label'] ?? 'Đề ôn tập' ) . cvc_rd_gen_sector( $prefix ) ); ?></h3>
 					<p class="rd-kindline"><span class="rd-kind is-ref">Tham khảo – do Công Viên Chức biên soạn</span> <?php echo esc_html( (string) ( $k['description'] ?? '' ) ); ?> · <?php echo (int) $n; ?> đề × 60 câu</p>
 					<div class="rd-chipgrid">
 						<?php foreach ( $g['exams'] as $i => $ex ) : ?>
