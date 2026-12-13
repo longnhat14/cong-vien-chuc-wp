@@ -71,6 +71,10 @@ $fmt = static function ( $v ): string {
 			</form>
 		<?php endif; ?>
 
+		<?php if ( array_filter( (array) ( $d['jobs'] ?? array() ), static fn ( $x ) => in_array( (string) ( $x['status'] ?? '' ), array( 'ocr', 'analyzing' ), true ) ) ) : ?>
+			<p class="text-xs font-bold text-amber-800" role="status">Đang đọc chữ / phân tích tệp (thường 1–5 phút). Trang tự tải lại sau 20 giây để hiện kết quả.</p>
+			<script>setTimeout(function(){ if (!document.querySelector('#tep-cua-tin input:focus, #tep-cua-tin select:focus')) { location.hash = 'tep-cua-tin'; location.reload(); } }, 20000);</script>
+		<?php endif; ?>
 		<?php foreach ( (array) ( $d['jobs'] ?? array() ) as $j ) : ?>
 			<?php
 			$b = $jst[ (string) ( $j['status'] ?? '' ) ] ?? array( (string) ( $j['status'] ?? '' ), 'bg-slate-100 text-slate-700 border-slate-300' );
