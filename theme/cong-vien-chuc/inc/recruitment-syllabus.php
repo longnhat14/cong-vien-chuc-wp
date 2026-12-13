@@ -382,7 +382,7 @@ function cvc_ajax_syllabus_submit(): void {
  *
  * @param array<int, array<string, mixed>> $gen
  */
-function cvc_rd_render_general_sets( array $gen, bool $has_official ): void {
+function cvc_rd_render_general_sets( array $gen, bool $has_official, bool $expired = false ): void {
 	if ( ! $gen ) {
 		return;
 	}
@@ -399,13 +399,14 @@ function cvc_rd_render_general_sets( array $gen, bool $has_official ): void {
 	// 13/12/2026: tin hợp đồng – liên kết "reference" (chỉ tham khảo), không phải đề ôn tập chung cho công chức, viên chức.
 	$is_ref = (bool) array_filter( $gen, static fn ( $e ) => 'reference' === ( $e['link_type'] ?? '' ) );
 	if ( $is_ref ) {
-		cvc_rd_render_contract_sets( $groups );
+		cvc_rd_render_contract_sets( $groups, $expired );
 		return;
 	}
 	?>
 	<section class="rd-card rd-gen" id="de-on-tap-chung" aria-labelledby="rd-gen-h">
 		<div class="rd-card-head"><h2 id="rd-gen-h"><span class="rd-ico" aria-hidden="true">✎</span><?php echo $has_official ? 'Ôn rộng thêm – đề ôn tập do Công Viên Chức biên soạn' : 'Đề ôn tập do Công Viên Chức biên soạn'; ?></h2></div>
 		<div class="rd-card-body">
+			<?php if ( $expired ) : ?><p class="rd-callout"><span aria-hidden="true">✎</span><span><b>Đã hết hạn nộp hồ sơ</b> – nếu bạn đã nộp, hãy tiếp tục ôn tập cho kỳ thi sắp tới với các bộ đề dưới đây.</span></p><?php endif; ?>
 			<p class="rd-callout is-plain"><span aria-hidden="true">ⓘ</span><span><?php echo $has_official ? 'Đã có danh mục ôn tập chính thức – hãy ưu tiên đề bám sát danh mục ở trên. Các bộ dưới đây để ôn rộng thêm.' : 'Hội đồng tuyển dụng chưa công bố danh mục tài liệu ôn tập cho tin này. Trong lúc chờ, bạn có thể ôn các bộ đề chung dưới đây; khi có danh mục, hệ thống sẽ thêm đề riêng theo danh mục của tin.'; ?> Đây là đề ôn tập bổ trợ do Công Viên Chức biên soạn, <b>không phải đề của Hội đồng tuyển dụng</b>, không phải danh mục ôn tập chính thức và không thay cho đề riêng của từng vị trí.</span></p>
 			<?php foreach ( $groups as $prefix => $g ) : ksort( $g['exams'] ); $n = count( $g['exams'] ); $k = (array) $g['kind']; ?>
 				<div class="rd-block">
@@ -427,12 +428,13 @@ function cvc_rd_render_general_sets( array $gen, bool $has_official ): void {
  * 13/12/2026: Tin tuyển theo hình thức hợp đồng – khối "Kiến thức nên ôn" (chỉ tham khảo) + thẻ chuẩn bị hồ sơ, phỏng vấn.
  * Phạm vi 2 nghị định lấy từ Điều 1 của chính văn bản (trang văn bản pháp luật trên site).
  */
-function cvc_rd_render_contract_sets( array $groups ): void {
+function cvc_rd_render_contract_sets( array $groups, bool $expired = false ): void {
 	$doc = static fn ( string $slug, string $label ) => '<a href="' . esc_url( cvc_legal_document_url( $slug ) ) . '">' . esc_html( $label ) . '</a>';
 	?>
 	<section class="rd-card rd-gen" id="de-on-tap-chung" aria-labelledby="rd-gen-h">
 		<div class="rd-card-head"><h2 id="rd-gen-h"><span class="rd-ico" aria-hidden="true">✎</span>Kiến thức nên ôn cho vị trí hợp đồng</h2></div>
 		<div class="rd-card-body">
+			<?php if ( $expired ) : ?><p class="rd-callout"><span aria-hidden="true">✎</span><span><b>Đã hết hạn nộp hồ sơ</b> – nếu bạn đã nộp, hãy chuẩn bị cho vòng xét chọn / phỏng vấn với các nội dung dưới đây.</span></p><?php endif; ?>
 			<p class="rd-callout is-plain"><span aria-hidden="true">ⓘ</span><span>Tin này tuyển theo <b>hình thức hợp đồng</b>. Cách xét chọn do đơn vị nêu trong thông báo (thường là xét hồ sơ, phỏng vấn hoặc kiểm tra chuyên môn) – <b>không có môn thi kiến thức chung</b> như thi tuyển công chức, viên chức. Các bộ đề dưới đây chỉ để tham khảo, do Công Viên Chức biên soạn, không phải đề của đơn vị tuyển dụng.</span></p>
 			<?php foreach ( $groups as $prefix => $g ) : ksort( $g['exams'] ); $n = count( $g['exams'] ); $k = (array) $g['kind']; ?>
 				<div class="rd-block">
