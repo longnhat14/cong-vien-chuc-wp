@@ -233,7 +233,7 @@ function cvc_rd_warning_text( string $key ): string {
 /** Nhãn định dạng tệp. */
 function cvc_rd_ext( string $ext ): array {
 	$ext = strtolower( $ext );
-	$cls = in_array( $ext, array( 'pdf' ), true ) ? 'is-pdf' : ( in_array( $ext, array( 'doc', 'docx', 'odt', 'rtf' ), true ) ? 'is-doc' : ( in_array( $ext, array( 'xls', 'xlsx', 'ods', 'csv' ), true ) ? 'is-xls' : 'is-other' ) );
+	$cls = in_array( $ext, array( 'pdf' ), true ) ? 'is-pdf' : ( in_array( $ext, array( 'doc', 'docx', 'odt', 'rtf' ), true ) ? 'is-doc' : ( in_array( $ext, array( 'xls', 'xlsx', 'ods', 'csv' ), true ) ? 'is-xls' : ( in_array( $ext, array( 'jpg', 'jpeg', 'png', 'webp', 'gif', 'heic' ), true ) ? 'is-img' : 'is-other' ) ) );
 
 	return array( 'label' => '' !== $ext ? strtoupper( $ext ) : 'TỆP', 'class' => $cls );
 }

@@ -776,10 +776,18 @@ get_header();
 				<div class="rd-files">
 					<div class="rd-filelist" role="tablist" aria-label="Danh mục tệp">
 						<p class="rd-filelist-h"><b>Danh mục tệp</b><span><?php echo count( $attachments ); ?> tệp</span></p>
+						<?php $rd_fg_prev = ''; $rd_fg_multi = count( array_unique( array_map( fn ( $x ) => (string) ( $x['group'] ?? 'notice' ), $attachments ) ) ) > 1; ?>
 						<?php foreach ( $attachments as $i => $a ) : ?>
 							<?php
+							// 13/12/2026: nhóm tệp (văn bản thông báo / tài liệu ôn tập / tệp bổ sung) – chỉ hiện tiêu đề nhóm khi có từ 2 nhóm.
+							$rd_fg = (string) ( $a['group'] ?? 'notice' );
+							if ( $rd_fg_multi && $rd_fg !== $rd_fg_prev ) {
+								echo '<p class="rd-filegroup">' . esc_html( (string) ( $a['group_label'] ?? '' ) ) . '</p>';
+								$rd_fg_prev = $rd_fg;
+							}
 							$ex    = cvc_rd_ext( (string) ( $a['extension'] ?? '' ) );
-							$has_t = isset( $ft_docs[ (int) ( $a['id'] ?? 0 ) ] ) && '' !== trim( $ft_docs[ (int) $a['id'] ] );
+							$is_im = in_array( strtolower( (string) ( $a['extension'] ?? '' ) ), array( 'jpg', 'jpeg', 'png', 'webp', 'gif' ), true );
+							$has_t = ( isset( $ft_docs[ (int) ( $a['id'] ?? 0 ) ] ) && '' !== trim( $ft_docs[ (int) $a['id'] ] ) ) || ! empty( $a['has_text'] );
 							$meta  = array_filter( array( $ex['label'], ! empty( $a['size'] ) ? size_format( (int) $a['size'] ) : '', ! empty( $a['downloaded_at'] ) ? 'lưu ' . wp_date( 'd/m/Y', strtotime( (string) $a['downloaded_at'] ) ) : '' ) );
 							?>
 							<button type="button" class="rd-file<?php echo 0 === $i ? ' is-cur' : ''; ?>" role="tab" id="rd-ftab-<?php echo (int) $i; ?>" aria-controls="rd-prev-<?php echo (int) $i; ?>" aria-selected="<?php echo 0 === $i ? 'true' : 'false'; ?>" data-rd-file="<?php echo (int) $i; ?>">
@@ -787,7 +795,7 @@ get_header();
 								<span class="rd-file-t">
 									<b><?php echo esc_html( sprintf( '%02d', $i + 1 ) . ' · ' . (string) ( $a['title'] ?? '' ?: ( $a['filename'] ?? 'Tệp đính kèm' ) ) ); ?></b>
 									<small><?php echo esc_html( implode( ' · ', $meta ) ); ?></small>
-									<em class="<?php echo $has_t ? 'is-ok' : ''; ?>"><?php echo $has_t ? 'Có chữ trích xuất' : ( 'pdf' === strtolower( (string) ( $a['extension'] ?? '' ) ) ? 'Bản chụp / chưa trích chữ' : 'Tải về để xem' ); ?></em>
+									<em class="<?php echo $has_t ? 'is-ok' : ''; ?>"><?php echo $has_t ? 'Có chữ trích xuất' : ( $is_im ? 'Ảnh – xem trên trang' : ( 'pdf' === strtolower( (string) ( $a['extension'] ?? '' ) ) ? 'Bản chụp / chưa trích chữ' : 'Tải về để xem' ) ); ?></em>
 								</span>
 							</button>
 						<?php endforeach; ?>
@@ -798,6 +806,7 @@ get_header();
 							$ext    = strtolower( (string) ( $a['extension'] ?? '' ) );
 							$dl     = (string) ( $a['download_url'] ?? '' );
 							$inline = 'pdf' === $ext && '' !== $dl ? add_query_arg( 'inline', 1, $dl ) : '';
+							$img    = in_array( $ext, array( 'jpg', 'jpeg', 'png', 'webp', 'gif' ), true ) && '' !== $dl ? add_query_arg( 'inline', 1, $dl ) : '';
 							$text   = $ft_docs[ (int) ( $a['id'] ?? 0 ) ] ?? '';
 							$name   = (string) ( $a['title'] ?? '' ?: ( $a['filename'] ?? 'Tệp đính kèm' ) );
 							?>
@@ -806,6 +815,7 @@ get_header();
 									<div><b><?php echo esc_html( $name ); ?></b><small><?php echo esc_html( strtoupper( $ext ) . ( ! empty( $a['filename'] ) ? ' · ' . $a['filename'] : '' ) ); ?></small></div>
 									<p>
 										<?php if ( '' !== $inline ) : ?><a class="rd-btn is-gold is-sm" href="<?php echo esc_url( $inline ); ?>" target="_blank" rel="noopener nofollow">Mở bản gốc</a><?php endif; ?>
+										<?php if ( '' !== $img ) : ?><a class="rd-btn is-gold is-sm" href="<?php echo esc_url( $img ); ?>" target="_blank" rel="noopener nofollow">Mở ảnh gốc</a><?php endif; ?>
 										<?php if ( '' !== $dl ) : ?><a class="rd-btn is-white is-sm" href="<?php echo esc_url( $dl ); ?>" rel="nofollow">Tải tệp</a><?php endif; ?>
 										<?php if ( ! empty( $a['original_url'] ) ) : ?><a class="rd-btn is-ghost is-sm" href="<?php echo esc_url( (string) $a['original_url'] ); ?>" target="_blank" rel="noopener nofollow">Link gốc ↗</a><?php endif; ?>
 									</p>
@@ -814,6 +824,9 @@ get_header();
 									<?php if ( '' !== $inline ) : ?>
 										<iframe class="rd-pdf" title="<?php echo esc_attr( 'Xem trước: ' . $name ); ?>" <?php echo 0 === $i ? 'src="' . esc_url( $inline ) . '" loading="lazy"' : 'data-src="' . esc_url( $inline ) . '"'; ?>></iframe>
 										<p class="rd-prev-note">Trình xem không hiển thị? <a href="<?php echo esc_url( $inline ); ?>" target="_blank" rel="noopener nofollow">Mở PDF trong thẻ mới</a>.</p>
+									<?php elseif ( '' !== $img ) : ?>
+										<a class="rd-imgwrap" href="<?php echo esc_url( $img ); ?>" target="_blank" rel="noopener nofollow"><img class="rd-img" src="<?php echo esc_url( $img ); ?>" alt="<?php echo esc_attr( $name ); ?>" loading="lazy" decoding="async"></a>
+										<p class="rd-prev-note">Ảnh văn bản lưu từ nguồn – bấm vào ảnh để xem cỡ lớn<?php echo '' !== trim( $text ) ? ', chữ trích xuất ở mục <a href="#toan-van">Nội dung văn bản</a>' : ''; ?>.</p>
 									<?php elseif ( '' !== trim( $text ) ) : ?>
 										<div class="rd-paper"><?php echo cvc_notice_text( mb_strlen( $text ) > 2400 ? rtrim( mb_substr( $text, 0, 2400 ) ) . '…' : $text ); // phpcs:ignore WordPress.Security.EscapeOutput ?></div>
 										<p class="rd-prev-note">Chữ trích xuất tự động từ tệp <?php echo esc_html( strtoupper( $ext ) ); ?>, có thể mất định dạng bảng — tải tệp để xem bản đầy đủ<?php echo mb_strlen( $text ) > 2400 ? ', hoặc đọc toàn văn ở mục <a href="#toan-van">Nội dung văn bản</a>' : ''; ?>.</p>

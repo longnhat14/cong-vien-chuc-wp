@@ -563,3 +563,10 @@
 
 /* 13/12/2026: tin hợp đồng – thẻ chuẩn bị hồ sơ, phỏng vấn */
 .rd-contract-prep{margin-top:16px}.rd-contract-prep .rd-steps-line{padding:0 0 0 2px}.rd-contract-prep .rd-steps-line li{font-size:15px;line-height:1.55}.rd-contract-prep a{color:var(--t-ink);font-weight:bold;text-decoration:underline;text-underline-offset:3px}
+
+/* 13/12/2026: danh mục tệp – nhóm tệp, ảnh văn bản */
+.rd-ext.is-img{background:#fbf0e3;color:#8a4b12}
+.rd-filegroup{margin:10px 2px 4px;font-size:12.5px;font-weight:bold;letter-spacing:.04em;text-transform:uppercase;color:var(--t-ink)}
+.rd-filegroup:first-of-type{margin-top:2px}
+.rd-imgwrap{display:block;border:1px solid var(--line);border-radius:10px;overflow:auto;max-height:78vh;background:#fff}
+.rd-img{display:block;width:100%;height:auto}
