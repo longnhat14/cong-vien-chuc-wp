@@ -395,7 +395,13 @@ function cvc_rd_render_general_sets( array $gen, bool $has_official ): void {
 		$groups[ $m[1] ]['kind']                 = (array) ( $e['kind'] ?? array() );
 		$groups[ $m[1] ]['basis']                = (string) ( $e['link_basis'] ?? '' );
 	}
-	uksort( $groups, static fn ( $a, $b ) => ( 'GEN-KTC' === $a ? 0 : 1 ) <=> ( 'GEN-KTC' === $b ? 0 : 1 ) ?: strcmp( $a, $b ) );
+	uksort( $groups, static fn ( $a, $b ) => ( in_array( $a, array( 'GEN-KTC', 'GEN-HD' ), true ) ? 0 : 1 ) <=> ( in_array( $b, array( 'GEN-KTC', 'GEN-HD' ), true ) ? 0 : 1 ) ?: strcmp( $a, $b ) );
+	// 13/12/2026: tin hợp đồng – liên kết "reference" (chỉ tham khảo), không phải đề ôn tập chung cho công chức, viên chức.
+	$is_ref = (bool) array_filter( $gen, static fn ( $e ) => 'reference' === ( $e['link_type'] ?? '' ) );
+	if ( $is_ref ) {
+		cvc_rd_render_contract_sets( $groups );
+		return;
+	}
 	?>
 	<section class="rd-card rd-gen" id="de-on-tap-chung" aria-labelledby="rd-gen-h">
 		<div class="rd-card-head"><h2 id="rd-gen-h"><span class="rd-ico" aria-hidden="true">✎</span><?php echo $has_official ? 'Ôn rộng thêm – đề ôn tập do Công Viên Chức biên soạn' : 'Đề ôn tập do Công Viên Chức biên soạn'; ?></h2></div>
@@ -412,6 +418,43 @@ function cvc_rd_render_general_sets( array $gen, bool $has_official ): void {
 					</div>
 				</div>
 			<?php endforeach; ?>
+		</div>
+	</section>
+	<?php
+}
+
+/**
+ * 13/12/2026: Tin tuyển theo hình thức hợp đồng – khối "Kiến thức nên ôn" (chỉ tham khảo) + thẻ chuẩn bị hồ sơ, phỏng vấn.
+ * Phạm vi 2 nghị định lấy từ Điều 1 của chính văn bản (trang văn bản pháp luật trên site).
+ */
+function cvc_rd_render_contract_sets( array $groups ): void {
+	$doc = static fn ( string $slug, string $label ) => '<a href="' . esc_url( cvc_legal_document_url( $slug ) ) . '">' . esc_html( $label ) . '</a>';
+	?>
+	<section class="rd-card rd-gen" id="de-on-tap-chung" aria-labelledby="rd-gen-h">
+		<div class="rd-card-head"><h2 id="rd-gen-h"><span class="rd-ico" aria-hidden="true">✎</span>Kiến thức nên ôn cho vị trí hợp đồng</h2></div>
+		<div class="rd-card-body">
+			<p class="rd-callout is-plain"><span aria-hidden="true">ⓘ</span><span>Tin này tuyển theo <b>hình thức hợp đồng</b>. Cách xét chọn do đơn vị nêu trong thông báo (thường là xét hồ sơ, phỏng vấn hoặc kiểm tra chuyên môn) – <b>không có môn thi kiến thức chung</b> như thi tuyển công chức, viên chức. Các bộ đề dưới đây chỉ để tham khảo, do Công Viên Chức biên soạn, không phải đề của đơn vị tuyển dụng.</span></p>
+			<?php foreach ( $groups as $prefix => $g ) : ksort( $g['exams'] ); $n = count( $g['exams'] ); $k = (array) $g['kind']; ?>
+				<div class="rd-block">
+					<h3><?php echo esc_html( (string) ( $k['label'] ?? 'Đề ôn tập' ) . ( preg_match( '/^GEN-(GD|YT)$/', $prefix, $mm ) ? ( 'GD' === $mm[1] ? ' – Giáo dục' : ' – Y tế' ) : '' ) ); ?></h3>
+					<p class="rd-kindline"><span class="rd-kind is-ref">Tham khảo – do Công Viên Chức biên soạn</span> <?php echo esc_html( (string) ( $k['description'] ?? '' ) ); ?> · <?php echo (int) $n; ?> đề × 60 câu</p>
+					<div class="rd-chipgrid">
+						<?php foreach ( $g['exams'] as $i => $ex ) : ?>
+							<a href="<?php echo esc_url( cvc_exam_url( (string) ( $ex['slug'] ?? '' ) ) ); ?>" title="<?php echo esc_attr( 'Đề ' . $i . '/' . $n . ' · ' . (int) ( $ex['total_questions'] ?? 0 ) . ' câu · ' . (int) ( $ex['duration_minutes'] ?? 0 ) . ' phút' ); ?>">Đề <?php echo (int) $i; ?>/<?php echo (int) $n; ?></a>
+						<?php endforeach; ?>
+					</div>
+				</div>
+			<?php endforeach; ?>
+			<div class="rd-block rd-contract-prep">
+				<h3>Chuẩn bị hồ sơ và phỏng vấn</h3>
+				<ul class="rd-steps-line">
+					<li><b>Đọc kỹ thông báo gốc</b>Vị trí, số lượng, điều kiện, danh mục hồ sơ, hạn nộp và cách xét chọn đều do đơn vị quy định trong thông báo – xem văn bản gốc ở trang này.</li>
+					<li><b>Hồ sơ đúng danh mục</b>Chuẩn bị đủ giấy tờ theo đúng danh mục trong thông báo; mang bản chính để đối chiếu khi đơn vị yêu cầu.</li>
+					<li><b>Biết mình ký loại hợp đồng nào</b><?php echo $doc( '1112022nd-cp-2022', 'Nghị định 111/2022/NĐ-CP' ); ?> quy định hợp đồng đối với một số loại công việc trong cơ quan hành chính và đơn vị sự nghiệp công lập; <?php echo $doc( '1732025nd-cp-2025', 'Nghị định 173/2025/NĐ-CP' ); ?> quy định hợp đồng thực hiện nhiệm vụ của công chức; quyền, nghĩa vụ khi giao kết hợp đồng lao động theo <?php echo $doc( '452019qh14-2019', 'Bộ luật Lao động 2019' ); ?>.</li>
+					<li><b>Ôn chuyên môn của vị trí</b>Phỏng vấn thường hỏi kiến thức, kỹ năng của công việc sẽ làm và hiểu biết về đơn vị – nên tìm hiểu chức năng, nhiệm vụ của đơn vị trước.</li>
+					<li><b>Chưa rõ thì hỏi đơn vị</b>Liên hệ đầu mối trong thông báo nếu chưa rõ hồ sơ, thời gian hay hình thức xét chọn.</li>
+				</ul>
+			</div>
 		</div>
 	</section>
 	<?php
