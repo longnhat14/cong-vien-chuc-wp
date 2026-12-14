@@ -48,6 +48,8 @@ function cvc_admin_render_exam_experiences(): void {
 			<a href="<?php echo esc_url( cvc_axp_url( $k ) ); ?>" class="px-3 py-1.5 rounded-xl font-bold border <?php echo $k === $status ? 'bg-acc-soft text-acc border-acc-line' : 'bg-white text-ink-2 border-slate-300'; ?>"><?php echo esc_html( $l . ' (' . (int) ( $counts[ $k ] ?? 0 ) . ')' ); ?></a>
 		<?php endforeach; ?>
 	</nav>
+	<?php $plg = (array) ( $data['pledges'] ?? array() ); ?>
+	<p class="text-sm text-ink-muted">Lời hẹn chia sẻ: <b><?php echo (int) ( $plg['active'] ?? 0 ); ?></b> đang hẹn (<?php echo (int) ( $plg['upcoming_14d'] ?? 0 ); ?> người thi trong 14 ngày tới) · <?php echo (int) ( $plg['fulfilled'] ?? 0 ); ?> đã gửi phiếu · <?php echo (int) ( $plg['cancelled'] ?? 0 ); ?> đã hủy · <?php echo (int) ( $plg['emails_7d'] ?? 0 ); ?> email nhắc trong 7 ngày.</p>
 	<?php if ( empty( $items ) ) : ?>
 		<div class="dz-card text-sm text-ink-muted">Không có phiếu nào trong mục này.</div>
 	<?php endif; ?>

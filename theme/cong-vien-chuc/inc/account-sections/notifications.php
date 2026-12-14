@@ -49,6 +49,9 @@ $notifications = $pagination['data'] ?? array();
 
 				if ( 'recruitment' === ( $data['target_type'] ?? '' ) && ! empty( $data['metadata']['recruitment_slug'] ) ) {
 					$link = cvc_recruitment_url( $data['metadata']['recruitment_slug'] );
+				} elseif ( ! empty( $data['metadata']['path'] ) && is_string( $data['metadata']['path'] ) && str_starts_with( $data['metadata']['path'], '/' ) && ! str_starts_with( $data['metadata']['path'], '//' ) ) {
+					// 14/12/2026: thông báo có đường dẫn nội bộ (bảng xếp hạng, kinh nghiệm kỳ thi, lời hẹn chia sẻ).
+					$link = home_url( $data['metadata']['path'] );
 				}
 				?>
 				<article class="cvc-notification-item <?php echo $is_unread ? ' is-unread' : ''; ?>">
