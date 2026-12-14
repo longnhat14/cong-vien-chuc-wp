@@ -272,7 +272,7 @@
         if (!res || !res.success) { fail(res); return; }
         $$('[data-ci="save"][data-type="' + b.getAttribute('data-type') + '"][data-id="' + b.getAttribute('data-id') + '"]').forEach(function (x) {
           x.setAttribute('aria-pressed', saved ? 'true' : 'false'); x.classList.toggle('is-teal', saved);
-          x.textContent = saved ? '♥ Đã lưu' : (b.getAttribute('data-type') === 'exam' ? '♡ Lưu đề' : '♡ Lưu cơ hội');
+          x.textContent = saved ? (b.getAttribute('data-type') === 'exam' ? '♥ Đã lưu' : '♥ Đã lưu · sẽ nhắc') : (b.getAttribute('data-type') === 'exam' ? '♡ Lưu đề' : '♡ Lưu · nhắc hạn nộp');
         });
         if (!saved) $$('[data-ci="reminder"][data-id="' + b.getAttribute('data-id') + '"]').forEach(function (x) { x.setAttribute('aria-pressed', 'false'); x.classList.remove('is-teal'); x.textContent = '◷ Nhắc hạn'; });
         toast(res.data.message); load('personal');
@@ -284,7 +284,7 @@
         busy(b, false);
         if (!res || !res.success) { fail(res); return; }
         $$('[data-ci="reminder"][data-id="' + b.getAttribute('data-id') + '"]').forEach(function (x) { x.setAttribute('aria-pressed', en ? 'true' : 'false'); x.classList.toggle('is-teal', en); x.textContent = en ? '◷ Đang nhắc hạn' : '◷ Nhắc hạn'; });
-        if (en) $$('[data-ci="save"][data-type="recruitment"][data-id="' + b.getAttribute('data-id') + '"]').forEach(function (x) { x.setAttribute('aria-pressed', 'true'); x.classList.add('is-teal'); x.textContent = '♥ Đã lưu'; });
+        if (en) $$('[data-ci="save"][data-type="recruitment"][data-id="' + b.getAttribute('data-id') + '"]').forEach(function (x) { x.setAttribute('aria-pressed', 'true'); x.classList.add('is-teal'); x.textContent = '♥ Đã lưu · sẽ nhắc'; });
         toast(res.data.message + (res.data.data && res.data.data.exam_reminders_on === false ? ' Lưu ý: bạn đang tắt “Nhắc hạn nộp hồ sơ” trong tùy chọn.' : ''));
         load('personal');
       }).catch(function () { busy(b, false); toast('Lỗi kết nối.'); });

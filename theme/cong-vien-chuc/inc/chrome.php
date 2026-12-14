@@ -176,7 +176,7 @@ function cvc_chrome_header(): void {
 					<a class="ch-btn ch-btn-outline" href="<?php echo esc_url( cvc_logout_url() ); ?>">Đăng xuất</a>
 					<?php else : ?>
 					<a class="ch-btn ch-btn-outline" href="<?php echo esc_url( cvc_login_url( $current ) ); ?>">Đăng nhập</a>
-					<a class="ch-btn ch-btn-primary" href="<?php echo esc_url( cvc_register_url() ); ?>">Tạo tài khoản</a>
+					<a class="ch-btn ch-btn-primary" href="<?php echo esc_url( cvc_register_url() ); ?>" title="Lưu kết quả thi, sổ câu sai tự ôn lại, đề theo kỳ thi của bạn">Đăng ký miễn phí</a>
 					<?php endif; ?>
 				</div>
 			</nav>
@@ -189,7 +189,7 @@ function cvc_chrome_header(): void {
 				<a class="ch-btn ch-btn-primary ch-btn-small ch-acc-btn" href="<?php echo esc_url( $is_emp ? home_url( '/don-vi/' ) : cvc_account_url() ); ?>"><?php echo function_exists( 'cvc_current_avatar_html' ) ? cvc_current_avatar_html( 22, 'ch-acc-avatar' ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput ?><?php echo $is_emp ? 'Đơn vị' : 'Tài khoản'; ?> <?php echo $ico['arrow']; // phpcs:ignore WordPress.Security.EscapeOutput ?></a>
 				<?php else : ?>
 				<a class="ch-btn ch-btn-outline ch-btn-small" href="<?php echo esc_url( cvc_login_url( $current ) ); ?>">Đăng nhập</a>
-				<a class="ch-btn ch-btn-primary ch-btn-small" href="<?php echo esc_url( cvc_register_url() ); ?>">Tạo tài khoản <?php echo $ico['arrow']; // phpcs:ignore WordPress.Security.EscapeOutput ?></a>
+				<a class="ch-btn ch-btn-primary ch-btn-small" href="<?php echo esc_url( cvc_register_url() ); ?>" title="Lưu kết quả thi, sổ câu sai tự ôn lại, đề theo kỳ thi của bạn">Đăng ký miễn phí <?php echo $ico['arrow']; // phpcs:ignore WordPress.Security.EscapeOutput ?></a>
 				<?php endif; ?>
 				<button class="ch-menu-toggle" id="chMenuToggle" type="button" aria-label="Mở menu" aria-expanded="false" aria-controls="chNavLinks"><?php echo $ico['menu']; // phpcs:ignore WordPress.Security.EscapeOutput ?></button>
 			</div>

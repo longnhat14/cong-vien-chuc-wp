@@ -56,7 +56,7 @@ get_header();
 				<p>Bây giờ bạn có thể tải đề PDF có đáp án và nhận bản tin tuyển dụng theo tỉnh, ngành mỗi tuần.</p>
 				<div class="ve-row">
 					<a class="ve-btn" href="<?php echo esc_url( '' !== $cvc_ve_return ? home_url( $cvc_ve_return ) : home_url( '/bo-de-pdf/' ) ); ?>"><?php echo '' !== $cvc_ve_return ? 'Quay lại trang trước' : 'Xem bộ đề PDF'; ?></a>
-					<a class="ve-btn is-ghost" href="<?php echo esc_url( home_url( '/tai-khoan/muc-tieu/' ) ); ?>">Đặt mục tiêu ôn thi</a>
+					<a class="ve-btn is-ghost" href="<?php echo esc_url( home_url( '/tai-khoan/muc-tieu/' ) ); ?>">Đặt mục tiêu · nhận tin khớp với bạn</a>
 				</div>
 			<?php elseif ( ! $cvc_ve_token ) : ?>
 				<h1>Xác minh email</h1>

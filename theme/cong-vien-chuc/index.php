@@ -564,7 +564,7 @@ if ( $home_pop['items'] ) :
 
 <section>
  <div class="container">
-  <div class="cta-panel"><div><div class="section-label">BƯỚC ĐẦU TIÊN KHÔNG CẦN PHỨC TẠP</div><h2>Hãy bắt đầu bằng một đề thi hôm nay.</h2><p>Thử sức với nội dung miễn phí, xem mình cần củng cố phần nào rồi lựa chọn tài liệu hoặc kế hoạch ôn tập phù hợp.</p></div><div class="cta-actions"><a class="btn btn-gold" href="<?php $a( $u['exams'] ); ?>">Luyện đề miễn phí →</a><?php if ( $logged_in ) : ?><a class="btn btn-light" href="<?php $a( $u['account'] ); ?>">Tài khoản của tôi</a><?php else : ?><a class="btn btn-light" href="<?php $a( $u['register'] ); ?>">Tạo tài khoản</a><?php endif; ?></div></div>
+  <div class="cta-panel"><div><div class="section-label">BƯỚC ĐẦU TIÊN KHÔNG CẦN PHỨC TẠP</div><h2>Hãy bắt đầu bằng một đề thi hôm nay.</h2><p>Thử sức với nội dung miễn phí, xem mình cần củng cố phần nào rồi lựa chọn tài liệu hoặc kế hoạch ôn tập phù hợp.</p></div><div class="cta-actions"><a class="btn btn-gold" href="<?php $a( $u['exams'] ); ?>">Luyện đề miễn phí →</a><?php if ( $logged_in ) : ?><a class="btn btn-light" href="<?php $a( $u['account'] ); ?>">Tài khoản của tôi</a><?php else : ?><a class="btn btn-light" href="<?php $a( $u['register'] ); ?>">Tạo tài khoản miễn phí · lưu kết quả</a><?php endif; ?></div></div>
  </div>
 </section>
 <section style="padding-top:8px">

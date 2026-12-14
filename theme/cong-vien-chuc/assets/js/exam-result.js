@@ -167,7 +167,7 @@
     var card = btn.closest('.job-item');
     busy(btn, true, 'Đang lưu…');
     post('cvc_result_save_job', { recruitment_id: card.dataset.id }).then(function (res) {
-      if (res && res.success) { btn.classList.remove('busy'); btn.textContent = 'Đã lưu'; btn.disabled = true; note('Đã lưu tin vào mục Đánh dấu của tài khoản.'); return; }
+      if (res && res.success) { btn.classList.remove('busy'); btn.textContent = 'Đã lưu · sẽ nhắc hạn nộp'; btn.disabled = true; note('Đã lưu. Bạn nhận email nhắc khi tin còn 3 ngày hết hạn nộp hồ sơ và thông báo khi hội đồng có văn bản mới.'); return; }
       busy(btn, false); fail(res, 'Chưa lưu được tin.');
     }).catch(function () { busy(btn, false); note('Lỗi kết nối, vui lòng thử lại.'); });
   }

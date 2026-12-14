@@ -172,7 +172,7 @@ function cvc_cq_render_body( array $res ): void {
 						<a class="cq-btn is-primary" href="#viec-can-lam" data-cq-scroll>Tiếp tục chuẩn bị →</a>
 						<?php if ( $opp ) : ?>
 							<a class="cq-btn" href="<?php echo esc_url( cvc_cq_rec_url( (string) $opp['slug'] ) ); ?>">Chi tiết cơ hội</a>
-							<button type="button" class="cq-btn is-gold" data-cq="save" data-id="<?php echo (int) $opp['id']; ?>" data-on="<?php echo ! empty( $opp['saved'] ) ? '1' : '0'; ?>"><?php echo ! empty( $opp['saved'] ) ? '★ Đã lưu cơ hội' : '☆ Lưu cơ hội'; ?></button>
+							<button type="button" class="cq-btn is-gold" data-cq="save" data-id="<?php echo (int) $opp['id']; ?>" data-on="<?php echo ! empty( $opp['saved'] ) ? '1' : '0'; ?>"><?php echo ! empty( $opp['saved'] ) ? '★ Đã lưu · sẽ nhắc' : '☆ Lưu · nhắc hạn nộp'; ?></button>
 						<?php else : ?>
 							<a class="cq-btn" href="<?php echo esc_url( add_query_arg( 'nhom', (string) ( $g['job_family'] ?? '' ), cvc_recruitments_url() ) ); ?>">Tìm tin cùng nhóm vị trí</a>
 							<button type="button" class="cq-btn is-gold" data-cq-open="add">＋ Gắn tin tuyển dụng</button>

@@ -141,7 +141,7 @@ get_header();
 						<p>Mỗi ngày một bước tiến. Theo dõi hành trình ôn thi, quản lý cơ hội tuyển dụng đã lưu và tập trung vào kiến thức giúp bạn sẵn sàng hơn cho kỳ thi công chức, viên chức.</p>
 						<div class="ad-actions">
 							<a class="ad-btn is-primary" href="<?php echo esc_url( $resume_url ); ?>">▶ <?php echo $open ? 'Tiếp tục bài đang làm' : 'Bắt đầu ôn tập'; ?></a>
-							<a class="ad-btn is-teal" href="<?php echo esc_url( cvc_account_url( 'conquest' ) ); ?>">◎ <?php echo $goal ? 'Mục tiêu của tôi' : 'Đặt mục tiêu ôn thi'; ?></a>
+							<a class="ad-btn is-teal" href="<?php echo esc_url( cvc_account_url( 'conquest' ) ); ?>">◎ <?php echo $goal ? 'Mục tiêu của tôi' : 'Đặt mục tiêu · nhận tin khớp'; ?></a>
 							<a class="ad-btn" href="<?php echo esc_url( cvc_account_url( 'profile' ) ); ?>">✎ Hồ sơ cá nhân</a>
 						</div>
 					</div>

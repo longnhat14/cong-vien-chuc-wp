@@ -415,7 +415,7 @@ else :
 					</div>
 					<?php if ( ! empty( $j['deadline'] ) ) : ?><span class="job-deadline">Hạn nộp hồ sơ: <?php $e( cvc_format_date_vn( (string) $j['deadline'] ) ); ?></span><?php endif; ?>
 					<div class="recommendation-reason"><?php $e( (string) $j['reason'] ); ?> Đối chiếu điều kiện dự tuyển trong thông báo gốc.</div>
-					<div class="item-actions"><a class="primary-action" href="<?php $a( cvc_recruitment_url( (string) $j['slug'] ) ); ?>">Xem thông báo</a><button type="button" data-action="save-job"<?php echo ! empty( $j['saved'] ) ? ' disabled' : ''; ?>><?php echo ! empty( $j['saved'] ) ? 'Đã lưu' : 'Lưu cơ hội'; ?></button></div>
+					<div class="item-actions"><a class="primary-action" href="<?php $a( cvc_recruitment_url( (string) $j['slug'] ) ); ?>">Xem thông báo</a><button type="button" data-action="save-job"<?php echo ! empty( $j['saved'] ) ? ' disabled' : ''; ?>><?php echo ! empty( $j['saved'] ) ? 'Đã lưu · sẽ nhắc hạn nộp' : 'Lưu tin · nhắc hạn nộp'; ?></button></div>
 				</article>
 			<?php endforeach; ?>
 			<div class="empty-state" id="job-empty"<?php echo empty( $jobs ) ? '' : ' hidden'; ?>>Không có tin còn hạn khớp lựa chọn này. <a href="<?php $a( cvc_recruitments_url() ); ?>">Xem tất cả tin tuyển dụng</a>.</div>

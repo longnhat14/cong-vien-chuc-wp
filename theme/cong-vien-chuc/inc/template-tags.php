@@ -1548,7 +1548,7 @@ function cvc_render_bookmark_button( string $type, int $id ): void {
 		<input type="hidden" name="id" value="<?php echo esc_attr( (string) $id ); ?>">
 		<input type="hidden" name="redirect_to" value="<?php echo esc_attr( $redirect_to ); ?>">
 		<button type="submit" class="cvc-btn cvc-btn--secondary cvc-btn--icon">
-			<?php cvc_render_icon( 'star', 16 ); ?> Lưu vào đánh dấu
+			<?php cvc_render_icon( 'star', 16 ); ?> <?php echo 'exam' === $type ? 'Lưu đề · mở lại nhanh trong tài khoản' : 'Lưu để xem lại trong tài khoản'; ?>
 		</button>
 	</form>
 	<?php
@@ -2328,7 +2328,7 @@ function cvc_render_learning_journey_section(): void {
 		array(
 			'icon'  => 'target',
 			'title' => 'Chọn mục tiêu',
-			'desc'  => 'Đặt mục tiêu ôn thi phù hợp với bạn',
+			'desc'  => 'Nhận tin tuyển dụng khớp với bạn và lộ trình ôn riêng',
 			'url'   => $logged_in ? cvc_account_url( 'goals' ) : cvc_login_url( cvc_account_url( 'goals' ) ),
 		),
 		array(

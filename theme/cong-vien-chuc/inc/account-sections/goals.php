@@ -47,7 +47,8 @@ $transitions = array(
 			<input type="text" id="cvc-goal-notes" name="notes" placeholder="Không bắt buộc">
 		</div>
 
-		<button type="submit" class="cvc-btn cvc-btn--primary">Tạo mục tiêu</button>
+		<p class="cvc-muted" style="margin:0 0 8px">Mục tiêu giúp bạn nhận tin tuyển dụng khớp vị trí – địa phương, email nhắc khi tin còn 3 ngày hết hạn, và đếm ngược khi có ngày thi.</p>
+		<button type="submit" class="cvc-btn cvc-btn--primary">Tạo mục tiêu &amp; nhận tin khớp</button>
 	</form>
 </section>
 

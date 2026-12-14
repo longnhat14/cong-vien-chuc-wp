@@ -344,7 +344,7 @@ get_header();
 		</div>
 		<div class="rd-hero-side">
 			<?php if ( $can_cq ) : ?>
-				<?php echo $cq_btn( '＋ Chinh phục kỳ thi này', 'rd-btn is-gold is-lg' ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+				<?php echo $cq_btn( '＋ Lập kế hoạch ôn cho kỳ thi này', 'rd-btn is-gold is-lg' ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 			<?php endif; ?>
 			<?php if ( '' !== $source_url ) : ?>
 				<a class="rd-btn is-white is-lg" href="<?php echo esc_url( $source_url ); ?>" target="_blank" rel="noopener nofollow">↗ Đọc thông báo gốc</a>
@@ -356,10 +356,10 @@ get_header();
 					<?php wp_nonce_field( 'cvc_bookmark_add' ); ?>
 					<input type="hidden" name="action" value="cvc_bookmark_add"><input type="hidden" name="type" value="recruitment">
 					<input type="hidden" name="id" value="<?php echo (int) $rid; ?>"><input type="hidden" name="redirect_to" value="<?php echo esc_attr( $here_url ); ?>">
-					<button type="submit" class="rd-btn is-ghost">☆ Lưu tin vào đánh dấu</button>
+					<button type="submit" class="rd-btn is-ghost" title="Email nhắc khi còn 3 ngày hết hạn nộp hồ sơ; thông báo khi hội đồng có văn bản mới">☆ Lưu tin · nhắc hạn nộp hồ sơ</button>
 				</form>
 			<?php endif; ?>
-			<p class="rd-hero-note"><?php echo $can_cq ? 'Lưu mục tiêu để kết nối kế hoạch ôn thi cá nhân.' : 'Đợt tuyển dụng đã kết thúc — trang được giữ lại để tham khảo.'; ?></p>
+			<p class="rd-hero-note"><?php echo $can_cq ? 'Miễn phí: lộ trình ôn theo văn bản của kỳ thi, đề gắn với tin này, tiến độ sẵn sàng và báo ngay khi hội đồng có thông báo mới.' : 'Đợt tuyển dụng đã kết thúc — trang được giữ lại để tham khảo.'; ?></p>
 		</div>
 		<div class="rd-metrics">
 			<div class="rd-metric">

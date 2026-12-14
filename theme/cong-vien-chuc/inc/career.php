@@ -850,7 +850,7 @@ function cvc_ci_render_job_card( array $r, bool $logged_in, bool $hub = false ):
 					<button type="button" class="ci-btn" data-ci="related" data-id="<?php echo (int) $r['id']; ?>">Xem đề &amp; tài liệu ↗</button>
 				<?php endif; ?>
 				<?php if ( $logged_in ) : ?>
-					<button type="button" class="ci-btn<?php echo ! empty( $r['saved'] ) ? ' is-teal' : ''; ?>" data-ci="save" data-type="recruitment" data-id="<?php echo (int) $r['id']; ?>" aria-pressed="<?php echo ! empty( $r['saved'] ) ? 'true' : 'false'; ?>"><?php echo ! empty( $r['saved'] ) ? '♥ Đã lưu' : '♡ Lưu cơ hội'; ?></button>
+					<button type="button" class="ci-btn<?php echo ! empty( $r['saved'] ) ? ' is-teal' : ''; ?>" data-ci="save" data-type="recruitment" data-id="<?php echo (int) $r['id']; ?>" aria-pressed="<?php echo ! empty( $r['saved'] ) ? 'true' : 'false'; ?>"><?php echo ! empty( $r['saved'] ) ? '♥ Đã lưu · sẽ nhắc' : '♡ Lưu · nhắc hạn nộp'; ?></button>
 					<?php if ( ! empty( $st['is_open'] ) && ! empty( $st['deadline_verified'] ) ) : ?>
 						<button type="button" class="ci-btn<?php echo ! empty( $r['reminder'] ) ? ' is-teal' : ''; ?>" data-ci="reminder" data-id="<?php echo (int) $r['id']; ?>" aria-pressed="<?php echo ! empty( $r['reminder'] ) ? 'true' : 'false'; ?>"><?php echo ! empty( $r['reminder'] ) ? '◷ Đang nhắc hạn' : '◷ Nhắc hạn'; ?></button>
 					<?php endif; ?>
@@ -1487,7 +1487,7 @@ function cvc_ci_render_detail_block( int $recruitment_id ): void {
 			<div class="ci-panel-body">
 				<div class="ci-actions" style="margin-bottom:12px">
 					<?php if ( $logged_in ) : ?>
-						<button type="button" class="ci-btn<?php echo ! empty( $rec['saved'] ) ? ' is-teal' : ''; ?>" data-ci="save" data-type="recruitment" data-id="<?php echo (int) $recruitment_id; ?>" aria-pressed="<?php echo ! empty( $rec['saved'] ) ? 'true' : 'false'; ?>"><?php echo ! empty( $rec['saved'] ) ? '♥ Đã lưu' : '♡ Lưu cơ hội'; ?></button>
+						<button type="button" class="ci-btn<?php echo ! empty( $rec['saved'] ) ? ' is-teal' : ''; ?>" data-ci="save" data-type="recruitment" data-id="<?php echo (int) $recruitment_id; ?>" aria-pressed="<?php echo ! empty( $rec['saved'] ) ? 'true' : 'false'; ?>"><?php echo ! empty( $rec['saved'] ) ? '♥ Đã lưu · sẽ nhắc' : '♡ Lưu · nhắc hạn nộp'; ?></button>
 						<?php if ( ! empty( $st['is_open'] ) && ! empty( $st['deadline_verified'] ) ) : ?>
 							<button type="button" class="ci-btn<?php echo ! empty( $rec['reminder'] ) ? ' is-teal' : ''; ?>" data-ci="reminder" data-id="<?php echo (int) $recruitment_id; ?>" aria-pressed="<?php echo ! empty( $rec['reminder'] ) ? 'true' : 'false'; ?>"><?php echo ! empty( $rec['reminder'] ) ? '◷ Đang nhắc hạn' : '◷ Nhắc hạn nộp hồ sơ'; ?></button>
 						<?php endif; ?>
