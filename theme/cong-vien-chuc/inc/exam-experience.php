@@ -26,6 +26,10 @@ function cvc_honor_data(): array {
 	return cvc_xp_api( '/api/honor', array(), 5 * MINUTE_IN_SECONDS );
 }
 
+function cvc_contributor_url( int $id ): string {
+	return home_url( '/nguoi-dong-gop/' . $id . '/' );
+}
+
 function cvc_xp_url( int $rid = 0 ): string {
 	return $rid ? add_query_arg( 'tin', $rid, home_url( '/kinh-nghiem-thi/' ) ) : home_url( '/kinh-nghiem-thi/' );
 }
@@ -74,6 +78,7 @@ function cvc_honor_css(): void {
 	.cvc-honor-nm{display:block;font-weight:800;font-size:15px;color:var(--hn-ink);overflow-wrap:anywhere;font-family:"Noto Serif","Times New Roman",Georgia,serif}
 	.cvc-honor-mt{display:block;font-size:12.5px;color:var(--hn-mute)}
 	.cvc-honor-pio{display:inline-block;margin-left:4px;padding:0 6px;border-radius:6px;background:var(--hn-red);color:#fff;font-size:11px;font-weight:800;font-family:system-ui,sans-serif;vertical-align:1px}
+	.cvc-honor-sec{margin:6px 0 8px;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--hn-red);font-weight:800}.cvc-honor-nm a{color:inherit;text-decoration:none;border-bottom:1px dotted var(--hn-gold)}
 	.cvc-honor-stats{margin:0 0 12px;font-size:13.5px;color:var(--hn-mute)}.cvc-honor-stats b{color:var(--hn-ink)}
 	.cvc-honor-empty{margin:4px auto 14px;max-width:60ch;font-size:15px;line-height:1.6;color:var(--hn-ink);font-family:"Noto Serif","Times New Roman",Georgia,serif;font-style:italic}
 	.cvc-honor-cta{display:flex;flex-wrap:wrap;gap:8px 14px;justify-content:center;align-items:center}
@@ -110,12 +115,20 @@ function cvc_honor_person( array $p, string $slot, bool $new = false ): string {
 	if ( ! empty( $p['province'] ) ) {
 		$meta[] = (string) $p['province'];
 	}
+	if ( ! empty( $p['helped'] ) ) {
+		$meta[] = 'đã đến ' . number_format_i18n( (int) $p['helped'] ) . ' thí sinh';
+	}
 	if ( ! empty( $p['what'] ) ) {
 		$meta[] = wp_trim_words( (string) $p['what'], 12, '…' );
 	}
 	$pio = ! empty( $p['pioneer'] ) ? '<span class="cvc-honor-pio" title="Người mở đường – người đầu tiên chia sẻ kỳ thi">Người mở đường' . ( (int) $p['pioneer'] > 1 ? ' ×' . (int) $p['pioneer'] : '' ) . '</span>' : '';
 
-	return '<li>' . $av . '<span><span class="cvc-honor-nm' . ( $new ? ' is-new' : '' ) . '">' . esc_html( $name ) . '</span>' . $pio . '<span class="cvc-honor-mt">' . esc_html( implode( ' · ', $meta ) ) . '</span></span></li>';
+	$nm = esc_html( $name );
+	if ( ! empty( $p['id'] ) ) {
+		$nm = '<a href="' . esc_url( cvc_contributor_url( (int) $p['id'] ) ) . '" data-cvc-go="honor-' . esc_attr( $slot ) . '-profile">' . $nm . '</a>';
+	}
+
+	return '<li>' . $av . '<span><span class="cvc-honor-nm' . ( $new ? ' is-new' : '' ) . '">' . $nm . '</span>' . $pio . '<span class="cvc-honor-mt">' . esc_html( implode( ' · ', $meta ) ) . '</span></span></li>';
 }
 
 /**
@@ -154,12 +167,24 @@ function cvc_honor_card( string $size = 'md', string $slot = 'x', int $rid = 0 )
 		if ( $lg ) {
 			echo '<p class="cvc-honor-sub">Những thí sinh đã chia sẻ chủ đề, câu hỏi và kinh nghiệm sau kỳ thi – để người thi sau ôn đúng trọng tâm. Công Viên Chức trân trọng ghi danh.</p>';
 		}
-		echo '<ol class="cvc-honor-list">';
-		foreach ( $list as $i => $p ) {
-			echo cvc_honor_person( (array) $p, $slot, 0 === $i ); // phpcs:ignore WordPress.Security.EscapeOutput -- đã escape trong hàm.
+		$month = (array) ( $d['month'] ?? array() );
+		if ( $lg && $month && count( $month ) !== count( $list ) ) {
+			// PR3: /vinh-danh/ – Người đóng góp tháng này + mọi thời gian.
+			foreach ( array( 'Tháng ' . (string) ( $d['month_label'] ?? '' ) => $month, 'Mọi thời gian' => $list ) as $hd => $ls ) {
+				echo '<h3 class="cvc-honor-sec">' . esc_html( $hd ) . '</h3><ol class="cvc-honor-list">';
+				foreach ( $ls as $i => $p ) {
+					echo cvc_honor_person( (array) $p, $slot, 0 === $i ); // phpcs:ignore WordPress.Security.EscapeOutput -- đã escape trong hàm.
+				}
+				echo '</ol>';
+			}
+		} else {
+			echo '<ol class="cvc-honor-list">';
+			foreach ( $list as $i => $p ) {
+				echo cvc_honor_person( (array) $p, $slot, 0 === $i ); // phpcs:ignore WordPress.Security.EscapeOutput -- đã escape trong hàm.
+			}
+			echo '</ol>';
 		}
-		echo '</ol>';
-		echo '<p class="cvc-honor-stats"><b>' . esc_html( number_format_i18n( $total ) ) . '</b> người đã đóng góp · <b>' . esc_html( number_format_i18n( (int) ( $d['total_contributions'] ?? 0 ) ) ) . '</b> chia sẻ được ghi danh' . ( $wait ? ' · còn <b>' . esc_html( number_format_i18n( $wait ) ) . '</b> kỳ thi chờ người mở đường' : '' ) . '</p>';
+		echo '<p class="cvc-honor-stats"><b>' . esc_html( number_format_i18n( $total ) ) . '</b> người đã đóng góp · <b>' . esc_html( number_format_i18n( (int) ( $d['total_contributions'] ?? 0 ) ) ) . '</b> chia sẻ được ghi danh' . ( ! empty( $d['total_helped'] ) ? ' · đã đến <b>' . esc_html( number_format_i18n( (int) $d['total_helped'] ) ) . '</b> thí sinh' : '' ) . ( $wait ? ' · còn <b>' . esc_html( number_format_i18n( $wait ) ) . '</b> kỳ thi chờ người mở đường' : '' ) . '</p>';
 	} else {
 		echo '<p class="cvc-honor-empty">Bảng vàng đang chờ những người mở đường đầu tiên.' . ( $wait ? ' ' . esc_html( number_format_i18n( $wait ) ) . ' kỳ thi viên chức đang chờ người chia sẻ – người đầu tiên của mỗi kỳ được ghi danh “Người mở đường”.' : '' ) . '</p>';
 	}

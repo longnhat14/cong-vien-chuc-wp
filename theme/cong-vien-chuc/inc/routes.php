@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // Tăng số này khi thêm/sửa rewrite rule để buộc flush lại đúng 1 lần.
-const CVC_REWRITE_VERSION = '43';
+const CVC_REWRITE_VERSION = '44';
 
 /**
  * Section hợp lệ của /tai-khoan/{section}/ (Phase 10) - map slug tiếng
@@ -370,6 +370,7 @@ function cvc_register_rewrite_rules(): void {
 	add_rewrite_rule( '^cau-hay-sai-nhat/?$', 'index.php?cvc_page=hardest', 'top' );
 	add_rewrite_rule( '^moi-cap-nhat/?$', 'index.php?cvc_page=latest', 'top' ); // 12/11/2026
 	add_rewrite_rule( '^kinh-nghiem-thi/?$', 'index.php?cvc_page=exam-experience', 'top' ); // 14/12/2026 kinh nghiệm kỳ thi
+	add_rewrite_rule( '^nguoi-dong-gop/([0-9]+)/?$', 'index.php?cvc_page=contributor&cvc_contributor_id=$matches[1]', 'top' ); // 14/12/2026 PR3 hồ sơ người đóng góp
 	add_rewrite_rule( '^thach/([A-Za-z0-9]{6,16})/?$', 'index.php?cvc_page=challenge&cvc_thach_code=$matches[1]', 'top' ); // 12/11/2026 thách bạn làm cùng đề
 	add_rewrite_rule( '^nhom-on-thi/([A-Za-z0-9]{6,16})/?$', 'index.php?cvc_page=groups&cvc_group_code=$matches[1]', 'top' ); // 12/11/2026 nhóm ôn thi
 	add_rewrite_rule( '^nhom-on-thi/?$', 'index.php?cvc_page=groups', 'top' );
@@ -440,6 +441,7 @@ add_filter( 'query_vars', 'cvc_register_query_vars' );
  */
 function cvc_register_query_vars( array $vars ): array {
 	$vars[] = 'cvc_page';
+	$vars[] = 'cvc_contributor_id';
 	$vars[] = 'cvc_qr';
 	$vars[] = 'cvc_course_slug';
 	$vars[] = 'cvc_lesson_id';
@@ -573,6 +575,7 @@ function cvc_template_include( string $template ): string {
 		'ability-report'        => 'template-ability-report.php',
 		'latest'                => 'template-latest.php',
 		'exam-experience'       => 'template-exam-experience.php',
+		'contributor'           => 'template-contributor.php',
 		'challenge'             => 'template-challenge.php',
 		'groups'                => 'template-groups.php',
 		'employer'              => 'template-employer.php',

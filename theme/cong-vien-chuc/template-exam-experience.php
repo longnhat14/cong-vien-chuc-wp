@@ -138,6 +138,28 @@ cvc_honor_css();
 		<?php endif; ?>
 	</section>
 
+	<?php
+	$cvc_xp_mx = (array) ( $cvc_xp_me['experiences'] ?? array() );
+	if ( $cvc_xp_mx ) :
+		$cvc_xp_uid = function_exists( 'cvc_current_user' ) ? (int) ( cvc_current_user()['id'] ?? 0 ) : 0;
+		$cvc_xp_lbl = array( 'pending' => 'Chờ duyệt', 'approved' => 'Đã ghi danh', 'rejected' => 'Chưa được đăng' );
+		?>
+	<section aria-labelledby="xp-mine-h" class="space-y-3">
+		<h2 id="xp-mine-h" class="text-xl font-black">Chia sẻ của tôi</h2>
+		<ul class="xp-list">
+			<?php foreach ( $cvc_xp_mx as $m ) : ?>
+				<li><b><?php echo esc_html( (string) $m['exam'] ); ?></b><?php echo ! empty( $m['first'] ) ? ' <span class="cvc-honor-pio">Người mở đường</span>' : ''; ?>
+					<small><?php echo esc_html( ( $cvc_xp_lbl[ $m['status'] ] ?? $m['status'] ) . ' · ' . (string) $m['round'] . ' · gửi ' . (string) $m['date'] ); ?><?php echo null !== ( $m['helped'] ?? null ) ? ' · <b>đã đến ' . esc_html( number_format_i18n( (int) $m['helped'] ) ) . ' thí sinh</b>' : ''; ?></small>
+					<?php if ( ! empty( $m['note'] ) ) : ?><small>Lý do: <?php echo esc_html( (string) $m['note'] ); ?></small><?php endif; ?>
+				</li>
+			<?php endforeach; ?>
+		</ul>
+		<?php if ( $cvc_xp_uid && in_array( 'approved', array_column( $cvc_xp_mx, 'status' ), true ) ) : ?>
+			<p class="xp-hint"><a href="<?php echo esc_url( cvc_contributor_url( $cvc_xp_uid ) ); ?>"><b>Xem hồ sơ người đóng góp của bạn →</b></a> (hiển thị theo <a href="<?php echo esc_url( function_exists( 'cvc_account_url' ) ? cvc_account_url( 'profile' ) : home_url( '/tai-khoan/' ) ); ?>">cài đặt hồ sơ</a>)</p>
+		<?php endif; ?>
+	</section>
+	<?php endif; ?>
+
 	<section id="loi-hen" aria-labelledby="xp-pledge-h" class="space-y-3">
 		<h2 id="xp-pledge-h" class="text-xl font-black">Sắp thi? Chọn lịch thi của bạn</h2>
 		<div class="xp-guide">
