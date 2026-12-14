@@ -16,6 +16,10 @@ $cvc_ct_ok = ! empty( $cvc_ct['name'] );
 cvc_seo_set_title( $cvc_ct_ok ? (string) $cvc_ct['name'] . ' – người đóng góp cho cộng đồng | Công Viên Chức' : 'Không tìm thấy người đóng góp | Công Viên Chức' );
 cvc_seo_set_description( $cvc_ct_ok ? (string) $cvc_ct['name'] . ' đã chia sẻ ' . (int) $cvc_ct['contributions'] . ' kỳ thi công chức, viên chức để giúp những người thi sau trên Công Viên Chức.' : 'Bảng tôn vinh những người đã đóng góp cho Công Viên Chức và cộng đồng.' );
 cvc_seo_set_noindex();
+$cvc_ct_card = rtrim( cvc_api_base_url(), '/' ) . '/api/contributors/' . $cvc_ct_id . '/card.png';
+if ( $cvc_ct_ok ) {
+	cvc_seo_set_og( array( 'image' => $cvc_ct_card ) ); // ảnh thẻ người đóng góp khi chia sẻ Facebook / Zalo
+}
 if ( ! $cvc_ct_ok ) {
 	status_header( 404 );
 }
@@ -68,6 +72,8 @@ cvc_honor_css();
 				<?php if ( (int) ( $cvc_ct['verified'] ?? 0 ) > 0 || ! empty( $cvc_ct['expert'] ) ) : ?><div class="ct-stat"><b><?php echo esc_html( number_format_i18n( (int) ( $cvc_ct['verified'] ?? 0 ) ) ); ?></b><span>câu đã xác minh đáp án</span></div><?php endif; ?>
 				<div class="ct-stat"><b><?php echo esc_html( number_format_i18n( (int) $cvc_ct['helped'] ) ); ?></b><span>thí sinh đã xem / ôn kỳ thi sau chia sẻ</span></div>
 			</div>
+			<p style="margin:4px 0 0"><img src="<?php echo esc_url( $cvc_ct_card ); ?>" alt="Thẻ tôn vinh <?php echo esc_attr( (string) $cvc_ct['name'] ); ?>" width="600" height="315" loading="lazy" style="max-width:100%;height:auto;border-radius:10px;border:1px solid var(--hn-line,#e6d3a3)"></p>
+			<p class="ct-sub"><a href="<?php echo esc_url( $cvc_ct_card ); ?>" target="_blank" rel="noopener">Mở ảnh thẻ để lưu về máy</a> · Chia sẻ trang này lên Facebook / Zalo sẽ hiện ảnh thẻ.</p>
 			<?php if ( function_exists( 'cvc_share_buttons' ) ) : ?>
 				<?php cvc_share_buttons( cvc_contributor_url( $cvc_ct_id ), (string) $cvc_ct['name'] . ' đã chia sẻ kinh nghiệm ' . (int) $cvc_ct['contributions'] . ' kỳ thi công chức, viên chức để giúp người thi sau – trên bảng tôn vinh Công Viên Chức', 'contributor' ); ?>
 			<?php endif; ?>
