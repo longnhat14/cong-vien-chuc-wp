@@ -356,7 +356,7 @@ function cvc_xp_pledge_assets(): void {
 	<script>
 	(function(){var U=<?php echo wp_json_encode( admin_url( 'admin-ajax.php' ) ); ?>;
 	function post(fd,msg,cb){msg.textContent='Đang lưu...';fetch(U,{method:'POST',body:fd,credentials:'same-origin'}).then(function(r){return r.json();}).then(function(j){msg.textContent=(j&&j.data&&j.data.message)||(j&&j.success?'Đã lưu.':'Chưa lưu được, thử lại sau.');if(j&&j.success&&cb)cb(j);}).catch(function(){msg.textContent='Lỗi mạng, thử lại sau.';});}
-	document.addEventListener('submit',function(e){var f=e.target.closest('[data-pledge-form]');if(!f)return;e.preventDefault();var box=f.closest('.cvc-pledge'),m=box.querySelector('[data-pledge-msg]');post(new FormData(f),m,function(){f.hidden=true;var ok=box.querySelector('[data-pledge-done]');if(ok)ok.hidden=false;});});
+	document.addEventListener('submit',function(e){var f=e.target.closest('[data-pledge-form]');if(!f)return;e.preventDefault();var box=f.closest('.cvc-pledge'),m=box.querySelector('[data-pledge-msg]');post(new FormData(f),m,function(){f.hidden=true;var st=box.querySelector('[data-pledge-state]');if(st)st.hidden=true;var ok=box.querySelector('[data-pledge-done]');if(ok)ok.hidden=false;});});
 	document.addEventListener('click',function(e){var b=e.target.closest('[data-pledge-cancel]');if(b){var box=b.closest('.cvc-pledge'),fd=new FormData();fd.append('action','cvc_xp_pledge_cancel');fd.append('n',b.getAttribute('data-n'));fd.append('id',b.getAttribute('data-pledge-cancel'));fd.append('tin',b.getAttribute('data-tin')||'');post(fd,box.querySelector('[data-pledge-msg]'),function(){var s=box.querySelector('[data-pledge-state]');if(s)s.hidden=true;var f=box.querySelector('[data-pledge-form]');if(f)f.hidden=false;});return;}
 	var c=e.target.closest('[data-pledge-edit]');if(c){var f=c.closest('.cvc-pledge').querySelector('[data-pledge-form]');if(f){f.hidden=!f.hidden;}}});})();
 	</script>
@@ -366,7 +366,7 @@ function cvc_xp_pledge_assets(): void {
 /**
  * Hộp "Sắp thi? Hẹn chia sẻ sau khi thi" (trang tin, /kinh-nghiem-thi/).
  */
-function cvc_xp_pledge_box( int $rid, string $slot = 'rec' ): void {
+function cvc_xp_pledge_box( int $rid, string $slot = 'rec', array $rec = array() ): void {
 	if ( ! $rid ) {
 		return;
 	}
@@ -383,6 +383,9 @@ function cvc_xp_pledge_box( int $rid, string $slot = 'rec' ): void {
 	?>
 	<div class="cvc-pledge"<?php echo 'rec' === $slot ? ' id="loi-hen"' : ''; ?> data-cvc-slot="pledge-<?php echo esc_attr( $slot ); ?>">
 		<p class="cvc-pledge-h"><b>Sắp thi kỳ này?</b> Hẹn chia sẻ sau khi thi – 3 phút ghi lại chủ đề giúp những người thi sau, và tên bạn được ghi danh trên bảng tôn vinh.</p>
+		<?php if ( ! empty( $rec['title'] ) ) : ?>
+			<p class="cvc-pledge-stat">Kỳ thi: <?php if ( ! empty( $rec['slug'] ) && function_exists( 'cvc_recruitment_url' ) ) : ?><a href="<?php echo esc_url( cvc_recruitment_url( (string) $rec['slug'] ) . '#kinh-nghiem-thi' ); ?>"><?php echo esc_html( wp_trim_words( (string) $rec['title'], 22, '…' ) ); ?></a><?php else : ?><?php echo esc_html( (string) $rec['title'] ); ?><?php endif; ?></p>
+		<?php endif; ?>
 		<?php if ( $cnt > 0 ) : ?>
 			<p class="cvc-pledge-stat"><?php echo (int) $cnt; ?> người đã hẹn chia sẻ kỳ này<?php echo ! empty( $st['top_date'] ) ? ' · ngày thi được khai nhiều nhất: <b>' . esc_html( (string) $st['top_date'] ) . '</b> (' . (int) $st['top_date_people'] . ' người)' : ''; ?>.</p>
 		<?php endif; ?>
