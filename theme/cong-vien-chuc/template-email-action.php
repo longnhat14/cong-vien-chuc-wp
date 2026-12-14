@@ -67,7 +67,7 @@ $cvc_next   = $cvc_logged ? home_url( '/on-hom-nay/' ) : home_url( '/on-hom-nay/
 		<?php endif; ?>
 		<div class="cvc-ht-act">
 			<a class="is-primary" href="<?php echo esc_url( $cvc_next ); ?>">Làm tiếp 10 câu (khoảng 8 phút)</a>
-			<?php if ( ! empty( $cvc_d['join_token'] ) ) : ?><a href="<?php echo esc_url( add_query_arg( 't', rawurlencode( (string) $cvc_d['join_token'] ), home_url( '/hop-thu/' ) ) ); ?>">Tham gia Thử thách 7 ngày</a><?php endif; ?>
+			<?php if ( ! empty( $cvc_d['join_token'] ) ) : ?><a href="<?php echo esc_url( add_query_arg( 't', rawurlencode( (string) $cvc_d['join_token'] ), home_url( '/hop-thu/' ) ) ); ?>">Tham gia Thử thách 7 ngày · nhận huy hiệu khi hoàn thành</a><?php endif; ?>
 			<?php if ( ! $cvc_logged ) : ?><a href="<?php echo esc_url( cvc_login_url( '/on-hom-nay/' ) ); ?>" rel="nofollow">Đăng nhập để lưu kết quả</a><?php endif; ?>
 		</div>
 	<?php else : ?>

@@ -50,7 +50,7 @@ get_header();
 			<?php if ( ! $gp_token ) : ?>
 				<p><a class="gp-btn is-pri" href="<?php echo esc_url( cvc_login_url( $gp_here ) ); ?>">Đăng nhập / đăng ký để tham gia nhóm</a></p>
 			<?php elseif ( empty( $gp['is_member'] ) ) : ?>
-				<p><?php $gp_form( 'join', 'Tham gia nhóm', 'gp-btn is-pri', $gp_code ); ?></p>
+				<p><?php $gp_form( 'join', 'Tham gia nhóm · thi đua chăm chỉ cùng bạn bè', 'gp-btn is-pri', $gp_code ); ?></p>
 			<?php else : ?>
 				<p class="text-sm text-ink-2">Bạn đang ở trong nhóm. Mỗi ngày làm Bài ôn hôm nay hoặc luyện thi là có điểm Chăm chỉ trên bảng của nhóm.</p>
 			<?php endif; ?>
@@ -97,7 +97,7 @@ get_header();
 				<?php wp_nonce_field( 'cvc_group' ); ?><input type="hidden" name="action" value="cvc_group"><input type="hidden" name="op" value="create">
 				<label for="gp-name" class="block text-base font-black text-ink">Tạo nhóm mới</label>
 				<input id="gp-name" name="name" required minlength="3" maxlength="80" placeholder="Ví dụ: Ôn thi viên chức giáo dục Hà Nội 2026" class="w-full px-3 py-2 border border-slate-300 rounded-xl">
-				<button type="submit" class="gp-btn is-pri">Tạo nhóm</button>
+				<button type="submit" class="gp-btn is-pri">Tạo nhóm · có bảng xếp hạng chăm chỉ riêng</button>
 				<p class="text-xs text-ink-muted">Mỗi tài khoản tạo tối đa <?php echo (int) ( $gp_mine['max_owned'] ?? 5 ); ?> nhóm.</p>
 			</form>
 		<?php endif; ?>

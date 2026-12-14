@@ -148,7 +148,7 @@ get_header();
 				<a class="qb-stat" href="<?php echo esc_url( cvc_qb_url( $f, array( 'che-do' => 'sai', 'trang' => 1 ) ) ); ?>"><span class="qb-si is-r" aria-hidden="true">◎</span><div><strong><?php echo esc_html( $fmt( $me['wrong'] ?? 0 ) ); ?></strong><small>Câu đang trả lời sai</small></div></a>
 			<?php else : ?>
 				<a class="qb-stat" href="<?php echo esc_url( cvc_login_url( cvc_qb_url( $f ) ) ); ?>"><span class="qb-si is-g" aria-hidden="true">☆</span><div><strong>Lưu câu</strong><small>Đăng nhập để lưu câu cần xem lại</small></div></a>
-				<a class="qb-stat" href="<?php echo esc_url( cvc_login_url( cvc_qb_url( $f ) ) ); ?>"><span class="qb-si is-r" aria-hidden="true">◎</span><div><strong>Theo dõi</strong><small>Câu sai &amp; chủ đề cần củng cố</small></div></a>
+				<a class="qb-stat" href="<?php echo esc_url( cvc_login_url( cvc_qb_url( $f ) ) ); ?>"><span class="qb-si is-r" aria-hidden="true">◎</span><div><strong>Câu sai của bạn</strong><small>Đăng nhập để xem lại câu sai &amp; chủ đề cần củng cố</small></div></a>
 			<?php endif; ?>
 		</section>
 
