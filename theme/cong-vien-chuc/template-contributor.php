@@ -52,13 +52,20 @@ cvc_honor_css();
 			<?php endif; ?>
 			<h1 class="ct-name" id="ct-h"><?php echo esc_html( (string) $cvc_ct['name'] ); ?></h1>
 			<p class="ct-sub"><?php echo esc_html( trim( ( ! empty( $cvc_ct['province'] ) ? (string) $cvc_ct['province'] . ' · ' : '' ) . 'Đóng góp từ ' . (string) $cvc_ct['since'] ) ); ?></p>
-			<?php if ( (int) $cvc_ct['pioneer'] > 0 ) : ?>
-				<div class="ct-badges"><span class="cvc-honor-pio">Người mở đường<?php echo (int) $cvc_ct['pioneer'] > 1 ? ' ×' . (int) $cvc_ct['pioneer'] : ''; ?></span></div>
+			<?php $cvc_ct_ex = (array) ( $cvc_ct['expert'] ?? array() ); ?>
+			<?php if ( (int) $cvc_ct['pioneer'] > 0 || $cvc_ct_ex ) : ?>
+				<div class="ct-badges"><?php if ( (int) $cvc_ct['pioneer'] > 0 ) : ?><span class="cvc-honor-pio">Người mở đường<?php echo (int) $cvc_ct['pioneer'] > 1 ? ' ×' . (int) $cvc_ct['pioneer'] : ''; ?></span><?php endif; ?><?php if ( $cvc_ct_ex ) : ?><span class="cvc-honor-pio">Chuyên gia đã xác minh</span><?php endif; ?></div>
+			<?php endif; ?>
+			<?php if ( $cvc_ct_ex ) : ?>
+				<p class="ct-sub"><b><?php echo esc_html( (string) $cvc_ct_ex['full_name'] ); ?></b><?php echo esc_html( trim( ' · ' . (string) ( $cvc_ct_ex['title'] ?? '' ) . ' · ' . (string) ( $cvc_ct_ex['organization'] ?? '' ), ' ·' ) ); ?><?php echo null !== ( $cvc_ct_ex['years'] ?? null ) ? ' · ' . (int) $cvc_ct_ex['years'] . ' năm kinh nghiệm' : ''; ?></p>
+				<?php if ( ! empty( $cvc_ct_ex['fields'] ) ) : ?><p class="ct-sub">Lĩnh vực: <?php echo esc_html( implode( ', ', (array) $cvc_ct_ex['fields'] ) ); ?></p><?php endif; ?>
+				<?php if ( ! empty( $cvc_ct_ex['bio'] ) ) : ?><p style="max-width:62ch;margin:0;line-height:1.6"><?php echo esc_html( (string) $cvc_ct_ex['bio'] ); ?></p><?php endif; ?>
 			<?php endif; ?>
 			<div class="ct-stats">
 				<div class="ct-stat"><b><?php echo esc_html( number_format_i18n( (int) $cvc_ct['contributions'] ) ); ?></b><span>kỳ thi đã chia sẻ</span></div>
 				<div class="ct-stat"><b><?php echo esc_html( number_format_i18n( (int) $cvc_ct['topics'] ) ); ?></b><span>chủ đề đã ghi lại</span></div>
 				<div class="ct-stat"><b><?php echo esc_html( number_format_i18n( (int) $cvc_ct['questions'] ) ); ?></b><span>câu hỏi nhớ lại</span></div>
+				<?php if ( (int) ( $cvc_ct['verified'] ?? 0 ) > 0 || ! empty( $cvc_ct['expert'] ) ) : ?><div class="ct-stat"><b><?php echo esc_html( number_format_i18n( (int) ( $cvc_ct['verified'] ?? 0 ) ) ); ?></b><span>câu đã xác minh đáp án</span></div><?php endif; ?>
 				<div class="ct-stat"><b><?php echo esc_html( number_format_i18n( (int) $cvc_ct['helped'] ) ); ?></b><span>thí sinh đã xem / ôn kỳ thi sau chia sẻ</span></div>
 			</div>
 			<?php if ( function_exists( 'cvc_share_buttons' ) ) : ?>
@@ -66,6 +73,7 @@ cvc_honor_css();
 			<?php endif; ?>
 		</section>
 
+		<?php if ( ! empty( $cvc_ct['items'] ) ) : ?>
 		<section aria-labelledby="ct-list-h" class="space-y-3">
 			<h2 id="ct-list-h" class="text-xl font-black">Các kỳ thi đã chia sẻ</h2>
 			<ul class="ct-list">
@@ -78,6 +86,7 @@ cvc_honor_css();
 				<?php endforeach; ?>
 			</ul>
 		</section>
+		<?php endif; ?>
 	<?php endif; ?>
 	<?php echo cvc_honor_card( 'md', 'contributor' ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 </div>

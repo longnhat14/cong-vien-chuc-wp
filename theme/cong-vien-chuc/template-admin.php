@@ -305,6 +305,8 @@ get_header();
 				cvc_admin_render_index_coverage();
 			} elseif ( 'kinh-nghiem-thi' === $cvc_ing_view ) {
 				cvc_admin_render_exam_experiences();
+			} elseif ( 'chuyen-gia' === $cvc_ing_view && function_exists( 'cvc_admin_render_instructors' ) ) {
+				cvc_admin_render_instructors();
 			} elseif ( 'bao-cau-sai' === $cvc_ing_view ) {
 				cvc_admin_render_question_reports();
 			} elseif ( 'tai-pdf' === $cvc_ing_view ) {

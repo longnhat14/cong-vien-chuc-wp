@@ -64,6 +64,7 @@ cvc_honor_css();
 	<section aria-labelledby="xp-form-h">
 		<h1 id="xp-form-h" class="text-2xl font-black"><?php echo $cvc_xp_rec ? ( $cvc_xp_fast ? 'Ghi nhanh kỳ thi: ' : 'Chia sẻ kỳ thi: ' ) . esc_html( (string) $cvc_xp_rec['title'] ) : 'Chia sẻ kinh nghiệm kỳ thi của bạn'; ?></h1>
 		<p class="xp-hint"><?php echo $cvc_xp_fast ? '1 phút: chọn các văn bản / chủ đề đã ra và viết 1 dòng kinh nghiệm. Muốn ghi thêm số câu, thời gian, câu hỏi nhớ được – bấm “Thêm chi tiết”.' : '3 phút để giúp những người thi sau. Không cần nhớ nguyên văn – chỉ cần chủ đề, ý chính của câu hỏi và kinh nghiệm của bạn.'; ?></p>
+		<p class="xp-hint">Bạn là giáo viên hoặc có chuyên môn pháp luật – nghiệp vụ? <a href="<?php echo esc_url( home_url( '/dang-ky-chuyen-gia/' ) ); ?>"><b>Đăng ký chuyên gia xác minh đáp án →</b></a></p>
 		<div class="xp-rule"><b>Quy tắc:</b> chỉ ghi lại <b>sau khi ra khỏi phòng thi</b>; không chụp, không mang đề ra ngoài; không ghi thông tin cá nhân của thí sinh khác. Câu bạn nhớ được đăng kèm nhãn <i>“Tái dựng từ trí nhớ thí sinh”</i>; đáp án chỉ ghi “đã xác minh” khi đối chiếu được với Điều luật.</div>
 
 		<?php if ( ! $cvc_xp_in ) : ?>

@@ -122,6 +122,9 @@ function cvc_honor_person( array $p, string $slot, bool $new = false ): string {
 		$meta[] = wp_trim_words( (string) $p['what'], 12, '…' );
 	}
 	$pio = ! empty( $p['pioneer'] ) ? '<span class="cvc-honor-pio" title="Người mở đường – người đầu tiên chia sẻ kỳ thi">Người mở đường' . ( (int) $p['pioneer'] > 1 ? ' ×' . (int) $p['pioneer'] : '' ) . '</span>' : '';
+	if ( ! empty( $p['expert'] ) ) {
+		$pio .= '<span class="cvc-honor-pio" title="Chuyên gia đã được Công Viên Chức xác minh">Chuyên gia</span>';
+	}
 
 	$nm = esc_html( $name );
 	if ( ! empty( $p['id'] ) ) {
@@ -191,6 +194,8 @@ function cvc_honor_card( string $size = 'md', string $slot = 'x', int $rid = 0 )
 	echo '<div class="cvc-honor-cta"><a class="cvc-honor-btn" href="' . esc_url( $cta ) . '" data-cvc-go="' . esc_attr( $go ) . '-cta">Bạn đã thi? Ghi tên mình vào bảng tôn vinh</a>';
 	if ( ! $lg ) {
 		echo '<a class="cvc-honor-link" href="' . esc_url( home_url( '/vinh-danh/#nguoi-dong-gop' ) ) . '" data-cvc-go="' . esc_attr( $go ) . '">Xem bảng tôn vinh →</a>';
+	} else {
+		echo '<a class="cvc-honor-link" href="' . esc_url( home_url( '/dang-ky-chuyen-gia/' ) ) . '" data-cvc-go="' . esc_attr( $go ) . '-expert">Bạn là giáo viên? Đăng ký chuyên gia xác minh →</a>';
 	}
 	echo '</div><p class="cvc-honor-note">3 phút ghi lại chủ đề, câu hỏi bạn nhớ sau khi ra khỏi phòng thi – giúp hàng trăm người thi sau.</p></section>';
 
@@ -239,7 +244,7 @@ function cvc_rd_render_experiences( array $recruitment ): void {
 					<div class="cvc-xp-q">
 						<p><span class="cvc-xp-lbl">Tái dựng từ trí nhớ</span> <?php echo esc_html( (string) $q['text'] ); ?></p>
 						<?php if ( ! empty( $q['answer'] ) ) : ?>
-							<p><?php if ( ! empty( $q['verified'] ) ) : ?><span class="cvc-xp-lbl ok">Đáp án đã xác minh</span> <?php echo esc_html( (string) $q['answer'] ); ?><?php echo ! empty( $q['basis'] ) ? ' <small>Căn cứ: ' . esc_html( (string) $q['basis'] ) . '</small>' : ''; ?><?php else : ?><span class="cvc-xp-lbl">Chưa xác minh đáp án</span> Thí sinh nhớ: <?php echo esc_html( (string) $q['answer'] ); ?><?php endif; ?></p>
+							<p><?php if ( ! empty( $q['verified'] ) ) : ?><span class="cvc-xp-lbl ok">Đáp án đã xác minh<?php echo ! empty( $q['verified_by'] ) ? ' – bởi chuyên gia ' . esc_html( (string) $q['verified_by'] ) : ''; ?></span> <?php echo esc_html( (string) $q['answer'] ); ?><?php echo ! empty( $q['basis'] ) ? ' <small>Căn cứ: ' . esc_html( (string) $q['basis'] ) . '</small>' : ''; ?><?php echo ! empty( $q['expert_note'] ) ? ' <small>Ghi chú: ' . esc_html( (string) $q['expert_note'] ) . '</small>' : ''; ?><?php else : ?><span class="cvc-xp-lbl">Chưa xác minh đáp án</span> Thí sinh nhớ: <?php echo esc_html( (string) $q['answer'] ); ?><?php endif; ?></p>
 						<?php endif; ?>
 						<small>Chia sẻ bởi <?php echo esc_html( (string) $q['by'] ); ?><?php echo ! empty( $q['confidence'] ) ? ' · ' . esc_html( (string) $q['confidence'] ) : ''; ?><?php echo ! empty( $q['round'] ) ? ' · ' . esc_html( (string) $q['round'] ) : ''; ?></small>
 					</div>
