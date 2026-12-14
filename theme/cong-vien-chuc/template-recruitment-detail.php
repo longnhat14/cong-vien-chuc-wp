@@ -344,7 +344,15 @@ get_header();
 		</div>
 		<div class="rd-hero-side">
 			<?php if ( $can_cq ) : ?>
-				<?php echo $cq_btn( '＋ Lập kế hoạch ôn cho kỳ thi này', 'rd-btn is-gold is-lg' ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+				<?php
+				// 14/12/2026 (anh Nhật chốt): gộp "Chinh phục" + "Chọn lịch thi" thành 1 việc - chọn lịch thi tạo luôn kế hoạch ôn.
+				$rd_goal = ( cvc_is_logged_in() && function_exists( 'cvc_xp_me' ) ) ? ( cvc_xp_me()['goals'][ $rid ] ?? null ) : null;
+				if ( $rd_goal && function_exists( 'cvc_conquest_url' ) ) :
+					?>
+					<a class="rd-btn is-gold is-lg" href="<?php echo esc_url( cvc_conquest_url( (int) $rd_goal['goal_id'] ) ); ?>">◎ Mở kế hoạch ôn của bạn</a>
+				<?php else : ?>
+					<a class="rd-btn is-gold is-lg" href="#loi-hen" data-cvc-go="rd-hero-plan">＋ Chọn lịch thi &amp; lập kế hoạch ôn</a>
+				<?php endif; ?>
 			<?php endif; ?>
 			<?php if ( '' !== $source_url ) : ?>
 				<a class="rd-btn is-white is-lg" href="<?php echo esc_url( $source_url ); ?>" target="_blank" rel="noopener nofollow">↗ Đọc thông báo gốc</a>

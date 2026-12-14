@@ -311,7 +311,7 @@ function cvc_xp_me(): array {
 	if ( null !== $me ) {
 		return $me;
 	}
-	$me    = array( 'experiences' => array(), 'pledges' => array() );
+	$me    = array( 'experiences' => array(), 'pledges' => array(), 'goals' => array() );
 	$token = function_exists( 'cvc_auth_token' ) ? cvc_auth_token() : null;
 	if ( null === $token ) {
 		return $me;
@@ -320,6 +320,7 @@ function cvc_xp_me(): array {
 	if ( ! empty( $res['ok'] ) ) {
 		$me['experiences'] = (array) ( $res['data']['data'] ?? array() );
 		$me['pledges']     = (array) ( $res['data']['pledges'] ?? array() );
+		$me['goals']       = (array) ( $res['data']['goals'] ?? array() );
 	}
 
 	return $me;
@@ -364,12 +365,13 @@ function cvc_xp_pledge_assets(): void {
 	.cvc-pledge-exams{margin:4px 0 0;padding-left:18px;font-size:14px;line-height:1.55}
 	</style>
 	<script>
-	(function(){var U=<?php echo wp_json_encode( admin_url( 'admin-ajax.php' ) ); ?>,H=<?php echo wp_json_encode( home_url( '/' ) ); ?>;
+	(function(){var U=<?php echo wp_json_encode( admin_url( 'admin-ajax.php' ) ); ?>,H=<?php echo wp_json_encode( home_url( '/' ) ); ?>,C=<?php echo wp_json_encode( function_exists( 'cvc_conquest_url' ) ? cvc_conquest_url() : home_url( '/tai-khoan/' ) ); ?>;
 	function esc(t){var d=document.createElement('div');d.textContent=t==null?'':String(t);return d.innerHTML;}
 	function post(fd,msg,cb){msg.textContent='Đang lưu...';fetch(U,{method:'POST',body:fd,credentials:'same-origin'}).then(function(r){return r.json();}).then(function(j){msg.textContent=(j&&j.data&&j.data.message)||(j&&j.success?'Đã lưu.':'Chưa lưu được, thử lại sau.');if(j&&j.success&&cb)cb(j.data||{});}).catch(function(){msg.textContent='Lỗi mạng, thử lại sau.';});}
 	document.addEventListener('submit',function(e){var f=e.target.closest('[data-pledge-form]');if(!f)return;e.preventDefault();var box=f.closest('.cvc-pledge'),m=box.querySelector('[data-pledge-msg]');
 		var sel=f.querySelector('select[name=tin]');if(sel&&!sel.value){m.textContent='Hãy chọn kỳ thi của bạn.';return;}
 		post(new FormData(f),m,function(d){f.hidden=true;var st=box.querySelector('[data-pledge-state]');if(st)st.hidden=true;var ok=box.querySelector('[data-pledge-done]');if(!ok)return;ok.hidden=false;
+			var pl=d.data&&d.data.plan,pp=ok.querySelector('[data-pledge-plan]');if(pl&&pl.goal_id&&pp){pp.querySelector('a').href=C+(C.indexOf('?')<0?'?':'&')+'ho-so='+pl.goal_id;pp.hidden=false;}
 			var ex=(d.data&&d.data.exams)||[],ul=ok.querySelector('[data-pledge-exams]');if(ul&&ex.length){ul.innerHTML=ex.map(function(x){return '<li><a href="'+esc(H+'thi-trac-nghiem/'+encodeURIComponent(x.slug)+'/')+'">'+esc(x.title)+'</a> · '+esc(x.questions)+' câu</li>';}).join('');ul.hidden=false;var h=ok.querySelector('[data-pledge-exh]');if(h)h.hidden=false;}});});
 	document.addEventListener('change',function(e){var c=e.target.closest('[data-pledge-unknown]');if(!c)return;var d=c.closest('form').querySelector('input[name=exam_date]');d.disabled=c.checked;d.required=!c.checked;if(c.checked)d.value='';});
 	var tm=null;document.addEventListener('input',function(e){var q=e.target.closest('[data-pledge-q]');if(!q)return;clearTimeout(tm);var box=q.closest('.cvc-pledge'),ul=box.querySelector('[data-pledge-res]');
@@ -402,6 +404,8 @@ function cvc_xp_pledge_box( int $rid, string $slot = 'rec', array $rec = array()
 	$back   = 'rec' === $slot ? home_url( strtok( (string) wp_unslash( $_SERVER['REQUEST_URI'] ?? '/' ), '?' ) ) . '#loi-hen' : cvc_xp_url( $rid ) . '#loi-hen'; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
 	$login  = function_exists( 'cvc_login_url' ) ? cvc_login_url( $back ) : wp_login_url( $back );
 	$active = $mine && 'active' === ( $mine['status'] ?? '' );
+	$goal   = $in && $rid ? ( cvc_xp_me()['goals'][ $rid ] ?? null ) : null;
+	$pre    = $active ? (string) ( $mine['exam_date'] ?? '' ) : (string) ( $goal['date'] ?? '' );
 	$cands  = array();
 	if ( $picker && $in ) {
 		$res   = ( new CVC_Api_Client( null, 8 ) )->get( '/api/me/exam-candidates', array(), cvc_auth_token() );
@@ -413,11 +417,12 @@ function cvc_xp_pledge_box( int $rid, string $slot = 'rec', array $rec = array()
 	}
 	?>
 	<div class="cvc-pledge"<?php echo 'rec' === $slot ? ' id="loi-hen"' : ''; ?> data-cvc-slot="pledge-<?php echo esc_attr( $slot ); ?>">
-		<p class="cvc-pledge-h"><b>Chọn lịch thi của bạn</b> – ôn đúng đề, không bỏ lỡ thông báo nào của kỳ thi</p>
+		<p class="cvc-pledge-h"><b>Chọn lịch thi của bạn</b> – có ngay kế hoạch ôn, đề đúng kỳ thi và không bỏ lỡ thông báo nào</p>
 		<?php if ( ! empty( $rec['title'] ) && ! $picker ) : ?>
 			<p class="cvc-pledge-stat">Kỳ thi: <?php if ( ! empty( $rec['slug'] ) && function_exists( 'cvc_recruitment_url' ) ) : ?><a href="<?php echo esc_url( cvc_recruitment_url( (string) $rec['slug'] ) . '#kinh-nghiem-thi' ); ?>"><?php echo esc_html( wp_trim_words( (string) $rec['title'], 22, '…' ) ); ?></a><?php else : ?><?php echo esc_html( (string) $rec['title'] ); ?><?php endif; ?></p>
 		<?php endif; ?>
 		<ul class="cvc-pledge-gain">
+			<li><span><b>Kế hoạch ôn cá nhân cho kỳ thi</b><small>Lộ trình theo văn bản của kỳ thi, chia theo số ngày còn lại; theo dõi tiến độ sẵn sàng.</small></span></li>
 			<li><span><b>Đề ôn miễn phí theo đúng kỳ thi</b><?php echo $own > 0 ? ' – ' . (int) $own . ' đề riêng của kỳ này' : ''; ?><small>Theo vị trí dự tuyển; khi hội đồng công bố danh mục tài liệu, đề được thay bằng đề bám sát danh mục và bạn được báo.</small></span></li>
 			<li><span><b>Báo ngay khi hội đồng tuyển dụng có thông báo mới</b><small>Lịch thi, danh sách đủ điều kiện, kết quả, thay đổi của kỳ thi.</small></span></li>
 			<li><span><b>Đếm ngược đến ngày thi</b><small>Gợi ý ôn còn 30 / 14 / 7 / 3 ngày và lời nhắc chuẩn bị tối trước ngày thi.</small></span></li>
@@ -432,10 +437,11 @@ function cvc_xp_pledge_box( int $rid, string $slot = 'rec', array $rec = array()
 		<?php else : ?>
 			<div data-pledge-state <?php echo $active ? '' : 'hidden'; ?>>
 				<p class="cvc-pledge-ok">✓ Đang theo dõi kỳ thi này<?php echo $active ? ( ! empty( $mine['date'] ) ? ' – ngày thi của bạn: ' . esc_html( (string) $mine['date'] ) : ' – chưa có ngày thi, sẽ báo khi hội đồng công bố lịch' ) : ''; ?>.</p>
-				<p class="cvc-pledge-note"><button type="button" class="cvc-pledge-link" data-pledge-edit><?php echo $active && empty( $mine['date'] ) ? 'Thêm ngày thi' : 'Đổi ngày thi'; ?></button><?php if ( $active ) : ?> · <button type="button" class="cvc-pledge-link" data-pledge-cancel="<?php echo (int) $mine['id']; ?>" data-tin="<?php echo (int) $rid; ?>" data-n="<?php echo esc_attr( $n ); ?>">Bỏ theo dõi</button><?php endif; ?></p>
+				<p class="cvc-pledge-note"><?php if ( $goal && function_exists( 'cvc_conquest_url' ) ) : ?><a href="<?php echo esc_url( cvc_conquest_url( (int) $goal['goal_id'] ) ); ?>"><b>Mở kế hoạch ôn của bạn</b></a> · <?php endif; ?><button type="button" class="cvc-pledge-link" data-pledge-edit><?php echo $active && empty( $mine['date'] ) ? 'Thêm ngày thi' : 'Đổi ngày thi'; ?></button><?php if ( $active ) : ?> · <button type="button" class="cvc-pledge-link" data-pledge-cancel="<?php echo (int) $mine['id']; ?>" data-tin="<?php echo (int) $rid; ?>" data-n="<?php echo esc_attr( $n ); ?>">Dừng nhắc lịch thi</button><?php endif; ?></p>
 			</div>
 			<div data-pledge-done hidden>
 				<p class="cvc-pledge-ok">✓ Đã lưu lịch thi của bạn.</p>
+				<p class="cvc-pledge-note" data-pledge-plan hidden><a href="#"><b>Mở kế hoạch ôn của bạn →</b></a></p>
 				<p class="cvc-pledge-note" data-pledge-exh hidden>Đề ôn dành cho kỳ thi của bạn – bắt đầu ngay:</p>
 				<ul class="cvc-pledge-exams" data-pledge-exams hidden></ul>
 			</div>
@@ -461,15 +467,15 @@ function cvc_xp_pledge_box( int $rid, string $slot = 'rec', array $rec = array()
 					<input type="hidden" name="tin" value="<?php echo (int) $rid; ?>">
 				<?php endif; ?>
 				<div class="cvc-pledge-row">
-					<label>Ngày thi của bạn <input type="date" name="exam_date" required min="<?php echo esc_attr( wp_date( 'Y-m-d' ) ); ?>" value="<?php echo esc_attr( $active ? (string) ( $mine['exam_date'] ?? '' ) : '' ); ?>"></label>
+					<label>Ngày thi của bạn <input type="date" name="exam_date" required min="<?php echo esc_attr( wp_date( 'Y-m-d' ) ); ?>" value="<?php echo esc_attr( $pre ); ?>"></label>
 					<label>Vòng thi <select name="round"><option value="">— Chưa rõ —</option><?php foreach ( array( 'v1' => 'Vòng 1 – Kiến thức chung', 'v2' => 'Vòng 2 – Chuyên ngành', 'phong_van' => 'Phỏng vấn', 'thuc_hanh' => 'Thực hành / giảng dạy' ) as $k => $l ) : ?><option value="<?php echo esc_attr( $k ); ?>" <?php selected( $active && $k === ( $mine['round_key'] ?? '' ) ); ?>><?php echo esc_html( $l ); ?></option><?php endforeach; ?></select></label>
 				</div>
 				<label class="cvc-pledge-chk"><input type="checkbox" name="unknown" value="1" data-pledge-unknown> Chưa biết ngày thi – báo tôi khi hội đồng công bố lịch</label>
-				<button class="cvc-honor-btn" type="submit" data-cvc-go="pledge-<?php echo esc_attr( $slot ); ?>">Nhận đề ôn &amp; cập nhật kỳ thi</button>
+				<button class="cvc-honor-btn" type="submit" data-cvc-go="pledge-<?php echo esc_attr( $slot ); ?>">Lưu lịch thi &amp; lập kế hoạch ôn</button>
 			</form>
 		<?php endif; ?>
 		<p class="cvc-pledge-note" data-pledge-msg aria-live="polite"></p>
-		<p class="cvc-pledge-note">Sau khi thi, mời bạn dành 3 phút ghi lại chủ đề đã ra để giúp người thi sau – tên bạn được ghi danh trên bảng tôn vinh của Công Viên Chức. Bỏ theo dõi bất cứ lúc nào.</p>
+		<p class="cvc-pledge-note">Sau khi thi, mời bạn dành 3 phút ghi lại chủ đề đã ra để giúp người thi sau – tên bạn được ghi danh trên bảng tôn vinh của Công Viên Chức. Dừng nhắc bất cứ lúc nào.</p>
 	</div>
 	<?php
 }
