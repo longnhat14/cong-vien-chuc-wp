@@ -48,6 +48,7 @@ function cvc_ingestion_tabs( string $active ): void {
 		'on-tap'   => array( 'Ôn tập & văn bản', cvc_admin_url( 'thu-thap', null, array( 'xem' => 'on-tap' ) ) ),
 		'ten-mien' => array( 'Nguồn chính thức', cvc_admin_url( 'thu-thap', null, array( 'xem' => 'ten-mien' ) ) ),
 		'dot'      => array( 'Văn bản chưa xác định đợt', cvc_admin_url( 'thu-thap', null, array( 'xem' => 'dot' ) ) ),
+		'kinh-nghiem-thi' => array( 'Kinh nghiệm kỳ thi', cvc_admin_url( 'thu-thap', null, array( 'xem' => 'kinh-nghiem-thi' ) ) ),
 		'bao-cau-sai' => array( 'Báo câu sai', cvc_admin_url( 'thu-thap', null, array( 'xem' => 'bao-cau-sai' ) ) ),
 		'cau-moi'     => array( 'Câu tư duy & xã hội', cvc_admin_url( 'thu-thap', null, array( 'xem' => 'cau-moi' ) ) ),
 		'google-index' => array( 'Google Indexing', cvc_admin_url( 'thu-thap', null, array( 'xem' => 'google-index' ) ) ),

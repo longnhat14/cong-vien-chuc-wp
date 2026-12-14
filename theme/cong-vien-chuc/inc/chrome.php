@@ -303,6 +303,7 @@ function cvc_chrome_footer(): void {
 	<footer class="ch-footer">
 		<div class="ch-container">
 			<?php if ( function_exists( 'cvc_trust_strip' ) ) { cvc_trust_strip( 'footer' ); } // 04/11/2026: dải niềm tin ?>
+			<?php if ( function_exists( 'cvc_honor_card' ) && ! in_array( (string) get_query_var( 'cvc_page' ), array( 'admin', 'admin-ai-settings', 'exam-attempt' ), true ) ) { echo cvc_honor_card( 'strip', 'footer' ); } // phpcs:ignore WordPress.Security.EscapeOutput -- 14/12/2026 tôn vinh người đóng góp ?>
 			<?php if ( function_exists( 'cvc_footer_strip' ) ) { cvc_footer_strip(); } // 12/11/2026: vinh danh tuần + mới đăng ?>
 			<div class="ch-footer-grid">
 				<div><?php cvc_chrome_brand( $ico, true ); ?><p>Nền tảng hỗ trợ ôn thi công chức, viên chức, tra cứu văn bản, tìm tài liệu và theo dõi thông báo tuyển dụng.</p></div>

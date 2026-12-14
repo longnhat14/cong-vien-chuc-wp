@@ -736,6 +736,10 @@ get_header();
 	if ( $gen_sets && function_exists( 'cvc_rd_render_general_sets' ) ) {
 		cvc_rd_render_general_sets( $gen_sets, (bool) $rd_has_official, 'expired' === $status );
 	}
+	// 14/12/2026: kinh nghiệm kỳ thi do thí sinh chia sẻ + thẻ tôn vinh người đóng góp.
+	if ( function_exists( 'cvc_rd_render_experiences' ) ) {
+		cvc_rd_render_experiences( $recruitment );
+	}
 	// 11/12/2026: người dùng gửi tài liệu ôn tập (quản trị duyệt).
 	if ( function_exists( 'cvc_rd_render_syllabus_submit' ) ) {
 		cvc_rd_render_syllabus_submit( $recruitment, $rd_has_official );

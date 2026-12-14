@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // Tăng số này khi thêm/sửa rewrite rule để buộc flush lại đúng 1 lần.
-const CVC_REWRITE_VERSION = '42';
+const CVC_REWRITE_VERSION = '43';
 
 /**
  * Section hợp lệ của /tai-khoan/{section}/ (Phase 10) - map slug tiếng
@@ -369,6 +369,7 @@ function cvc_register_rewrite_rules(): void {
 	add_rewrite_rule( '^bao-cao-tuyen-dung/?$', 'index.php?cvc_page=report-month', 'top' );
 	add_rewrite_rule( '^cau-hay-sai-nhat/?$', 'index.php?cvc_page=hardest', 'top' );
 	add_rewrite_rule( '^moi-cap-nhat/?$', 'index.php?cvc_page=latest', 'top' ); // 12/11/2026
+	add_rewrite_rule( '^kinh-nghiem-thi/?$', 'index.php?cvc_page=exam-experience', 'top' ); // 14/12/2026 kinh nghiệm kỳ thi
 	add_rewrite_rule( '^thach/([A-Za-z0-9]{6,16})/?$', 'index.php?cvc_page=challenge&cvc_thach_code=$matches[1]', 'top' ); // 12/11/2026 thách bạn làm cùng đề
 	add_rewrite_rule( '^nhom-on-thi/([A-Za-z0-9]{6,16})/?$', 'index.php?cvc_page=groups&cvc_group_code=$matches[1]', 'top' ); // 12/11/2026 nhóm ôn thi
 	add_rewrite_rule( '^nhom-on-thi/?$', 'index.php?cvc_page=groups', 'top' );
@@ -571,6 +572,7 @@ function cvc_template_include( string $template ): string {
 		'email-action'          => 'template-email-action.php',
 		'ability-report'        => 'template-ability-report.php',
 		'latest'                => 'template-latest.php',
+		'exam-experience'       => 'template-exam-experience.php',
 		'challenge'             => 'template-challenge.php',
 		'groups'                => 'template-groups.php',
 		'employer'              => 'template-employer.php',

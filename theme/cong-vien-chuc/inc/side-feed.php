@@ -166,6 +166,7 @@ function cvc_side_feed( array $ctx = array(), string $layout = 'side' ): void {
 		} elseif ( 'blog' === $b ) {
 			$html .= cvc_sf_blog_box( cvc_sf_blog_items( $ctx, $compact ? 3 : 5 ), $slot, $target );
 		} elseif ( 'fame' === $b ) {
+			$html .= function_exists( 'cvc_honor_card' ) ? cvc_honor_card( 'md', $slot ) : ''; // 14/12/2026 tôn vinh người đóng góp
 			$html .= cvc_sf_fame_box( $slot, $compact ? 3 : 5, $target );
 		}
 	}
@@ -245,6 +246,7 @@ add_filter(
 		echo '<div class="cvc-post-tail cvc-sf no-autolink">';
 		echo cvc_sf_rec_box( cvc_sf_recs( $fam, (int) ( $lc['province_id'] ?? 0 ), 0, 3 ), 'bp', 3 ); // phpcs:ignore WordPress.Security.EscapeOutput
 		echo cvc_sf_fame_box( 'bp', 3 ); // phpcs:ignore WordPress.Security.EscapeOutput
+		echo function_exists( 'cvc_honor_card' ) ? cvc_honor_card( 'md', 'blog' ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput -- 14/12/2026
 		echo '</div>';
 
 		return $content . (string) ob_get_clean();

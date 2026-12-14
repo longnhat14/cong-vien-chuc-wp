@@ -51,6 +51,7 @@ require_once __DIR__ . '/inc/admin/rec-syllabus.php'; // Tài liệu ôn tập (
 require_once __DIR__ . '/inc/admin/rec-files.php'; // Tệp của tin: tải lên chỉ đăng / đăng và phân tích (13/12/2026)
 require_once __DIR__ . '/inc/admin/recruitment-imports.php';
 require_once __DIR__ . '/inc/admin/question-reports.php';
+require_once __DIR__ . '/inc/admin/exam-experiences.php'; // 14/12/2026
 require_once __DIR__ . '/inc/admin/google-indexing.php'; // Google Indexing API - trang việc làm (12/11/2026)
 require_once __DIR__ . '/inc/admin/index-coverage.php'; // Tình trạng index Google - Search Console (12/11/2026)
 require_once __DIR__ . '/inc/admin/general-questions.php'; // Câu tư duy & xã hội - văn hóa - lịch sử chờ duyệt (02/11/2026)
@@ -104,6 +105,7 @@ require_once __DIR__ . '/inc/post-blocks.php'; // Khối tự cập nhật trong
 require_once __DIR__ . '/inc/blog-hub.php'; // Liên kết nội bộ tới bài viết blog: mục lục, bài liên quan, trang chủ (12/11/2026)
 require_once __DIR__ . '/inc/law-blog.php'; // Trang Điều luật → bài viết blog theo cụm luật, luyện nhanh theo Điều (12/11/2026)
 require_once __DIR__ . '/inc/growth.php'; // Mời bạn bè, thách đấu, nhóm ôn thi (12/11/2026)
+require_once __DIR__ . '/inc/exam-experience.php'; // Kinh nghiệm kỳ thi + bảng tôn vinh người đóng góp (14/12/2026)
 require_once __DIR__ . '/inc/side-feed.php'; // Cột phải dùng chung, dải vinh danh chân trang, /moi-cap-nhat/ (12/11/2026)
 require_once __DIR__ . '/inc/track-pages.php'; // Ôn thi / Luyện thi / Thi thử theo công chức - viên chức (10/12/2026)
 require_once __DIR__ . '/inc/kw-hubs.php'; // Từ khóa chính + liên kết nội bộ, 301 trang lọc, nội dung trang chủ đề (09/12/2026)

@@ -502,6 +502,7 @@ if ( $home_pop['items'] ) :
 <?php endif; ?>
 <?php if ( function_exists( 'cvc_pdf_render_home_block' ) ) { cvc_pdf_render_home_block(); } // Bộ đề PDF (27/10/2026) ?>
 <?php if ( function_exists( 'cvc_render_home_blog' ) ) { cvc_render_home_blog(); } // Cẩm nang mới - liên kết tới bài viết (12/11/2026) ?>
+<?php if ( function_exists( 'cvc_honor_card' ) ) { echo cvc_honor_card( 'lg', 'home' ); } // phpcs:ignore WordPress.Security.EscapeOutput -- Bảng tôn vinh người đóng góp (14/12/2026) ?>
 <?php if ( function_exists( 'cvc_render_home_fame' ) ) { cvc_render_home_fame(); } // Bảng vinh danh tuần (12/11/2026) ?>
 <section class="section-soft">
  <div class="container">
