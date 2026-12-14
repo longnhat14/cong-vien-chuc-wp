@@ -788,6 +788,33 @@ get_header();
 		});
 	}
 
+	// 14/12/2026: thêm nhanh cơ quan tuyển dụng trong form tin.
+	document.querySelectorAll('[data-cvc-quick-agency]').forEach(function (qa) {
+		var box = qa.querySelector('[data-qa-box]'), msg = qa.querySelector('[data-qa-msg]');
+		qa.querySelector('[data-qa-toggle]').addEventListener('click', function () { box.hidden = !box.hidden; if (!box.hidden) { qa.querySelector('[data-qa-name]').focus(); } });
+		qa.querySelector('[data-qa-save]').addEventListener('click', function () {
+			var btn = this, sel = document.getElementById(qa.getAttribute('data-target'));
+			var fd = new FormData();
+			fd.append('action', 'cvc_admin_agency_quick'); fd.append('nonce', nonce);
+			fd.append('name', qa.querySelector('[data-qa-name]').value);
+			fd.append('agency_type', qa.querySelector('[data-qa-type]').value);
+			fd.append('address', qa.querySelector('[data-qa-address]').value);
+			fd.append('province_id', province ? province.value : '');
+			fd.append('admin_unit_id', unit ? unit.value : '');
+			btn.disabled = true; msg.textContent = 'Đang lưu…';
+			fetch(ajaxUrl, { method: 'POST', body: fd, credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (res) {
+				btn.disabled = false;
+				msg.textContent = (res && res.data && res.data.message) || 'Chưa lưu được.';
+				if (res && res.success && sel) {
+					var o = sel.querySelector('option[value="' + res.data.id + '"]');
+					if (!o) { o = document.createElement('option'); o.value = res.data.id; o.textContent = res.data.label; sel.appendChild(o); }
+					sel.value = String(res.data.id); sel.dispatchEvent(new Event('change', { bubbles: true }));
+					box.hidden = true;
+				}
+			}).catch(function () { btn.disabled = false; msg.textContent = 'Lỗi mạng, thử lại.'; });
+		});
+	});
+
 	document.querySelectorAll('[data-cvc-multi-filter]').forEach(function (input) {
 		var box = document.getElementById(input.getAttribute('data-cvc-multi-filter'));
 		input.addEventListener('input', function () {

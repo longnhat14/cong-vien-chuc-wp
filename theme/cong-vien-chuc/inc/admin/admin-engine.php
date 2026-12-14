@@ -492,6 +492,9 @@ function cvc_admin_render_field( array $field, $value, bool $is_create, array $i
 					printf( '<option value="%1$d" %2$s>%3$s</option>', (int) $opt_value, selected( (string) $value, (string) $opt_value, false ), esc_html( $opt_label ) );
 				}
 				echo '</select>';
+				if ( 'relation' === $field['type'] && 'agencies' === ( $field['resource'] ?? '' ) && cvc_admin_can( 'agency.create' ) ) {
+					cvc_admin_quick_agency( $id );
+				}
 				break;
 
 			case 'relation_multi':
@@ -1023,4 +1026,76 @@ function cvc_admin_ajax_units(): void {
 		$out[] = array( 'id' => $uid, 'name' => $name );
 	}
 	wp_send_json_success( $out );
+}
+
+/**
+ * 14/12/2026: thêm nhanh cơ quan tuyển dụng ngay trong form tin (trước đây chỉ chọn được cơ quan đã có -> anh Nhật phải chọn cơ quan gần giống).
+ * Ô không có name -> không gửi kèm form tin; lưu qua AJAX cvc_admin_agency_quick (POST /api/admin/agencies), xong tự chọn cơ quan mới.
+ */
+function cvc_admin_quick_agency( string $select_id ): void {
+	?>
+	<div class="mt-2 text-sm" data-cvc-quick-agency data-target="<?php echo esc_attr( $select_id ); ?>">
+		<button type="button" class="text-acc font-bold" data-qa-toggle>＋ Cơ quan chưa có trong danh sách? Thêm cơ quan mới</button>
+		<div class="mt-2 p-3 rounded-xl border border-slate-300 bg-slate-50 space-y-2" data-qa-box hidden>
+			<input type="text" data-qa-name maxlength="255" class="w-full px-3 py-2 border border-slate-400 rounded-lg bg-white" placeholder="Tên đầy đủ, đúng như thông báo. VD: Ban Quản lý dự án đầu tư – hạ tầng phường Phúc Lợi">
+			<div class="flex flex-wrap gap-2">
+				<select data-qa-type class="px-3 py-2 border border-slate-400 rounded-lg bg-white">
+					<?php foreach ( array( 'other' => 'Đơn vị sự nghiệp / khác', 'department' => 'Sở, ban, ngành', 'ubnd' => 'UBND', 'ubnd_district' => 'UBND cấp xã/phường', 'education' => 'Cơ sở giáo dục', 'health' => 'Y tế', 'provincial_department' => 'Cơ quan cấp tỉnh', 'ministry' => 'Bộ, ngành' ) as $k => $l ) : ?>
+						<option value="<?php echo esc_attr( $k ); ?>"><?php echo esc_html( $l ); ?></option>
+					<?php endforeach; ?>
+				</select>
+				<input type="text" data-qa-address maxlength="255" class="flex-1 min-w-[220px] px-3 py-2 border border-slate-400 rounded-lg bg-white" placeholder="Địa chỉ (không bắt buộc)">
+			</div>
+			<p class="text-ink-muted">Tỉnh/thành và đơn vị hành chính lấy theo ô "Tỉnh/thành", "Đơn vị hành chính" của tin – chọn tỉnh trước. Nếu đã có cơ quan cùng tên trong tỉnh, hệ thống chọn cơ quan đó, không tạo trùng.</p>
+			<p><button type="button" class="px-3 py-1.5 rounded-xl font-bold bg-emerald-600 text-white" data-qa-save>Lưu cơ quan &amp; chọn cho tin này</button> <span data-qa-msg class="ml-2"></span></p>
+		</div>
+	</div>
+	<?php
+}
+
+add_action( 'wp_ajax_cvc_admin_agency_quick', 'cvc_admin_ajax_agency_quick' );
+
+function cvc_admin_ajax_agency_quick(): void {
+	check_ajax_referer( 'cvc_admin_ajax', 'nonce' );
+	if ( ! cvc_admin_is_staff() || ! cvc_admin_can( 'agency.create' ) ) {
+		wp_send_json_error( array( 'message' => 'Bạn không có quyền thêm cơ quan.' ), 403 );
+	}
+	$token = cvc_auth_token();
+	$name  = trim( preg_replace( '/\s+/u', ' ', sanitize_text_field( wp_unslash( (string) ( $_POST['name'] ?? '' ) ) ) ) );
+	$prov  = absint( $_POST['province_id'] ?? 0 );
+	$unit  = absint( $_POST['admin_unit_id'] ?? 0 );
+	if ( mb_strlen( $name ) < 6 ) {
+		wp_send_json_error( array( 'message' => 'Nhập tên cơ quan đầy đủ (ít nhất 6 ký tự).' ), 422 );
+	}
+	if ( ! $prov ) {
+		wp_send_json_error( array( 'message' => 'Chọn Tỉnh/thành của tin trước.' ), 422 );
+	}
+	// Trùng tên trong cùng tỉnh -> dùng cơ quan có sẵn.
+	$found = cvc_admin_api_get( '/api/admin/agencies', array( 'search' => $name, 'province_id' => $prov, 'per_page' => 50 ) );
+	foreach ( (array) ( $found['data']['data']['data'] ?? array() ) as $row ) {
+		if ( mb_strtolower( trim( (string) $row['name'] ) ) === mb_strtolower( $name ) ) {
+			wp_send_json_success( array( 'id' => (int) $row['id'], 'label' => cvc_admin_option_label( 'agencies', $row ), 'message' => 'Đã có cơ quan này – đã chọn cho tin.' ) );
+		}
+	}
+	$type = sanitize_key( (string) ( $_POST['agency_type'] ?? 'other' ) );
+	$body = array_filter(
+		array(
+			'name'          => $name,
+			'slug'          => sanitize_title( $name ) . '-' . strtolower( wp_generate_password( 4, false, false ) ),
+			'code'          => 'MAN-' . strtoupper( wp_generate_password( 10, false, false ) ),
+			'agency_type'   => in_array( $type, array( 'ministry', 'department', 'provincial_department', 'ubnd', 'ubnd_district', 'so', 'education', 'health', 'other' ), true ) ? $type : 'other',
+			'province_id'   => $prov,
+			'admin_unit_id' => $unit ?: null,
+			'address'       => sanitize_text_field( wp_unslash( (string) ( $_POST['address'] ?? '' ) ) ),
+			'status'        => true,
+		),
+		static fn ( $v ) => null !== $v && '' !== $v
+	);
+	$res = cvc_admin_client()->post( '/api/admin/agencies', $body, $token );
+	if ( empty( $res['ok'] ) ) {
+		wp_send_json_error( array( 'message' => cvc_admin_error_message( $res ) ), 422 );
+	}
+	$row = (array) ( $res['data']['data'] ?? array() );
+	delete_transient( 'cvc_admin_opts_' . md5( 'agencies' ) );
+	wp_send_json_success( array( 'id' => (int) ( $row['id'] ?? 0 ), 'label' => cvc_admin_option_label( 'agencies', $row ), 'message' => 'Đã thêm cơ quan và chọn cho tin.' ) );
 }
