@@ -182,6 +182,9 @@ function cvc_auth_end( bool $secure_box = false ): void {
 		</div>
 		<?php
 	endif;
+	if ( function_exists( 'cvc_honor_card' ) ) {
+		echo '<div style="margin-top:14px">' . cvc_honor_card( 'strip', 'auth' ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput -- 14/12/2026: dải tôn vinh người đóng góp
+	}
 	?>
 			</section>
 		</div>
