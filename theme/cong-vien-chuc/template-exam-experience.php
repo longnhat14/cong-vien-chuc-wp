@@ -52,7 +52,7 @@ cvc_honor_css();
 
 	<?php if ( '' !== $cvc_xp_tok ) : ?>
 	<div class="xp-rule" data-xp-unpledge>
-		<p style="margin:0 0 8px"><b>Dừng nhắc lời hẹn chia sẻ?</b> Bạn sẽ không nhận thêm thông báo / email nhắc cho lời hẹn này.</p>
+		<p style="margin:0 0 8px"><b>Dừng nhắc cho kỳ thi này?</b> Bạn sẽ không nhận thêm thông báo / email nhắc theo lịch thi đã chọn.</p>
 		<button type="button" class="cvc-honor-btn" style="border:0;cursor:pointer" data-n="<?php echo esc_attr( wp_create_nonce( 'cvc_xp_pledge_token' ) ); ?>" data-token="<?php echo esc_attr( $cvc_xp_tok ); ?>">Không nhắc nữa</button>
 		<p class="xp-hint" data-msg aria-live="polite"></p>
 		<script>(function(){var w=document.querySelector('[data-xp-unpledge]'),b=w.querySelector('button'),m=w.querySelector('[data-msg]');b.addEventListener('click',function(){b.disabled=true;var fd=new FormData();fd.append('action','cvc_xp_pledge_token');fd.append('n',b.getAttribute('data-n'));fd.append('token',b.getAttribute('data-token'));fetch(<?php echo wp_json_encode( admin_url( 'admin-ajax.php' ) ); ?>,{method:'POST',body:fd,credentials:'same-origin'}).then(function(r){return r.json();}).then(function(j){m.textContent=(j&&j.data&&j.data.message)||'Chưa xử lý được, thử lại sau.';if(!(j&&j.success))b.disabled=false;}).catch(function(){m.textContent='Lỗi mạng, thử lại sau.';b.disabled=false;});});})();</script>
@@ -126,7 +126,7 @@ cvc_honor_css();
 			</fieldset>
 
 			<p class="xp-hint">Tên bạn hiển thị theo <a href="<?php echo esc_url( ( function_exists( 'cvc_account_url' ) ? cvc_account_url( 'profile' ) : home_url( '/tai-khoan/' ) ) ); ?>">cài đặt hồ sơ</a> (đầy đủ, chữ cái đầu hoặc ẩn danh). Mọi đóng góp được duyệt đều được ghi sổ – khi Công Viên Chức có tính năng trả phí, đóng góp của bạn được quy đổi thành quyền lợi.</p>
-			<p><button class="cvc-honor-btn" type="submit" style="border:0;cursor:pointer">Gửi chia sẻ</button></p>
+			<p><button class="cvc-honor-btn" type="submit" style="border:0;cursor:pointer">Gửi chia sẻ &amp; ghi danh trên bảng tôn vinh</button></p>
 			<p class="xp-hint" data-xp-msg aria-live="polite"></p>
 		</form>
 		<script>
@@ -139,7 +139,7 @@ cvc_honor_css();
 	</section>
 
 	<section id="loi-hen" aria-labelledby="xp-pledge-h" class="space-y-3">
-		<h2 id="xp-pledge-h" class="text-xl font-black">Sắp thi? Hẹn chia sẻ sau khi thi</h2>
+		<h2 id="xp-pledge-h" class="text-xl font-black">Sắp thi? Chọn lịch thi của bạn</h2>
 		<div class="xp-guide">
 			<b>Cách ghi nhớ hợp lệ – không vi phạm nội quy thi</b>
 			<ol>
@@ -149,27 +149,19 @@ cvc_honor_css();
 				<li>Tối hôm đó, nếu còn nhớ ý chính câu nào thì bổ sung – không cần nguyên văn.</li>
 			</ol>
 		</div>
-		<?php if ( $cvc_xp_rid ) : ?>
-			<?php cvc_xp_pledge_box( $cvc_xp_rid, 'xp' ); ?>
-		<?php else : ?>
-			<p class="xp-hint">Để hẹn chia sẻ, mở trang tin tuyển dụng của kỳ bạn sắp thi và bấm <b>“Hẹn chia sẻ sau khi thi”</b> trong mục “Kỳ thi đã diễn ra thế nào”. Bạn khai ngày thi của mình – tối hôm trước chúng tôi chúc bạn thi tốt, tối ngày thi nhắc bạn ghi nhanh.</p>
-		<?php endif; ?>
+		<?php cvc_xp_pledge_box( $cvc_xp_rid, 'xp', $cvc_xp_rec, true ); ?>
 		<?php
 		$cvc_xp_plist = array_values( array_filter( (array) $cvc_xp_me['pledges'], static fn ( $p ) => 'active' === ( $p['status'] ?? '' ) ) );
 		if ( $cvc_xp_plist ) :
 			?>
-			<h3 class="text-lg font-black">Lời hẹn của tôi</h3>
+			<h3 class="text-lg font-black">Kỳ thi bạn đang theo dõi</h3>
 			<ul class="xp-list">
 				<?php foreach ( $cvc_xp_plist as $p ) : ?>
 					<li><b><?php echo esc_html( (string) $p['exam'] ); ?></b>
-						<small>Ngày thi <?php echo esc_html( (string) $p['date'] ); ?><?php echo ! empty( $p['round'] ) ? ' · ' . esc_html( (string) $p['round'] ) : ''; ?> ·
-						<?php
-						$dd = (int) $p['days'];
-						echo esc_html( $dd > 0 ? 'còn ' . $dd . ' ngày' : ( 0 === $dd ? 'hôm nay' : 'đã qua ' . abs( $dd ) . ' ngày' ) );
-						?>
-						</small>
+						<?php $dd = null === ( $p['days'] ?? null ) ? null : (int) $p['days']; ?>
+						<small><?php if ( null === $dd ) : ?>Chưa có ngày thi – sẽ báo khi hội đồng công bố lịch<?php else : ?>Ngày thi <?php echo esc_html( (string) $p['date'] ); ?> · <?php echo esc_html( $dd > 0 ? 'còn ' . $dd . ' ngày' : ( 0 === $dd ? 'hôm nay' : 'đã qua ' . abs( $dd ) . ' ngày' ) ); ?><?php endif; ?><?php echo ! empty( $p['round'] ) ? ' · ' . esc_html( (string) $p['round'] ) : ''; ?></small>
 						<?php if ( ! empty( $p['recruitment_id'] ) ) : ?>
-							<small><?php if ( $dd <= 0 ) : ?><a href="<?php echo esc_url( add_query_arg( 'nhanh', 1, cvc_xp_url( (int) $p['recruitment_id'] ) ) ); ?>">Ghi nhanh chia sẻ</a> · <?php endif; ?><a href="<?php echo esc_url( cvc_xp_url( (int) $p['recruitment_id'] ) . '#loi-hen' ); ?>">Đổi ngày / hủy</a><?php echo ! empty( $p['slug'] ) ? ' · <a href="' . esc_url( cvc_recruitment_url( (string) $p['slug'] ) ) . '">Xem tin</a>' : ''; ?></small>
+							<small><?php if ( null !== $dd && $dd <= 0 ) : ?><a href="<?php echo esc_url( add_query_arg( 'nhanh', 1, cvc_xp_url( (int) $p['recruitment_id'] ) ) ); ?>">Ghi nhanh chia sẻ</a> · <?php endif; ?><a href="<?php echo esc_url( cvc_xp_url( (int) $p['recruitment_id'] ) . '#loi-hen' ); ?>">Đổi ngày / bỏ theo dõi</a><?php echo ! empty( $p['slug'] ) ? ' · <a href="' . esc_url( cvc_recruitment_url( (string) $p['slug'] ) ) . '">Xem tin</a>' : ''; ?></small>
 						<?php endif; ?>
 					</li>
 				<?php endforeach; ?>

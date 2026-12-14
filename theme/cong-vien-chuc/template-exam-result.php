@@ -177,8 +177,8 @@ else :
 		<div class="stats"><div class="stat good"><span>Câu trả lời đúng</span><b><?php $e( (int) $c['correct'] ); ?></b></div><div class="stat bad"><span>Câu trả lời sai</span><b><?php $e( (int) $c['wrong'] ); ?></b></div><div class="stat skip"><span>Câu bỏ trống</span><b><?php $e( (int) $c['blank'] ); ?></b></div><div class="stat"><span><?php echo null !== $at['total_score'] ? 'Điểm đạt được' : 'Điểm quy đổi'; ?></span><b><?php $e( $score_lbl ); ?></b></div></div>
 	</div></section>
 
-	<?php if ( ! empty( $r['pledge_recruitment']['id'] ) && function_exists( 'cvc_xp_pledge_box' ) ) : // 14/12/2026: mời hẹn chia sẻ kỳ thi ngay sau khi làm đề của tin ?>
-	<div class="xr-pledge" style="margin:0 0 16px"><?php cvc_xp_pledge_box( (int) $r['pledge_recruitment']['id'], 'result', (array) $r['pledge_recruitment'] ); ?></div>
+	<?php if ( function_exists( 'cvc_xp_pledge_box' ) ) : // 14/12/2026: "Chọn lịch thi của bạn" – mặc định kỳ thi của đề vừa làm, hoặc chọn trong danh sách / gõ tên ?>
+	<div class="xr-pledge" style="margin:0 0 16px"><?php cvc_xp_pledge_box( (int) ( $r['pledge_recruitment']['id'] ?? 0 ), 'result', (array) ( $r['pledge_recruitment'] ?? array() ), true ); ?></div>
 	<?php endif; ?>
 
 	<?php if ( ! empty( $r['parts'] ) && is_array( $r['parts'] ) ) : ?>
