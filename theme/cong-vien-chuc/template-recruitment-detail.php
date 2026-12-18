@@ -354,6 +354,13 @@ get_header();
 					<a class="rd-btn is-gold is-lg" href="#loi-hen" data-cvc-go="rd-hero-plan">＋ Chọn lịch thi &amp; lập kế hoạch ôn</a>
 				<?php endif; ?>
 			<?php endif; ?>
+			<?php
+			// 19/12/2026: lối vào nhanh đề kiến thức chung (đo: có xem nhưng gần như không ai làm vì khối đề nằm cuối trang).
+			$rd_ktc = array_values( array_filter( $gen_sets, static fn ( $e ) => (bool) preg_match( '/^GEN-KTC-\d+$/', (string) ( $e['code'] ?? '' ) ) && 'reference' !== ( $e['link_type'] ?? '' ) ) );
+			if ( $rd_ktc ) :
+				?>
+				<a class="rd-btn is-white is-lg" href="#de-on-tap-chung" data-cvc-go="rd-hero-ktc">✎ <?php echo (int) count( $rd_ktc ); ?> đề kiến thức chung · miễn phí</a>
+			<?php endif; ?>
 			<?php if ( '' !== $source_url ) : ?>
 				<a class="rd-btn is-white is-lg" href="<?php echo esc_url( $source_url ); ?>" target="_blank" rel="noopener nofollow">↗ Đọc thông báo gốc</a>
 			<?php elseif ( $attachments ) : ?>

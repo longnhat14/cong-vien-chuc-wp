@@ -424,18 +424,37 @@ function cvc_rd_render_general_sets( array $gen, bool $has_official, bool $expir
 		<div class="rd-card-head"><h2 id="rd-gen-h"><span class="rd-ico" aria-hidden="true">✎</span><?php echo $has_official ? 'Ôn rộng thêm – đề ôn tập do Công Viên Chức biên soạn' : 'Đề ôn tập do Công Viên Chức biên soạn'; ?></h2></div>
 		<div class="rd-card-body">
 			<?php if ( $expired ) : ?><p class="rd-callout"><span aria-hidden="true">✎</span><span><b>Đã hết hạn nộp hồ sơ</b> – nếu bạn đã nộp, hãy tiếp tục ôn tập cho kỳ thi sắp tới với các bộ đề dưới đây.</span></p><?php endif; ?>
-			<p class="rd-callout is-plain"><span aria-hidden="true">ⓘ</span><span><?php echo $has_official ? 'Đã có danh mục ôn tập chính thức – hãy ưu tiên đề bám sát danh mục ở trên. Các bộ dưới đây để ôn rộng thêm.' : 'Hội đồng tuyển dụng chưa công bố danh mục tài liệu ôn tập cho tin này. Trong lúc chờ, bạn có thể ôn các bộ đề chung dưới đây; khi có danh mục, hệ thống sẽ thêm đề riêng theo danh mục của tin.'; ?> Đây là đề ôn tập bổ trợ do Công Viên Chức biên soạn, <b>không phải đề của Hội đồng tuyển dụng</b>, không phải danh mục ôn tập chính thức và không thay cho đề riêng của từng vị trí.</span></p>
-			<?php foreach ( $groups as $prefix => $g ) : ksort( $g['exams'] ); $n = count( $g['exams'] ); $k = (array) $g['kind']; ?>
-				<div class="rd-block">
-					<h3><?php echo esc_html( (string) ( $k['label'] ?? 'Đề ôn tập' ) . ( 'nganh' === ( $k['kind'] ?? '' ) ? cvc_rd_gen_sector( $prefix ) : '' ) ); ?></h3>
-					<p class="rd-kindline"><span class="rd-kind is-ref">Tham khảo – do Công Viên Chức biên soạn</span> <?php echo esc_html( (string) ( $k['description'] ?? '' ) ); ?> · <?php echo (int) $n; ?> đề × 60 câu<?php echo '' !== $g['basis'] ? ' · ' . esc_html( trim( (string) preg_replace( '/\s*\(job_family=[^)]*\)/', '', $g['basis'] ) ) ) : ''; ?></p>
-					<div class="rd-chipgrid">
-						<?php foreach ( $g['exams'] as $i => $ex ) : ?>
-							<a href="<?php echo esc_url( cvc_exam_url( (string) ( $ex['slug'] ?? '' ) ) ); ?>" title="<?php echo esc_attr( 'Đề ' . $i . '/' . $n . ' · ' . (int) ( $ex['total_questions'] ?? 0 ) . ' câu · ' . (int) ( $ex['duration_minutes'] ?? 0 ) . ' phút' ); ?>">Đề <?php echo (int) $i; ?>/<?php echo (int) $n; ?></a>
-						<?php endforeach; ?>
-					</div>
+			<?php
+			// 19/12/2026: đo thí điểm – 27 lượt xem trang đề GEN nhưng chỉ 1 lượt làm / 7 ngày. Trước đây là lưới 27 ô "Đề n/27" dưới 2 đoạn lưu ý dài;
+			// nay mỗi bộ có 1 nút chính làm ngay (đề đầu tiên), lợi ích rõ, lưới đề thu gọn, lưu ý giữ nguyên ý nhưng ngắn.
+			$cvc_gi = 0;
+			foreach ( $groups as $prefix => $g ) :
+				ksort( $g['exams'] );
+				$n     = count( $g['exams'] );
+				$k     = (array) $g['kind'];
+				$first = reset( $g['exams'] );
+				$fi    = (int) key( $g['exams'] );
+				$mins  = (int) ( $first['duration_minutes'] ?? 60 );
+				$qs    = (int) ( $first['total_questions'] ?? 60 );
+				?>
+				<div class="rd-block rd-gen-set">
+					<h3><?php echo esc_html( (string) ( $k['label'] ?? 'Đề ôn tập' ) . ( 'nganh' === ( $k['kind'] ?? '' ) ? cvc_rd_gen_sector( $prefix ) : '' ) ); ?> <small class="rd-gen-n"><?php echo (int) $n; ?> đề</small></h3>
+					<p class="rd-gen-gain"><?php echo esc_html( $qs . ' câu · ' . $mins . ' phút, tính giờ như phòng thi. Nộp bài là có điểm, đáp án và căn cứ pháp luật cho từng câu – biết ngay phần nào cần ôn thêm. Miễn phí.' ); ?></p>
+					<p class="rd-gen-act"><a class="rd-btn is-gold" href="<?php echo esc_url( cvc_exam_url( (string) ( $first['slug'] ?? '' ) ) ); ?>" data-cvc-go="rd-gen-start-<?php echo esc_attr( strtolower( $prefix ) ); ?>">Làm Đề <?php echo (int) $fi; ?> ngay →</a></p>
+					<details class="rd-gen-more"<?php echo 0 === $cvc_gi && $n <= 4 ? ' open' : ''; ?>><summary>Chọn đề khác trong <?php echo (int) $n; ?> đề</summary>
+						<div class="rd-chipgrid">
+							<?php foreach ( $g['exams'] as $i => $ex ) : ?>
+								<a href="<?php echo esc_url( cvc_exam_url( (string) ( $ex['slug'] ?? '' ) ) ); ?>" title="<?php echo esc_attr( 'Đề ' . $i . '/' . $n . ' · ' . (int) ( $ex['total_questions'] ?? 0 ) . ' câu · ' . (int) ( $ex['duration_minutes'] ?? 0 ) . ' phút' ); ?>">Đề <?php echo (int) $i; ?>/<?php echo (int) $n; ?></a>
+							<?php endforeach; ?>
+						</div>
+					</details>
 				</div>
-			<?php endforeach; ?>
+				<?php
+				$cvc_gi++;
+			endforeach;
+			?>
+			<p class="rd-kindline"><span class="rd-kind is-ref">Tham khảo – do Công Viên Chức biên soạn</span> <?php echo $has_official ? 'Đã có danh mục ôn tập chính thức – ưu tiên đề bám sát danh mục ở trên; các bộ này để ôn rộng thêm.' : 'Hội đồng chưa công bố danh mục tài liệu ôn tập – khi có, hệ thống thêm đề riêng theo danh mục của tin.'; ?> Không phải đề của Hội đồng tuyển dụng, không thay cho đề riêng của từng vị trí.</p>
+			<style>.rd-gen-set h3 .rd-gen-n{font-weight:600;color:#6b7785;font-size:.8em}.rd-gen-gain{margin:4px 0 8px;line-height:1.55}.rd-gen-act{margin:0 0 8px}.rd-gen-more summary{cursor:pointer;font-weight:700;color:#1767aa;font-size:14px;margin:4px 0}.rd-gen-more .rd-chipgrid{margin-top:8px}</style>
 		</div>
 	</section>
 	<?php
