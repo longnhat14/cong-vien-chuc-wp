@@ -145,6 +145,9 @@ function cvc_admin_render_index_coverage(): void {
 	<?php
 	$trend = array();
 	foreach ( (array) ( $d['trend'] ?? array() ) as $r ) {
+		if ( 'recruitment-open' === $r['type'] || 0 === strpos( (string) $r['type'], 'cohort-' ) ) {
+			continue; // dòng tổng hợp riêng (19/12/2026), không cộng vào tổng sitemap.
+		}
 		$day                         = (string) $r['day'];
 		$trend[ $day ]             ??= array( 'impr' => 0, 'total' => 0, 'b_idx' => 0, 'b_chk' => 0 );
 		$trend[ $day ]['impr']      += (int) $r['with_impr'];
@@ -166,6 +169,36 @@ function cvc_admin_render_index_coverage(): void {
 			</tbody></table>
 		</section>
 	<?php endif; ?>
+
+	<?php
+	// 19/12/2026 (PR E): blog theo mùa thi - so nhóm bài theo tuần (lượt hiển thị / bấm cộng dồn 28 ngày của Search Console).
+	$coh_lbl = array( 'cohort-season' => 'Theo mùa thi', 'cohort-y2027' => 'Bài 2027', 'cohort-other' => 'Bài thường' );
+	$coh     = array();
+	foreach ( (array) ( $d['blog_cohorts'] ?? array() ) as $r ) {
+		$coh[ (string) $r['day'] ][ (string) $r['type'] ] = $r;
+	}
+	$sb = function_exists( 'cvc_sb_state' ) ? cvc_sb_state() : array( 'log' => array() );
+	?>
+	<section class="dz-card overflow-x-auto">
+		<h2 class="font-black text-ink mb-1">Blog theo mùa thi</h2>
+		<p class="text-xs text-ink-muted mb-2">Tự viết và tự đăng (tối đa 1 bài theo mùa / ngày, cách nhau 8 giờ). Lượt hiển thị, lượt bấm là tổng 28 ngày gần nhất của cả nhóm, chụp mỗi thứ Hai; "TB / bài" để so công bằng giữa nhóm ít bài và nhiều bài.</p>
+		<?php if ( $coh ) : ?>
+			<table class="text-sm tabular-nums"><thead><tr class="text-left text-xs text-ink-muted"><th class="pr-4">Ngày</th><th class="pr-4">Nhóm</th><th class="pr-4 text-right">Số bài</th><th class="pr-4 text-right">Đã index</th><th class="pr-4 text-right">Có hiển thị</th><th class="pr-4 text-right">Hiển thị 28 ngày</th><th class="pr-4 text-right">Bấm 28 ngày</th><th class="text-right">Bấm TB / bài</th></tr></thead><tbody>
+			<?php foreach ( array_slice( $coh, 0, 16, true ) as $day => $rows ) : ?>
+				<?php foreach ( $coh_lbl as $t => $lbl ) : $r = $rows[ $t ] ?? null; if ( ! $r ) { continue; } ?>
+					<tr class="border-t border-slate-100"><td class="pr-4"><?php echo esc_html( wp_date( 'd/m', strtotime( $day ) ) ); ?></td><td class="pr-4"><?php echo esc_html( $lbl ); ?></td><td class="pr-4 text-right"><?php echo esc_html( $num( $r['total'] ) ); ?></td><td class="pr-4 text-right"><?php echo esc_html( $num( $r['indexed'] ) . '/' . $num( $r['checked'] ) ); ?></td><td class="pr-4 text-right"><?php echo esc_html( $num( $r['with_impr'] ) ); ?></td><td class="pr-4 text-right"><?php echo esc_html( $num( $r['impressions'] ) ); ?></td><td class="pr-4 text-right"><?php echo esc_html( $num( $r['clicks'] ) ); ?></td><td class="text-right"><?php echo esc_html( (int) $r['total'] > 0 ? number_format_i18n( (int) $r['clicks'] / (int) $r['total'], 1 ) : '—' ); ?></td></tr>
+				<?php endforeach; ?>
+			<?php endforeach; ?>
+			</tbody></table>
+		<?php else : ?>
+			<p class="text-sm text-ink-muted">Chưa có ảnh chụp - số liệu đầu tiên có sau lần đồng bộ hằng ngày tới.</p>
+		<?php endif; ?>
+		<?php if ( ! empty( $sb['log'] ) ) : ?>
+			<details class="mt-3"><summary class="text-sm font-bold text-ink cursor-pointer">Nhật ký tự viết (<?php echo (int) count( $sb['log'] ); ?> dòng gần nhất)</summary>
+				<ul class="text-xs text-ink-muted mt-2 space-y-1"><?php foreach ( array_reverse( (array) $sb['log'] ) as $l ) : ?><li><?php echo esc_html( (string) $l ); ?></li><?php endforeach; ?></ul>
+			</details>
+		<?php endif; ?>
+	</section>
 
 	<?php
 	$lk    = (array) ( $d['links'] ?? array() );

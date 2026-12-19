@@ -1,0 +1,24 @@
+--- a/includes/class-pcseo-writer.php
++++ b/includes/class-pcseo-writer.php
+@@ -481,7 +481,8 @@
+ 		if ( ! empty( $b['voice']['words'] ) ) {
+ 			$b['words'] = (int) $b['voice']['words']; // độ dài theo loại bài (bảng chọn giọng).
+ 		}
+-		return $b;
++		// cvc 19/12/2026: theme bổ sung dữ kiện chính thức (blog theo mùa thi) - $b['official'], $b['angle'].
++		return (array) apply_filters( 'pcseo_brief', $b, $job );
+ 	}
+ 
+ 	/** v0.10.1: website chỉ đăng nội dung hướng dẫn, không quảng bá dịch vụ của mình. */
+@@ -632,7 +633,10 @@
+ 			. ( ! empty( $brief['layout']['prompt'] ) ? "BỐ CỤC CỦA BÀI NÀY — \"" . ( $brief['layout']['name'] ?? '' ) . "\" (BẮT BUỘC, ưu tiên hơn mọi quy tắc bố cục chung; bài phải khác hẳn các bài thông thường về cấu trúc và nhịp văn):\n" . $brief['layout']['prompt'] . "\n" : '' )
+ 			. "Trang nội bộ được phép liên kết:\n" . self::links_text( (array) ( $brief['links'] ?? array() ) )
+ 			. ( ! empty( $brief['resources'] ) ? "\n\nTÀI NGUYÊN THẬT CỦA WEBSITE (giới thiệu tự nhiên 2–3 mục phù hợp, chỉ dùng đúng thông tin dưới đây):\n- " . implode( "\n- ", array_map( static fn( $r ) => ( $r['type'] ?? '' ) . ': ' . ( $r['title'] ?? '' ) . ( ! empty( $r['meta'] ) ? ' (' . $r['meta'] . ')' : '' ) . ' — ' . ( $r['url'] ?? '' ), (array) $brief['resources'] ) ) : '' )
+-			. ( ! empty( $brief['facts']['facts'] ) ? "\n\nDỮ LIỆU ĐỘC QUYỀN (từ dữ liệu luyện thi trên " . get_bloginfo( 'name' ) . ', cập nhật ' . $brief['facts']['date'] . ") — chỉ được dùng đúng các con số này:\n- " . implode( "\n- ", $brief['facts']['facts'] ) : '' );
++			. ( ! empty( $brief['facts']['facts'] ) ? "\n\nDỮ LIỆU ĐỘC QUYỀN (từ dữ liệu luyện thi trên " . get_bloginfo( 'name' ) . ', cập nhật ' . $brief['facts']['date'] . ") — chỉ được dùng đúng các con số này:\n- " . implode( "\n- ", $brief['facts']['facts'] ) : '' )
++			// cvc 19/12/2026: dữ kiện chính thức cho bài theo mùa thi.
++			. ( ! empty( $brief['angle'] ) ? "\n\nGÓC ĐỘ BÀI VIẾT: " . $brief['angle'] : '' )
++			. ( ! empty( $brief['official'] ) ? "\n\nDỮ KIỆN CHÍNH THỨC ĐÃ ĐỐI CHIẾU (BẮT BUỘC: mọi ngày tháng, số hiệu văn bản, chỉ tiêu, hạn nộp, số câu, thời gian thi trong bài phải lấy NGUYÊN VĂN từ đây; KHÔNG viết bất kỳ ngày, số hiệu văn bản hay con số nào không có trong dữ kiện; điều gì không có thì viết \"chưa công bố\" hoặc \"xem thông báo gốc\"; khi nêu một kỳ tuyển dụng thì đặt liên kết tới trang tin tương ứng; trích quy định thì ghi rõ Điều, số hiệu văn bản):\n" . $brief['official'] : '' );
+ 	}
+ 
+ 	private static function step_outline( object $job ): void {
