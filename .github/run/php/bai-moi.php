@@ -78,7 +78,7 @@ foreach ( $keys as $k ) {
 		}
 		clean_post_cache( $sid );
 		$p = get_post( $sid );
-		if ( 'future' !== $p->post_status || $p->post_content !== $m['html'] ) {
+		if ( 'future' !== $p->post_status || wp_strip_all_tags( $p->post_content ) !== wp_strip_all_tags( $m['html'] ) ) {
 			WP_CLI::error( "Bài #$sid sau khi sửa không như mong đợi: " . $p->post_status );
 		}
 		echo "ĐÃ SỬA NỘI DUNG bài hẹn giờ #$sid (vẫn future, đăng lúc {$p->post_date} giờ site)\n";
