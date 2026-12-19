@@ -33,6 +33,32 @@ $items       = $search_data['data'] ?? array();
 $total_items = (int) ($search_data['total'] ?? count($items));
 $currentPg   = (int) ($search_data['current_page'] ?? $page);
 $lastPg      = (int) ($search_data['last_page'] ?? 1);
+// 19/12/2026: API tra 'relaxed' khi khong co ket qua khop du moi tu -> noi ro dang hien ket qua gan dung.
+$relaxed = ( is_array( $result ) && ! empty( $result['ok'] ) ) ? (string) ( $result['data']['relaxed'] ?? '' ) : '';
+// Bai blog lien quan (blog khong nam trong API tim kiem): chi o tab Tat ca, trang 1, khi khong co ket qua hoac ket qua gan dung.
+$blog_posts = array();
+if ( $has_query && 'all' === $type && 1 === $page && ( empty( $items ) || '' !== $relaxed ) && mb_strlen( $q ) >= 2 ) {
+	// WP tim theo noi dung nen rat loang -> cham diem theo so tu cua cau tim co trong TIEU DE, chi giu bai khop >= 60% tu.
+	$bw = array_values( array_diff( array_unique( preg_split( '/\s+/u', mb_strtolower( $q ) ) ), array( 'thi', 'ôn', 'đề', 'năm', 'và', 'các', 'của', 'cho', 'về', 'mới', 'nhất' ) ) );
+	$bw = array_values( array_filter( $bw, fn( $w ) => ! preg_match( '/^(19|20)\d\d$/', $w ) ) );
+	$need = max( 2, (int) ceil( count( $bw ) * 0.6 ) );
+	if ( count( $bw ) >= 2 ) {
+		$cands = get_posts( array( 's' => implode( ' ', $bw ), 'post_type' => 'post', 'post_status' => 'publish', 'posts_per_page' => 40, 'no_found_rows' => true, 'ignore_sticky_posts' => true ) );
+		$scored = array();
+		foreach ( $cands as $bp ) {
+			$title = ' ' . preg_replace( '/[^\p{L}\p{N}]+/u', ' ', mb_strtolower( get_the_title( $bp ) ) ) . ' ';
+			$hit   = 0;
+			foreach ( $bw as $w ) {
+				$hit += false !== mb_strpos( $title, ' ' . $w . ' ' ) ? 1 : 0;
+			}
+			if ( $hit >= $need ) {
+				$scored[] = array( $hit, strtotime( $bp->post_date ), $bp );
+			}
+		}
+		usort( $scored, fn( $a, $b ) => array( $b[0], $b[1] ) <=> array( $a[0], $a[1] ) );
+		$blog_posts = array_map( fn( $r ) => $r[2], array_slice( $scored, 0, 4 ) );
+	}
+}
 
 cvc_seo_set_title( $has_query ? sprintf( 'Kết quả tìm kiếm cho "%s"', $q ) : 'Công Cụ Tìm Kiếm Thông Minh AI' );
 
@@ -158,7 +184,11 @@ get_header();
 				<?php else : ?>
 
 					<div class="dz-card flex items-center justify-between text-xs">
-						<span class="text-ink-2">Tìm thấy <strong class="text-acc"><?php echo $total_items; ?></strong> kết quả phù hợp</span>
+						<?php if ( '' !== $relaxed ) : ?>
+							<span class="text-ink-2">Không có kết quả khớp đủ mọi từ. Đang hiện <strong class="text-acc"><?php echo $total_items; ?></strong> kết quả gần đúng cho «<strong class="text-acc"><?php echo esc_html( $relaxed ); ?></strong>»</span>
+						<?php else : ?>
+							<span class="text-ink-2">Tìm thấy <strong class="text-acc"><?php echo $total_items; ?></strong> kết quả phù hợp</span>
+						<?php endif; ?>
 						<span class="text-ink-muted">Trang <?php echo $currentPg; ?> / <?php echo $lastPg; ?></span>
 					</div>
 
@@ -224,6 +254,17 @@ get_header();
 						</nav>
 					<?php endif; ?>
 
+				<?php endif; ?>
+
+				<?php if ( $blog_posts ) : ?>
+					<section class="dz-card space-y-2" aria-label="Bài viết liên quan">
+						<h2 class="text-sm font-black text-ink">Bài viết hướng dẫn liên quan</h2>
+						<ul class="space-y-2">
+							<?php foreach ( $blog_posts as $bp ) : ?>
+								<li><a class="text-acc font-bold hover:underline" href="<?php echo esc_url( get_permalink( $bp ) ); ?>"><?php echo esc_html( get_the_title( $bp ) ); ?></a> <span class="text-xs text-ink-muted">· <?php echo esc_html( get_the_date( 'd/m/Y', $bp ) ); ?></span></li>
+							<?php endforeach; ?>
+						</ul>
+					</section>
 				<?php endif; ?>
 
 			</div>
