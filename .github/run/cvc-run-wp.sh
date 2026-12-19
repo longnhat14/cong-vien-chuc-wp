@@ -18,6 +18,16 @@ case "$CMD" in
   bai-moi-dang-02) PHP=bai-moi.php; MODE=dang; KEY=02; WRITE=1 ;;
   bai-moi-dang-03) PHP=bai-moi.php; MODE=dang; KEY=03; WRITE=1 ;;
   bai-moi-dang-04) PHP=bai-moi.php; MODE=dang; KEY=04; WRITE=1 ;;
+  bai-moi-dang-05) PHP=bai-moi.php; MODE=dang; KEY=05; WRITE=1 ;;
+  bai-moi-dang-06) PHP=bai-moi.php; MODE=dang; KEY=06; WRITE=1 ;;
+  bai-moi-dang-07) PHP=bai-moi.php; MODE=dang; KEY=07; WRITE=1 ;;
+  bai-moi-dang-08) PHP=bai-moi.php; MODE=dang; KEY=08; WRITE=1 ;;
+  bai-moi-dang-09) PHP=bai-moi.php; MODE=dang; KEY=09; WRITE=1 ;;
+  bai-moi-dang-10) PHP=bai-moi.php; MODE=dang; KEY=10; WRITE=1 ;;
+  bai-moi-dang-11) PHP=bai-moi.php; MODE=dang; KEY=11; WRITE=1 ;;
+  bai-moi-dang-12) PHP=bai-moi.php; MODE=dang; KEY=12; WRITE=1 ;;
+  bai-moi-dang-13) PHP=bai-moi.php; MODE=dang; KEY=13; WRITE=1 ;;
+  bai-moi-dang-14) PHP=bai-moi.php; MODE=dang; KEY=14; WRITE=1 ;;
   *) die "Lệnh '$CMD' không nằm trong danh sách cho phép." ;;
 esac
 
