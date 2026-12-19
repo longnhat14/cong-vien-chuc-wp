@@ -1,4 +1,4 @@
-/* Khách làm thử 5 câu không cần đăng nhập (02/11/2026). Chấm ngay trên trình duyệt; phiên + từng câu + rời trang
+/* Khách làm thử 5 câu (trang đề: 10 câu đầu, 19/12/2026) không cần đăng nhập (02/11/2026). Chấm ngay trên trình duyệt; phiên + từng câu + rời trang
    được ghi ở /api/trial/* để đo phễu (làm tiếp / rời đi). Đăng nhập xong phiên được gắn vào tài khoản (cookie cvc_trial_sid). */
 (function () {
   'use strict';
@@ -38,7 +38,8 @@
         setCookie(st.sid);
         el('[data-tr-intro]').hidden = true; el('[data-tr-end]').hidden = true; el('[data-tr-play]').hidden = false;
         show();
-      }).catch(function (e) { err(e.message + ' Thử lại sau ít phút.'); if (b) { b.disabled = false; b.textContent = 'Bắt đầu 5 câu →'; } });
+        st.total = j.data.exam_total || 0;
+      }).catch(function (e) { err(e.message + ' Thử lại sau ít phút.'); if (b) { b.disabled = false; b.textContent = 'Bắt đầu ' + (box.dataset.size || 5) + ' câu →'; } });
     }
 
     function show() {
@@ -85,7 +86,7 @@
       st.done = true;
       var n = st.qs.length;
       el('[data-tr-play]').hidden = true; el('[data-tr-end]').hidden = false;
-      el('[data-tr-end-h]').textContent = 'Bạn đúng ' + st.right + '/' + n + ' câu';
+      el('[data-tr-end-h]').textContent = 'Bạn đúng ' + st.right + '/' + n + ' câu' + (box.dataset.first === '1' && st.total > n ? ' đầu (đề ' + st.total + ' câu)' : '');
       var pct = st.right / n;
       el('[data-tr-end-sub]').textContent = pct >= 0.8 ? 'Rất tốt! Vòng 1 cần đúng từ 30/60 câu (50%). Giữ nhịp 10 câu mỗi ngày để chắc chắn qua ngưỡng.'
         : (pct >= 0.5 ? 'Đang ở quanh ngưỡng qua vòng 1 (đúng từ 50%). Ôn đều 10 câu mỗi ngày, câu sai sẽ tự quay lại để bạn nhớ.'
@@ -97,13 +98,13 @@
 
     var sb = el('[data-tr-start]'); if (sb) sb.addEventListener('click', start);
     el('[data-tr-next]').addEventListener('click', function () { if (st.i >= st.qs.length - 1) finish(); else { st.i++; show(); } });
-    el('[data-tr-again]').addEventListener('click', function () { el('[data-tr-end]').hidden = true; el('[data-tr-intro]').hidden = false; var b = el('[data-tr-start]'); b.disabled = false; b.textContent = 'Bắt đầu 5 câu →'; start(); });
+    var ag = el('[data-tr-again]'); if (ag) ag.addEventListener('click', function () { el('[data-tr-end]').hidden = true; el('[data-tr-intro]').hidden = false; var b = el('[data-tr-start]'); b.disabled = false; b.textContent = 'Bắt đầu ' + (box.dataset.size || 5) + ' câu →'; start(); });
     box.querySelectorAll('[data-tr-cta]').forEach(function (a) {
       a.addEventListener('click', function () {
         event('cta');
         if (a.hasAttribute('data-tr-gate')) {
           var g = document.querySelector(box.dataset.gate);
-          if (g) { g.hidden = false; g.classList.add('is-hl'); g.scrollIntoView({ block: 'start', behavior: 'smooth' }); var h = g.querySelector('h2'); if (h) h.textContent = 'Lưu kết quả và làm tiếp cả đề'; }
+          if (g) { g.hidden = false; g.classList.add('is-hl'); g.scrollIntoView({ block: 'start', behavior: 'smooth' }); var h = g.querySelector('h2'); if (h) h.textContent = box.dataset.first === '1' ? 'Đăng nhập để lưu điểm và làm tiếp từ câu 11' : 'Lưu kết quả và làm tiếp cả đề'; }
         }
       });
     });

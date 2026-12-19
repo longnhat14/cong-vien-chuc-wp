@@ -234,9 +234,10 @@ get_header();
 			<?php if ( $show_gate ) : ?>
 				<?php $back_rel = wp_make_link_relative( $mode_url( $mode_key ) ); ?>
 				<?php
-				// 02/11/2026: khách làm thử 5 câu của đề này ngay, không cần đăng nhập (anh Nhật chốt) - hộp đăng nhập ở dưới.
+				// 02/11/2026: khách làm thử ngay, không cần đăng nhập (anh Nhật chốt) - hộp đăng nhập ở dưới.
+				// 19/12/2026: làm thử 10 câu ĐẦU của đề, có điểm; đăng nhập xong 10 câu được chuyển vào bài, làm tiếp từ câu 11.
 				if ( function_exists( 'cvc_trial_widget' ) && ! $locked ) {
-					cvc_trial_widget( array( 'source' => 'exam', 'ref' => $slug, 'exam' => $slug, 'title' => 'Làm thử 5 câu của đề này', 'sub' => 'Không cần đăng nhập. Chọn đáp án là thấy ngay đúng / sai và giải thích. Muốn làm cả đề và lưu kết quả thì đăng nhập ở dưới.', 'gate' => '#xd-gate', 'autostart' => true ) );
+					cvc_trial_widget( array( 'source' => 'exam', 'ref' => $slug, 'exam' => $slug, 'first' => true, 'title' => 'Làm thử 10 câu đầu của đề này', 'sub' => 'Không cần đăng nhập. Chọn đáp án là thấy ngay đúng / sai, giải thích và điểm. Đăng nhập sau đó: 10 câu này được giữ trong bài, bạn làm tiếp từ câu 11 và lưu điểm.', 'gate' => '#xd-gate', 'autostart' => true ) );
 				}
 				?>
 				<section class="xd-gate" id="xd-gate" aria-labelledby="xd-gate-h">

@@ -233,18 +233,21 @@ function cvc_trial_widget( array $o ): void {
 	$continue = (string) ( $o['continue'] ?? cvc_study_url() );
 	$rel      = wp_make_link_relative( $continue );
 	$htag     = in_array( $o['htag'] ?? 'h2', array( 'h2', 'h3', 'h4' ), true ) ? (string) ( $o['htag'] ?? 'h2' ) : 'h2';
+	// 19/12/2026: 'first' = làm thử N câu ĐẦU của đề (trang đề); đăng nhập xong N câu được chuyển vào bài, làm tiếp từ câu N+1.
+	$first = ! empty( $o['first'] );
+	$size  = $first ? 10 : 5;
 	?>
 	<section class="tr-card" data-trial data-api="<?php echo esc_attr( rtrim( (string) cvc_api_base_url(), '/' ) ); ?>" data-source="<?php echo esc_attr( (string) $o['source'] ); ?>"
 		data-ref="<?php echo esc_attr( (string) ( $o['ref'] ?? '' ) ); ?>" data-exam="<?php echo esc_attr( (string) ( $o['exam'] ?? '' ) ); ?>" data-rec="<?php echo (int) ( $o['recruitment_id'] ?? 0 ); ?>"
-		data-gate="<?php echo esc_attr( (string) ( $o['gate'] ?? '' ) ); ?>" data-autostart="<?php echo ! empty( $o['autostart'] ) ? '1' : '0'; ?>" aria-label="Làm thử 5 câu">
+		data-gate="<?php echo esc_attr( (string) ( $o['gate'] ?? '' ) ); ?>" data-autostart="<?php echo ! empty( $o['autostart'] ) ? '1' : '0'; ?>" data-size="<?php echo (int) $size; ?>" data-first="<?php echo $first ? '1' : '0'; ?>" aria-label="Làm thử <?php echo (int) $size; ?> câu">
 		<div class="tr-intro" data-tr-intro>
 			<span class="st-kicker">LÀM THỬ · KHÔNG CẦN ĐĂNG NHẬP</span>
 			<<?php echo $htag; ?>><?php echo esc_html( (string) ( $o['title'] ?? 'Thử 5 câu trắc nghiệm ngay' ) ); ?></<?php echo $htag; ?>>
 			<p class="st-sub"><?php echo esc_html( (string) ( $o['sub'] ?? 'Chọn đáp án là thấy ngay đúng / sai, giải thích và điều luật căn cứ. Khoảng 3 phút.' ) ); ?></p>
-			<button type="button" class="st-btn is-primary" data-tr-start>Bắt đầu 5 câu →</button>
+			<button type="button" class="st-btn is-primary" data-tr-start>Bắt đầu <?php echo (int) $size; ?> câu →</button>
 		</div>
 		<div class="tr-play" data-tr-play hidden>
-			<div class="tr-bar"><span data-tr-pos>Câu 1/5</span><span class="tr-prog"><i data-tr-prog style="width:0"></i></span><span data-tr-score></span></div>
+			<div class="tr-bar"><span data-tr-pos>Câu 1/<?php echo (int) $size; ?></span><span class="tr-prog"><i data-tr-prog style="width:0"></i></span><span data-tr-score></span></div>
 			<p class="tr-q" data-tr-q></p>
 			<div class="tr-opts" data-tr-opts role="group" aria-label="Các đáp án"></div>
 			<div class="tr-fb" data-tr-fb hidden aria-live="polite"></div>
@@ -256,16 +259,20 @@ function cvc_trial_widget( array $o ): void {
 			<p class="st-sub" data-tr-end-sub></p>
 			<ol class="tr-dots" data-tr-dots></ol>
 			<div class="tr-cta">
-				<p class="tr-cta-h">Lưu kết quả, nhận Bài ôn hôm nay (10 câu) và để câu sai tự quay lại ôn đúng hạn</p>
+				<?php if ( $first ) : ?>
+					<p class="tr-cta-h">Đăng nhập để lưu điểm và làm tiếp từ câu 11 - 10 câu vừa làm được giữ nguyên trong bài, không phải làm lại</p>
+				<?php else : ?>
+					<p class="tr-cta-h">Lưu kết quả, nhận Bài ôn hôm nay (10 câu) và để câu sai tự quay lại ôn đúng hạn</p>
+				<?php endif; ?>
 				<?php if ( ! empty( $o['gate'] ) ) : ?>
-					<button type="button" class="st-btn is-primary" data-tr-cta data-tr-gate>Lưu kết quả &amp; làm tiếp →</button>
+					<button type="button" class="st-btn is-primary" data-tr-cta data-tr-gate><?php echo $first ? 'Lưu điểm &amp; làm tiếp từ câu 11 →' : 'Lưu kết quả &amp; làm tiếp →'; ?></button>
 				<?php else : ?>
 					<a class="st-btn is-primary" data-tr-cta href="<?php echo esc_url( cvc_login_url( $rel ) ); ?>" rel="nofollow">Tiếp tục với Google / email →</a>
 					<a class="st-btn" data-tr-cta href="<?php echo esc_url( add_query_arg( 'redirect_to', rawurlencode( $rel ), cvc_register_url() ) ); ?>" rel="nofollow">Tạo tài khoản miễn phí</a>
 				<?php endif; ?>
-				<button type="button" class="st-btn is-ghost" data-tr-again>Làm 5 câu khác</button>
+				<?php if ( ! $first ) : ?><button type="button" class="st-btn is-ghost" data-tr-again>Làm 5 câu khác</button><?php endif; ?>
 			</div>
-			<p class="st-hint">Miễn phí. 5 câu vừa làm được lưu vào tài khoản ngay khi bạn đăng nhập.</p>
+			<p class="st-hint"><?php echo $first ? 'Miễn phí. Đăng nhập xong bạn vào thẳng bài làm, 10 câu đầu đã điền sẵn đáp án bạn vừa chọn.' : 'Miễn phí. 5 câu vừa làm được lưu vào tài khoản ngay khi bạn đăng nhập.'; ?></p>
 			<?php
 			// 10/12/2026: lựa chọn phụ cho người chưa muốn tạo tài khoản - nhận email tin tuyển dụng theo tỉnh (thu gọn, không lấn nút chính).
 			if ( function_exists( 'cvc_geo_alert_form' ) ) {
