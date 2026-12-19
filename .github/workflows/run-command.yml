@@ -16,6 +16,16 @@ on:
           - bai-moi-dang-02
           - bai-moi-dang-03
           - bai-moi-dang-04
+          - bai-moi-dang-05
+          - bai-moi-dang-06
+          - bai-moi-dang-07
+          - bai-moi-dang-08
+          - bai-moi-dang-09
+          - bai-moi-dang-10
+          - bai-moi-dang-11
+          - bai-moi-dang-12
+          - bai-moi-dang-13
+          - bai-moi-dang-14
       confirm:
         description: 'Chỉ với lệnh ghi: gõ lại đúng tên lệnh để xác nhận'
         required: false
