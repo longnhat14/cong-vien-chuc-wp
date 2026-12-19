@@ -23,7 +23,10 @@ function cvc_bm_meta( string $dir, string $k ): array {
 	return $m;
 }
 function cvc_bm_find( string $slug ): array {
-	return get_posts( array( 'name' => $slug, 'post_type' => 'any', 'post_status' => 'any', 'numberposts' => 5, 'suppress_filters' => true ) );
+	// Đọc thẳng bảng posts: WP_Query ẩn bài hẹn giờ (future) khi chạy WP-CLI không có người dùng,
+	// nên get_posts() không thấy bài đã hẹn giờ và có thể tạo bài trùng.
+	global $wpdb;
+	return $wpdb->get_results( $wpdb->prepare( "SELECT ID, post_type, post_status, post_date FROM {$wpdb->posts} WHERE post_name = %s AND post_status NOT IN ('auto-draft','inherit') LIMIT 5", $slug ) );
 }
 function cvc_bm_ref( string $slug ) {
 	$r = get_posts( array( 'name' => $slug, 'post_type' => 'post', 'post_status' => 'publish', 'numberposts' => 2, 'suppress_filters' => true ) );
@@ -47,7 +50,7 @@ foreach ( $keys as $k ) {
 	echo "== Bài $k: /bai-viet/{$m['slug']}/ ==\n";
 	echo 'Tiêu đề: ' . $m['title'] . "\n";
 	echo 'Nội dung: ' . mb_strlen( wp_strip_all_tags( $m['html'] ) ) . " ký tự chữ\n";
-	echo 'Slug đã có trong WordPress: ' . ( $ex ? count( $ex ) . ' (' . implode( ', ', array_map( static fn( $p ) => '#' . $p->ID . ' ' . $p->post_type . '/' . $p->post_status, $ex ) ) . ')' : 'không' ) . "\n";
+	echo 'Slug đã có trong WordPress: ' . ( $ex ? count( $ex ) . ' (' . implode( ', ', array_map( static fn( $p ) => '#' . $p->ID . ' ' . $p->post_type . '/' . $p->post_status . ( 'future' === $p->post_status ? ' đăng lúc ' . $p->post_date : '' ), $ex ) ) . ')' : 'không' ) . "\n";
 	if ( ! $ref ) {
 		WP_CLI::error( "Không thấy đúng 1 bài tham chiếu đã đăng: {$m['ref_slug']}. Không ghi gì." );
 	}
