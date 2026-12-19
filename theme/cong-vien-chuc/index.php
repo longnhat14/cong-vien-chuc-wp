@@ -591,6 +591,7 @@ if ( $home_pop['items'] ) :
    <article class="job-card"><div class="job-top"><span class="job-org">Sẵn sàng cho kỳ thi</span><span class="deadline" style="background:#e5f5f1;color:#11635e">Bắt đầu ngay</span></div><h3>Ôn tập kiến thức trước khi bước vào kỳ thi</h3><p>Chọn đề phù hợp, làm bài thử và xác định phần kiến thức cần dành thêm thời gian.</p><a class="text-link" href="<?php $a( $u['exams'] ); ?>">Chọn đề luyện tập →</a></article>
    <?php endif; ?>
   </div>
+  <?php if ( function_exists( 'cvc_rec_open_newest' ) ) { cvc_rec_open_newest( 8 ); } // 19/12/2026: 8 tin mới đăng - liên kết thường trực từ trang chủ ?>
  </div>
 </section>
 </main>

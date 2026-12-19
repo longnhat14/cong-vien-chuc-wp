@@ -274,6 +274,16 @@ get_header();
 							<?php cvc_render_round_list( $rounds ); ?>
 						</section>
 					<?php endif; ?>
+					<?php
+					// 19/12/2026: trang 1 của /tuyen-dung/ và /tuyen-dung/{tinh}/ (không lọc thêm): danh sách gọn MỌI tin còn hạn.
+					if ( ! $preset && 1 === $paged && '' === $f['q'] && empty( $f['loai'] ) && '' === $f['phuong-thuc'] && '' === $f['nhom'] && ! $f['luu'] && ! $f['trang-thai'] ) {
+						if ( $rall_id > 0 && function_exists( 'cvc_rec_open_index_province' ) ) {
+							cvc_rec_open_index_province( $rall_id, (string) ( $province_name ?? $rall_short ) );
+						} elseif ( ! $f['tinh'] && function_exists( 'cvc_rec_open_index_all' ) ) {
+							cvc_rec_open_index_all();
+						}
+					}
+					?>
 				</div>
 
 				<div class="ci-pane<?php echo 'exams' === $f['tab'] ? ' is-active' : ''; ?>" id="ci-tab-exams" role="tabpanel">

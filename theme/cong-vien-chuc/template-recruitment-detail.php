@@ -1079,6 +1079,10 @@ get_header();
 
 	<?php if ( function_exists( 'cvc_ci_render_detail_block' ) ) { cvc_ci_render_detail_block( $rid ); } ?>
 	<?php
+	// 19/12/2026: tin còn hạn khác cùng tỉnh - liên kết thường trực (khối "gần bạn" tải bằng JS nên Google không thấy).
+	if ( function_exists( 'cvc_rec_open_siblings' ) ) {
+		cvc_rec_open_siblings( (int) $rid, (int) ( $province['id'] ?? 0 ), (string) ( $province['name'] ?? '' ) );
+	}
 	// 12/11/2026: bài hướng dẫn liên quan (cùng tỉnh / ngành / loại) - liên kết nội bộ tới blog.
 	if ( function_exists( 'cvc_render_blog_related' ) ) {
 		cvc_render_blog_related( implode( ' ', array_filter( array( (string) ( $recruitment['title'] ?? '' ), (string) ( $recruitment['agency']['name'] ?? '' ), (string) ( $recruitment['province']['name'] ?? '' ), (string) ( $type_lbl ?? '' ), implode( ' ', array_slice( array_map( static fn ( $p ) => (string) ( $p['name'] ?? '' ), (array) ( $recruitment['positions'] ?? array() ) ), 0, 5 ) ) ) ) ), 'Bài hướng dẫn liên quan', 3, 'rd-card' );
