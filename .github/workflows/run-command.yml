@@ -1,0 +1,51 @@
+# Nút "Chạy lệnh WordPress": chỉ chạy lệnh trong danh sách cho phép, qua SSH, bằng Secrets sẵn có.
+# Lệnh ghi phải gõ đúng tên lệnh vào ô xác nhận và luôn sao lưu bảng bài viết trước.
+# Repo CÔNG KHAI: script không in host, tài khoản, đường dẫn. Hướng dẫn: .github/RUN-COMMAND.md
+name: Chạy lệnh WordPress
+
+on:
+  workflow_dispatch:
+    inputs:
+      command:
+        description: 'Lệnh (lệnh có chữ "dang" sẽ ghi vào WordPress)'
+        type: choice
+        required: true
+        options:
+          - bai-moi-xem
+          - bai-moi-dang-01
+          - bai-moi-dang-02
+          - bai-moi-dang-03
+          - bai-moi-dang-04
+      confirm:
+        description: 'Chỉ với lệnh ghi: gõ lại đúng tên lệnh để xác nhận'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: run-command-wp
+  cancel-in-progress: false
+
+jobs:
+  run:
+    if: github.repository == 'longnhat14/cong-vien-chuc-wp' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Chạy lệnh
+        env:
+          CMD: ${{ inputs.command }}
+          INPUT_CONFIRM: ${{ inputs.confirm }}
+          CVC_SSH_HOST: ${{ secrets.CVC_SSH_HOST }}
+          CVC_SSH_PORT: ${{ secrets.CVC_SSH_PORT }}
+          CVC_SSH_USER: ${{ secrets.CVC_SSH_USER }}
+          CVC_SSH_KEY: ${{ secrets.CVC_SSH_KEY }}
+          CVC_SSH_KNOWN_HOSTS: ${{ secrets.CVC_SSH_KNOWN_HOSTS }}
+          WP_PATH: ${{ secrets.CVC_WP_PATH }}
+        run: bash .github/run/cvc-run-wp.sh
