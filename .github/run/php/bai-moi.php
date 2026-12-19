@@ -4,6 +4,7 @@
  * Bài MỚI theo câu hỏi Facebook (19/12/2026). Anh Nhật duyệt nội dung trước khi chạy lệnh ghi.
  *   CVC_MODE=xem   chỉ đọc: kiểm slug mới chưa có, xem bài tham chiếu (chuyên mục, tác giả, meta Rank Math).
  *   CVC_MODE=dang  ghi: tạo ĐÚNG 1 post mới (CVC_KEY), lấy chuyên mục + tác giả của bài tham chiếu.
+ *                  JSON có hen_gio_gmt (Y-m-d H:i:s, UTC) thì tạo bài HẸN GIỜ (future) thay vì đăng ngay.
  *                  Không sửa bài nào đang có. Slug đã tồn tại (mọi trạng thái) thì dừng, không ghi gì.
  */
 $mode = (string) getenv( 'CVC_MODE' );
@@ -32,6 +33,13 @@ function cvc_bm_ref( string $slug ) {
 $keys = 'xem' === $mode ? array_map( static fn( $f ) => basename( $f, '.json' ), glob( "$dir/*.json" ) ) : array( $key );
 sort( $keys );
 
+if ( 'xem' === $mode ) {
+	echo 'Múi giờ site: ' . wp_timezone_string() . ' · permalink: ' . get_option( 'permalink_structure' ) . "\n";
+	echo 'DISABLE_WP_CRON: ' . ( defined( 'DISABLE_WP_CRON' ) && DISABLE_WP_CRON ? 'bật (cần cron hệ thống)' : 'tắt (WP-Cron chạy theo lượt truy cập)' ) . "\n";
+	$late = get_posts( array( 'post_status' => 'future', 'post_type' => 'any', 'numberposts' => 50, 'suppress_filters' => true ) );
+	$late = array_filter( $late, static fn( $p ) => strtotime( $p->post_date_gmt . ' UTC' ) < time() - 900 );
+	echo 'Bài hẹn giờ đã quá giờ mà chưa đăng (lỡ lịch): ' . count( $late ) . "\n";
+}
 foreach ( $keys as $k ) {
 	$m   = cvc_bm_meta( $dir, $k );
 	$ex  = cvc_bm_find( $m['slug'] );
@@ -47,17 +55,27 @@ foreach ( $keys as $k ) {
 	echo "Bài tham chiếu {$m['ref_slug']}: #{$ref->ID}, chuyên mục " . implode( ', ', array_map( static fn( $c ) => get_cat_name( $c ) . " ($c)", $cats ) ) . ', tác giả #' . $ref->post_author . "\n";
 	echo '  rank_math_title: ' . ( get_post_meta( $ref->ID, 'rank_math_title', true ) ?: '(trống)' ) . "\n";
 
+	$hg = (string) ( $m['hen_gio_gmt'] ?? '' );
+	if ( '' !== $hg ) {
+		echo 'Hẹn giờ đăng: ' . $hg . ' UTC = ' . get_date_from_gmt( $hg, 'Y-m-d H:i' ) . ' giờ site (' . wp_timezone_string() . ")\n";
+	}
 	if ( 'xem' === $mode ) {
 		continue;
 	}
 	if ( $ex ) {
 		WP_CLI::error( 'Slug đã tồn tại. Không tạo bài trùng, không ghi gì.' );
 	}
+	$future = '' !== $hg;
+	if ( $future && strtotime( $hg . ' UTC' ) < time() + 600 ) {
+		WP_CLI::error( "Giờ hẹn $hg UTC đã qua hoặc quá gần. Không ghi gì." );
+	}
 	$id = wp_insert_post(
 		wp_slash(
 			array(
 				'post_type'     => 'post',
-				'post_status'   => 'publish',
+				'post_status'   => $future ? 'future' : 'publish',
+				'post_date'     => $future ? get_date_from_gmt( $hg ) : '',
+				'post_date_gmt' => $future ? $hg : '',
 				'post_title'    => $m['title'],
 				'post_name'     => $m['slug'],
 				'post_content'  => $m['html'],
@@ -78,8 +96,16 @@ foreach ( $keys as $k ) {
 	update_post_meta( $id, 'cvc_bai_moi', $m['marker'] );
 	clean_post_cache( $id );
 	$p = get_post( $id );
-	if ( ! $p || 'publish' !== $p->post_status || $p->post_name !== $m['slug'] ) {
+	if ( ! $p || ( $future ? 'future' : 'publish' ) !== $p->post_status || $p->post_name !== $m['slug'] || ( $future && $p->post_date_gmt !== $hg ) ) {
 		WP_CLI::error( "Bài #$id tạo ra nhưng trạng thái/slug không như mong đợi: " . ( $p ? $p->post_status . ' ' . $p->post_name : 'không đọc lại được' ) );
+	}
+	if ( $future ) {
+		$next = wp_next_scheduled( 'publish_future_post', array( $id ) );
+		echo "ĐÃ HẸN GIỜ bài #$id: trạng thái future, đăng lúc " . get_date_from_gmt( $p->post_date_gmt, 'd/m/Y H:i' ) . ' giờ site (' . $p->post_date_gmt . " UTC)\n";
+		echo 'Lịch WP-Cron publish_future_post: ' . ( $next ? gmdate( 'Y-m-d H:i', $next ) . ' UTC' : 'KHÔNG THẤY' ) . "\n";
+		echo 'Đường dẫn sau khi đăng: ' . home_url( user_trailingslashit( str_replace( '%postname%', $m['slug'], (string) get_option( 'permalink_structure' ) ) ) ) . "\n";
+		echo "Hủy hẹn (nếu cần): đưa post #$id vào thùng rác trong wp-admin.\n";
+		continue;
 	}
 	do_action( 'litespeed_purge_post', $id );
 	do_action( 'litespeed_purge_url', get_permalink( $id ) );
