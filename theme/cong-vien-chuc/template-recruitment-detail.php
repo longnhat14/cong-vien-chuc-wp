@@ -215,7 +215,7 @@ if ( 'position' === $rd_mode ) {
 	// Thông báo chỉ có 1 vị trí cụ thể / vị trí chung: trang vị trí trùng nội dung -> canonical về trang thông báo.
 	$pos_own = $seo_multi && empty( $position['is_generic'] );
 	cvc_seo_set_canonical( $pos_own ? $here_url : $rec_url );
-	if ( $pos_own ) {
+	if ( $pos_own && $is_open ) { // 19/12/2026: tin hết hạn không gắn JobPosting (yêu cầu của Google cho việc làm đã hết hạn).
 		$jp = cvc_rd_position_jsonld( $recruitment, $position, $here_url );
 		if ( null !== $jp ) {
 			cvc_seo_add_json_ld( $jp );
@@ -260,7 +260,7 @@ if ( 'position' === $rd_mode ) {
 		if ( $list ) {
 			cvc_seo_add_json_ld( array( '@context' => 'https://schema.org', '@type' => 'ItemList', 'name' => 'Vị trí tuyển dụng: ' . $title, 'numberOfItems' => count( $list ), 'itemListElement' => $list ) );
 		}
-	} elseif ( 1 === count( $specific ) ) {
+	} elseif ( 1 === count( $specific ) && $is_open ) { // 19/12/2026: tin hết hạn không gắn JobPosting.
 		// 1 vị trí cụ thể: JobPosting ở trang thông báo, tên việc = tên vị trí (Google: title là tên việc làm).
 		$job_posting = cvc_rd_position_jsonld( $recruitment, $specific[0], $rec_url );
 		if ( null !== $job_posting ) {

@@ -314,10 +314,6 @@ function cvc_kw_hub_section( string $key, array $facts ): void {
 	$faq[] = array( 'Ôn thi ' . $noun . ' trên Công Viên Chức thế nào?', 'Nhiều tin tuyển dụng ' . $noun . ' đang nhận hồ sơ có đề trắc nghiệm riêng, dựng từ văn bản pháp luật mà thông báo và vị trí yêu cầu; ngoài ra có đề kiến thức chung và chuyên ngành. Bạn làm đề luyện tập (xem đáp án, giải thích và căn cứ Điều – khoản ngay sau mỗi câu) hoặc thi thử tính giờ như phòng thi. Đây là đề luyện tập mô phỏng, không phải đề thi chính thức.' );
 	$faq[] = array( 'Thông báo tuyển dụng ' . $noun . ' lấy từ đâu?', 'Phần lớn từ cổng thông tin của cơ quan, đơn vị tuyển dụng (tên miền nhà nước .gov.vn, .edu.vn…) và có link về thông báo gốc; tin chưa có nguồn chính thức được gắn nhãn "Nguồn sưu tầm". Luôn đối chiếu hạn nộp, chỉ tiêu, hồ sơ với thông báo gốc trước khi nộp.' );
 
-	$jsonld = array( '@context' => 'https://schema.org', '@type' => 'FAQPage', 'mainEntity' => array() );
-	foreach ( $faq as $f ) {
-		$jsonld['mainEntity'][] = array( '@type' => 'Question', 'name' => $f[0], 'acceptedAnswer' => array( '@type' => 'Answer', 'text' => $f[1] ) );
-	}
 	?>
 	<section class="cvc-kwhub" aria-labelledby="cvc-kwhub-h">
 		<h2 id="cvc-kwhub-h"><?php echo esc_html( $is_on ? 'Ôn thi, luyện thi ' . $noun . ' 2026' : 'Tuyển dụng ' . $noun . ' 2026: tổng quan' ); ?></h2>
@@ -340,7 +336,7 @@ function cvc_kw_hub_section( string $key, array $facts ): void {
 				<details><summary><?php echo esc_html( $f[0] ); ?></summary><p><?php echo esc_html( $f[1] ); ?></p></details>
 			<?php endforeach; ?>
 		</div>
-		<script type="application/ld+json"><?php echo wp_json_encode( $jsonld, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ); ?></script>
+		<?php // 19/12/2026: bỏ FAQPage JSON-LD - cùng bộ câu hỏi lặp trên nhiều trang hub; Google chỉ hiện FAQ cho trang chính phủ / y tế. ?>
 	</section>
 	<style>
 	.cvc-kwhub{max-width:1180px;margin:32px auto 8px;padding:22px 24px;border:1px solid #dbe4ed;border-radius:16px;background:#fff;color:#14263b;font-size:16px;line-height:1.65;box-sizing:border-box}

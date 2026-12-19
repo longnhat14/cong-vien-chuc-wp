@@ -28,7 +28,14 @@ if ( ! $is_found ) {
 	cvc_seo_set_noindex();
 }
 
-cvc_seo_set_title( $is_found ? (string) $item['title'] : 'Chi tiết bài viết kiến thức' );
+// 19/12/2026 (SEO sau core update 12/2026): hàng nghìn bài cùng tên "Điều 1. Phạm vi điều chỉnh"... của các luật khác nhau
+// -> <title> thêm số hiệu văn bản để mỗi trang có tiêu đề riêng (H1 giữ nguyên).
+$kt_doc_no = $is_found && is_array( $item['legal_document'] ?? null ) ? trim( (string) ( $item['legal_document']['document_number'] ?? '' ) ) : '';
+$kt_title  = $is_found ? (string) $item['title'] : 'Chi tiết bài viết kiến thức';
+if ( '' !== $kt_doc_no && false === mb_stripos( $kt_title, $kt_doc_no ) ) {
+	$kt_title .= ' – ' . $kt_doc_no;
+}
+cvc_seo_set_title( $kt_title );
 
 $topic = $is_found && is_array( $item['topic'] ?? null ) ? $item['topic'] : null;
 
