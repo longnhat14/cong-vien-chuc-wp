@@ -100,8 +100,14 @@ if ( $rh_geo ) {
 	$rh_y     = cvc_rec_year();
 	$rh_open  = (int) ( $hc['open_recruitments'] ?? $rh_geo['open_count'] ?? 0 );
 	$h1       = $preset['h1'] . ' ' . $rh_geo['label'] . ' ' . $rh_y . ( '' !== $fam_label ? ' · ' . mb_strtolower( $fam_label, 'UTF-8' ) : '' );
-	$rh_title = $preset['h1'] . ' ' . $rh_geo['label'] . ' ' . $rh_y . ': ' . ( $rh_open > 0 ? $rh_open . ' thông báo còn hạn nộp' : 'thông báo mới nhất' );
-	$rh_desc  = sprintf( 'Thông báo %s tại %s năm %d từ nguồn chính thức%s: hạn nộp, chỉ tiêu, vị trí, đề trắc nghiệm ôn thi và văn bản cần nắm.', mb_strtolower( $preset['h1'], 'UTF-8' ), $rh_geo['label'], $rh_y, $rh_open > 0 ? ', ' . $rh_open . ' tin còn hạn' : '' );
+	// 19/12/2026: tiêu đề theo cách người dùng gõ trên Google ("tphcm", "hà nội" - không ai gõ "TP. Hà Nội");
+	// chưa có tin còn hạn thì nêu thứ trang vẫn có (lịch thi, đề ôn) thay cho "thông báo mới nhất".
+	$rh_kw    = 'TP. Hồ Chí Minh' === $rh_geo['label'] ? 'TPHCM' : (string) preg_replace( '/^TP\.\s+/u', '', (string) $rh_geo['label'] );
+	$rh_next  = ! empty( $rh_geo['next_deadline'] ) ? wp_date( 'd/m', strtotime( (string) $rh_geo['next_deadline'] ) ) : '';
+	$rh_title = $preset['h1'] . ' ' . $rh_kw . ' ' . $rh_y . ': ' . ( $rh_open > 0 ? $rh_open . ' thông báo còn hạn' . ( '' !== $rh_next ? ', hạn gần nhất ' . $rh_next : '' ) : 'thông báo và đề ôn thi' );
+	$rh_desc  = $rh_open > 0
+		? sprintf( '%d thông báo %s tại %s còn nhận hồ sơ%s, từ nguồn chính thức. Xem chỉ tiêu, hạn nộp và làm đề ôn thi miễn phí.', $rh_open, mb_strtolower( $preset['h1'], 'UTF-8' ), $rh_kw, '' !== $rh_next ? ' (hạn gần nhất ' . $rh_next . ')' : '' )
+		: sprintf( '%s %s %d: các thông báo đã đăng từ nguồn chính thức, đề trắc nghiệm ôn thi miễn phí, nhận email khi có tin mới.', $preset['h1'], $rh_kw, $rh_y );
 	$rh_lead  = cvc_rec_geo_lead( $preset, $rh_geo, $rh_open, (int) ( $hc['open_positions'] ?? 0 ) );
 	// 03/11/2026: hồ sơ cơ quan của tỉnh. Có tin còn hạn -> tin lên đầu, hồ sơ xuống dưới; chưa có tin -> hồ sơ lên trước danh sách.
 	$rh_prof = cvc_rec_geo_profile( $preset_key, (int) $rh_geo['id'] );
@@ -122,7 +128,8 @@ if ( $filtered || $paged > 1 || ( $rh_geo && empty( $rh_geo['indexable'] ) ) ) {
 
 // 03/11/2026: trang tỉnh giao diện v2 (template-rec-geo.php, theo mẫu anh Nhật). Bật cho mọi người bằng tùy chọn
 // cvc_rec_geo_v2 = 1; trước đó xem trước bằng ?giao-dien=moi (noindex). ?giao-dien=cu luôn về giao diện cũ.
-if ( $rh_geo && cvc_rec_geo_v2_active() ) {
+// 19/12/2026: trang ngành theo tỉnh (giáo viên, y tế - không có 'kind') dùng giao diện danh sách, vì v2 dựng theo công chức / viên chức.
+if ( $rh_geo && cvc_rec_geo_v2_active() && ! empty( $preset['api']['kind'] ) ) {
 	if ( isset( $_GET['giao-dien'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
 		cvc_seo_set_noindex();
 	}

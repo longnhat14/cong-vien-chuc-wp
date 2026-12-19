@@ -40,6 +40,7 @@ function cvc_ingestion_date( $value ): string {
 function cvc_ingestion_tabs( string $active ): void {
 	$tabs = array(
 		'queue'  => array( 'Hàng chờ', cvc_admin_url( 'thu-thap' ) ),
+		'chi-so-tuan' => array( 'Chỉ số tuần', cvc_admin_url( 'thu-thap', null, array( 'xem' => 'chi-so-tuan' ) ) ),
 		'nhap-tep' => array( 'Tạo tin từ tệp', cvc_admin_url( 'thu-thap', null, array( 'xem' => 'nhap-tep' ) ) ),
 		'chua-dang' => array( 'Chưa đăng được', cvc_admin_url( 'thu-thap', null, array( 'xem' => 'chua-dang' ) ) ),
 		'tieu-de'   => array( 'Tiêu đề cần sửa', cvc_admin_url( 'thu-thap', null, array( 'xem' => 'tieu-de' ) ) ),

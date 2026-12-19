@@ -48,8 +48,8 @@ function cvc_rec_presets(): array {
 		'hop-dong'  => array( 'path' => 'tuyen-dung/hop-dong', 'label' => 'Tin tuyển hợp đồng lao động', 'chip' => 'Hợp đồng lao động', 'noun' => 'hợp đồng lao động', 'filter' => array( 'loai' => 'contract' ), 'api' => array( 'kind' => 'contract' ), 'rp' => array( 'type' => 'contract' ), 'track' => '', 'h1' => 'Tuyển dụng hợp đồng lao động', 'title' => 'Tuyển dụng hợp đồng lao động, nhân viên hợp đồng ' . $y, 'desc' => 'Thông báo tuyển lao động hợp đồng tại cơ quan hành chính, đơn vị sự nghiệp công lập còn hạn nộp hồ sơ, cập nhật từ nguồn chính thức.', 'lead' => 'Thông báo tuyển lao động hợp đồng tại cơ quan hành chính và đơn vị sự nghiệp công lập còn hạn nộp hồ sơ, lấy từ nguồn chính thức.' ),
 		// 03/11/2026 (5 loại): công an, quân đội - chế độ tuyển dụng riêng (công nhân công an, quân nhân chuyên nghiệp, công nhân và viên chức quốc phòng).
 		'cong-an-quan-doi' => array( 'path' => 'tuyen-dung-cong-an-quan-doi', 'label' => 'Tin tuyển dụng công an, quân đội', 'chip' => 'Công an, quân đội', 'noun' => 'công an, quân đội', 'filter' => array( 'loai' => 'armed' ), 'api' => array( 'kind' => 'armed' ), 'rp' => array( 'type' => 'armed_forces' ), 'track' => '', 'h1' => 'Tuyển dụng công an, quân đội', 'title' => 'Tuyển dụng công an, quân đội ' . $y . ': công nhân công an, quân nhân chuyên nghiệp, hợp đồng', 'desc' => 'Thông báo tuyển dụng của công an, quân đội, biên phòng còn hạn: công nhân công an, quân nhân chuyên nghiệp, công nhân và viên chức quốc phòng, lao động hợp đồng; cập nhật từ nguồn chính thức.', 'lead' => 'Thông báo tuyển dụng của công an, quân đội và bộ đội biên phòng còn hạn nộp hồ sơ, lấy từ nguồn chính thức. Đây là chế độ tuyển dụng riêng, không phải thi tuyển công chức, viên chức.' ),
-		'giao-vien' => array( 'path' => 'tuyen-giao-vien', 'label' => 'Tin tuyển giáo viên', 'chip' => 'Giáo viên', 'noun' => 'giáo viên', 'filter' => array( 'nhom' => 'education' ), 'api' => array( 'job_family' => 'education' ), 'rp' => array( 'family' => 'education' ), 'track' => 'giao-vien', 'h1' => 'Tuyển dụng giáo viên', 'title' => 'Tuyển dụng giáo viên ' . $y . ': mầm non, tiểu học, THCS, THPT', 'desc' => 'Thông báo tuyển dụng giáo viên mầm non, tiểu học, THCS, THPT, giảng viên còn hạn; kèm đề trắc nghiệm theo vị trí và văn bản ngành giáo dục cần ôn.', 'lead' => 'Thông báo tuyển dụng giáo viên mầm non, tiểu học, THCS, THPT và giảng viên còn hạn nộp hồ sơ, lấy từ nguồn chính thức. Mỗi tin kèm hạn nộp, đề trắc nghiệm theo cấp học và văn bản ngành giáo dục.' ),
-		'y-te'      => array( 'path' => 'tuyen-dung-y-te', 'label' => 'Tin tuyển ngành y tế', 'chip' => 'Y tế', 'noun' => 'ngành y tế', 'filter' => array( 'nhom' => 'health' ), 'api' => array( 'job_family' => 'health' ), 'rp' => array( 'family' => 'health' ), 'track' => 'y-te', 'h1' => 'Tuyển dụng ngành y tế', 'title' => 'Tuyển dụng ngành y tế ' . $y . ': bác sĩ, điều dưỡng, hộ sinh, dược', 'desc' => 'Thông báo tuyển dụng bác sĩ, điều dưỡng, hộ sinh, kỹ thuật y, dược tại bệnh viện, trung tâm y tế công lập còn hạn; kèm đề ôn theo luật ngành y.', 'lead' => 'Thông báo tuyển dụng bác sĩ, điều dưỡng, hộ sinh, kỹ thuật y, dược tại bệnh viện và trung tâm y tế công lập còn hạn nộp hồ sơ, lấy từ nguồn chính thức.' ),
+		'giao-vien' => array( 'path' => 'tuyen-giao-vien', 'geo' => true, 'label' => 'Tin tuyển giáo viên', 'chip' => 'Giáo viên', 'noun' => 'giáo viên', 'filter' => array( 'nhom' => 'education' ), 'api' => array( 'job_family' => 'education' ), 'rp' => array( 'family' => 'education' ), 'track' => 'giao-vien', 'h1' => 'Tuyển dụng giáo viên', 'title' => 'Tuyển dụng giáo viên ' . $y . ': mầm non, tiểu học, THCS, THPT', 'desc' => 'Thông báo tuyển dụng giáo viên mầm non, tiểu học, THCS, THPT, giảng viên còn hạn; kèm đề trắc nghiệm theo vị trí và văn bản ngành giáo dục cần ôn.', 'lead' => 'Thông báo tuyển dụng giáo viên mầm non, tiểu học, THCS, THPT và giảng viên còn hạn nộp hồ sơ, lấy từ nguồn chính thức. Mỗi tin kèm hạn nộp, đề trắc nghiệm theo cấp học và văn bản ngành giáo dục.' ),
+		'y-te'      => array( 'path' => 'tuyen-dung-y-te', 'geo' => true, 'label' => 'Tin tuyển ngành y tế', 'chip' => 'Y tế', 'noun' => 'ngành y tế', 'filter' => array( 'nhom' => 'health' ), 'api' => array( 'job_family' => 'health' ), 'rp' => array( 'family' => 'health' ), 'track' => 'y-te', 'h1' => 'Tuyển dụng ngành y tế', 'title' => 'Tuyển dụng ngành y tế ' . $y . ': bác sĩ, điều dưỡng, hộ sinh, dược', 'desc' => 'Thông báo tuyển dụng bác sĩ, điều dưỡng, hộ sinh, kỹ thuật y, dược tại bệnh viện, trung tâm y tế công lập còn hạn; kèm đề ôn theo luật ngành y.', 'lead' => 'Thông báo tuyển dụng bác sĩ, điều dưỡng, hộ sinh, kỹ thuật y, dược tại bệnh viện và trung tâm y tế công lập còn hạn nộp hồ sơ, lấy từ nguồn chính thức.' ),
 	);
 }
 
@@ -84,14 +84,17 @@ function cvc_rec_geo_label( string $name ): string {
 /** Danh sách 34 tỉnh của 1 loại preset, khóa = slug ngắn. */
 function cvc_rec_geo_provinces( string $preset_key ): array {
 	$pr = cvc_rec_presets()[ $preset_key ] ?? null;
-	if ( ! $pr || empty( $pr['geo'] ) || empty( $pr['api']['kind'] ) ) {
+	// 19/12/2026: trang ngành theo tỉnh (giáo viên, y tế) dùng job_family thay cho kind.
+	$geo_q = ! empty( $pr['api']['kind'] ) ? array( 'kind' => $pr['api']['kind'] ) : ( ! empty( $pr['api']['job_family'] ) ? array( 'job_family' => $pr['api']['job_family'] ) : array() );
+	if ( ! $pr || empty( $pr['geo'] ) || ! $geo_q ) {
 		return array();
 	}
 	static $memo = array();
 	if ( isset( $memo[ $preset_key ] ) ) {
 		return $memo[ $preset_key ];
 	}
-	$res  = cvc_ci_api( '/api/career/geo', array( 'kind' => $pr['api']['kind'] ), null, 10, 900 );
+	$res  = cvc_ci_api( '/api/career/geo', $geo_q, null, 10, 900 );
+	$fam  = isset( $geo_q['job_family'] );
 	$rows = $res['ok'] ? (array) ( $res['data']['data']['provinces'] ?? array() ) : array();
 	$out  = array();
 	foreach ( $rows as $r ) {
@@ -103,6 +106,10 @@ function cvc_rec_geo_provinces( string $preset_key ): array {
 		$r['label']    = cvc_rec_geo_label( (string) $r['name'] );
 		// 03/11/2026: index khi có tin còn hạn, hoặc >= 3 tin / 12 tháng, hoặc có hồ sơ cơ quan đủ (nội dung riêng của tỉnh).
 		$r['indexable'] = (int) ( $r['open_count'] ?? 0 ) > 0 || (int) ( $r['recent_count'] ?? 0 ) >= cvc_rec_geo_min_recent() || ! empty( $r['profile_ok'] );
+		if ( $fam ) {
+			// Trang ngành theo tỉnh chỉ index khi đang có tin còn hạn VÀ >= 6 tin của ngành trong 12 tháng (tránh trang mỏng).
+			$r['indexable'] = (int) ( $r['open_count'] ?? 0 ) > 0 && (int) ( $r['recent_count'] ?? 0 ) >= 6;
+		}
 		$out[ $short ] = $r;
 	}
 	uasort( $out, static fn ( $a, $b ) => strcmp( remove_accents( $a['label'] ), remove_accents( $b['label'] ) ) );

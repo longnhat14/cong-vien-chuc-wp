@@ -301,6 +301,8 @@ get_header();
 				cvc_admin_render_general_questions();
 			} elseif ( 'google-index' === $cvc_ing_view ) {
 				cvc_admin_render_google_indexing();
+			} elseif ( 'chi-so-tuan' === $cvc_ing_view ) {
+				cvc_admin_render_weekly_metrics();
 			} elseif ( 'index-google' === $cvc_ing_view ) {
 				cvc_admin_render_index_coverage();
 			} elseif ( 'kinh-nghiem-thi' === $cvc_ing_view ) {

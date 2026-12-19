@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // Tăng số này khi thêm/sửa rewrite rule để buộc flush lại đúng 1 lần.
-const CVC_REWRITE_VERSION = '45';
+const CVC_REWRITE_VERSION = '46'; // 19/12/2026: /tuyen-giao-vien/{tinh}/, /tuyen-dung-y-te/{tinh}/
 
 /**
  * Section hợp lệ của /tai-khoan/{section}/ (Phase 10) - map slug tiếng

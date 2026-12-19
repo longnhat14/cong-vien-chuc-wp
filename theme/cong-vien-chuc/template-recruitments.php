@@ -126,9 +126,9 @@ get_header();
 					<?php if ( $rall_id ) : ?>
 						<p><?php echo esc_html( ( $rall_open > 0 ? 'Có ' . $rall_open . ' thông báo tuyển dụng tại ' . $rall_label . ' đang nhận hồ sơ' : 'Thông báo tuyển dụng tại ' . $rall_label ) . ' - công chức, viên chức, lao động hợp đồng và đơn vị khác - lấy từ nguồn chính thức, kèm hạn nộp, chỉ tiêu và đề ôn thi theo từng tin.' ); ?></p>
 						<p class="ci-meta" aria-label="Theo loại tại <?php echo esc_attr( $rall_label ); ?>">
-							<?php foreach ( array( 'vien-chuc' => 'viên chức', 'cong-chuc' => 'công chức' ) as $rk => $rn ) : ?>
+							<?php foreach ( array( 'vien-chuc' => 'viên chức', 'cong-chuc' => 'công chức', 'giao-vien' => 'giáo viên', 'y-te' => 'ngành y tế' ) as $rk => $rn ) : ?>
 								<?php $rg = function_exists( 'cvc_rec_geo_by_id' ) ? cvc_rec_geo_by_id( $rk, $rall_id ) : null; ?>
-								<?php if ( $rg ) : ?><a class="ci-pill is-blue" href="<?php echo esc_url( cvc_rec_geo_url( $rk, (string) $rg['short'] ) ); ?>" data-cvc-go="rall-type"><?php echo esc_html( 'Tuyển dụng ' . $rn . ' ' . $rall_label . ( (int) ( $rg['open_count'] ?? 0 ) > 0 ? ' (' . (int) $rg['open_count'] . ')' : '' ) ); ?></a> <?php endif; ?>
+								<?php if ( $rg && ( in_array( $rk, array( 'vien-chuc', 'cong-chuc' ), true ) || ! empty( $rg['indexable'] ) ) ) : // 19/12/2026: giáo viên, y tế chỉ khi trang ngành đủ tin ?><a class="ci-pill is-blue" href="<?php echo esc_url( cvc_rec_geo_url( $rk, (string) $rg['short'] ) ); ?>" data-cvc-go="rall-type"><?php echo esc_html( 'Tuyển dụng ' . $rn . ' ' . $rall_label . ( (int) ( $rg['open_count'] ?? 0 ) > 0 ? ' (' . (int) $rg['open_count'] . ')' : '' ) ); ?></a> <?php endif; ?>
 							<?php endforeach; ?>
 							<a class="ci-pill is-gray" href="<?php echo esc_url( cvc_rec_preset_url( 'hop-dong', 1, array( 'tinh' => $rall_id ) ) ); ?>">Lao động hợp đồng</a>
 						</p>
