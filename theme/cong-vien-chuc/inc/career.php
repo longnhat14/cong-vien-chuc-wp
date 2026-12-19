@@ -389,7 +389,7 @@ function cvc_rec_geo_render_profile( string $preset_key, array $preset, array $g
 		<section class="rh-faq" aria-labelledby="rh-faq-h">
 			<div class="rh-sec-head"><h2 id="rh-faq-h">Câu hỏi thường gặp</h2></div>
 			<?php foreach ( $faq as $qa ) : ?><details><summary><?php echo esc_html( $qa['q'] ); ?></summary><p><?php echo esc_html( $qa['a'] ); ?></p></details><?php endforeach; ?>
-			<script type="application/ld+json"><?php echo wp_json_encode( array( '@context' => 'https://schema.org', '@type' => 'FAQPage', 'mainEntity' => array_map( static fn ( $qa ) => array( '@type' => 'Question', 'name' => $qa['q'], 'acceptedAnswer' => array( '@type' => 'Answer', 'text' => $qa['a'] ) ), $faq ) ), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ); ?></script>
+			<?php // 19/12/2026: bỏ FAQPage JSON-LD (câu hỏi mẫu lặp trên ~136 trang tỉnh). ?>
 		</section>
 		<?php
 	endif;

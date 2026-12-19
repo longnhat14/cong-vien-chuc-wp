@@ -411,7 +411,7 @@ get_header();
 				<section class="rg-panel rg-faq" id="cau-hoi">
 					<h2 class="rg-title"><?php echo $rg_ic( 'help' ); // phpcs:ignore ?> Câu hỏi thường gặp</h2>
 					<?php foreach ( $rg_faq as $qa ) : ?><details><summary><?php echo esc_html( $qa['q'] ); ?></summary><p><?php echo esc_html( $qa['a'] ); ?></p></details><?php endforeach; ?>
-					<script type="application/ld+json"><?php echo wp_json_encode( array( '@context' => 'https://schema.org', '@type' => 'FAQPage', 'mainEntity' => array_map( static fn ( $qa ) => array( '@type' => 'Question', 'name' => $qa['q'], 'acceptedAnswer' => array( '@type' => 'Answer', 'text' => $qa['a'] ) ), $rg_faq ) ), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ); ?></script>
+					<?php // 19/12/2026: bỏ FAQPage JSON-LD (câu hỏi mẫu lặp trên các trang tỉnh). ?>
 				</section>
 			<?php endif; ?>
 		</div>
