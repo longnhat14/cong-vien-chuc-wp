@@ -40,6 +40,7 @@ done
 # 3. Gói việc: job.sh + file PHP + nội dung bài.
 W=$(mktemp -d); JOB="$W/job"; mkdir -p "$JOB"
 cp "$HERE/php/$PHP" "$JOB/run.php"
+cp "$HERE/php/_backup.php" "$JOB/_backup.php"
 cp -r "$HERE/noi-dung" "$JOB/noi-dung"
 {
   echo '#!/bin/bash'
@@ -57,22 +58,11 @@ command -v wp >/dev/null || { echo "Máy chủ không có WP-CLI."; exit 2; }
 echo "Lệnh: $CMD · bắt đầu $(date -u +%FT%TZ) (UTC)"
 BK=""
 if [ "$WRITE" = 1 ]; then
-  echo "== Sao lưu bảng bài viết =="
-  P=$(wp db prefix 2>/dev/null) || { echo "Không đọc được tiền tố bảng. Dừng."; exit 3; }
+  echo "== Sao lưu bảng bài viết (posts + postmeta, PHP) =="
   mkdir -p ~/backups/cvc-wp-bai && chmod 700 ~/backups/cvc-wp-bai
   BK=~/backups/cvc-wp-bai/$(date +%Y%m%d_%H%M%S)-truoc-$CMD
-  wp db export - --tables="${P}posts,${P}postmeta" 2>/dev/null | gzip > "$BK.sql.gz"
-  ok=1
-  gzip -t "$BK.sql.gz" 2>/dev/null || ok=0
-  for t in "${P}posts" "${P}postmeta"; do
-    zgrep -q "CREATE TABLE \`$t\`" "$BK.sql.gz" || ok=0
-  done
-  n=$(zgrep -c '^INSERT INTO' "$BK.sql.gz" || true)
-  [ "${n:-0}" -gt 0 ] || ok=0
-  zgrep -q 'Dump completed' "$BK.sql.gz" && dc="có" || dc="không (WP-CLI có thể tắt chú thích)"
-  echo "file=$(basename "$BK.sql.gz") · $(du -h "$BK.sql.gz" | cut -f1) · $n dòng INSERT · Dump completed: $dc"
-  [ "$ok" = 1 ] || { echo "Sao lưu KHÔNG hợp lệ. Dừng, không ghi gì."; exit 3; }
-  echo "KET_QUA=HOP_LE"
+  out=$(CVC_BK="$BK.jsonl.gz" wp eval-file "$D/_backup.php" 2>&1); echo "$out" | sed "s#$HOME#~#g"
+  grep -q '^KET_QUA=HOP_LE$' <<<"$out" || { echo "Sao lưu KHÔNG hợp lệ. Dừng, không ghi gì."; exit 3; }
 fi
 echo "== Chạy =="
 CVC_MODE="$MODE" CVC_KEY="$KEY" CVC_DIR="$D/noi-dung" CVC_BACKUP="${BK:+$BK.post.json}" wp eval-file "$D/run.php" 2>&1
