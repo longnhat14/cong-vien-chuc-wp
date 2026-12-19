@@ -28,6 +28,8 @@ case "$CMD" in
   bai-moi-dang-12) PHP=bai-moi.php; MODE=dang; KEY=12; WRITE=1 ;;
   bai-moi-dang-13) PHP=bai-moi.php; MODE=dang; KEY=13; WRITE=1 ;;
   bai-moi-dang-14) PHP=bai-moi.php; MODE=dang; KEY=14; WRITE=1 ;;
+  bai-moi-sua-05) PHP=bai-moi.php; MODE=sua; KEY=05; WRITE=1 ;;
+  bai-moi-sua-07) PHP=bai-moi.php; MODE=sua; KEY=07; WRITE=1 ;;
   *) die "Lệnh '$CMD' không nằm trong danh sách cho phép." ;;
 esac
 

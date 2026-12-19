@@ -4,13 +4,15 @@
  * Bài MỚI theo câu hỏi Facebook (19/12/2026). Anh Nhật duyệt nội dung trước khi chạy lệnh ghi.
  *   CVC_MODE=xem   chỉ đọc: kiểm slug mới chưa có, xem bài tham chiếu (chuyên mục, tác giả, meta Rank Math).
  *   CVC_MODE=dang  ghi: tạo ĐÚNG 1 post mới (CVC_KEY), lấy chuyên mục + tác giả của bài tham chiếu.
+ *   CVC_MODE=sua   ghi: chỉ thay NỘI DUNG của 1 bài đang HẸN GIỜ (future) do lệnh này tạo (meta cvc_bai_moi khớp).
+ *                  Không đụng bài đã đăng hay bài khác.
  *                  JSON có hen_gio_gmt (Y-m-d H:i:s, UTC) thì tạo bài HẸN GIỜ (future) thay vì đăng ngay.
  *                  Không sửa bài nào đang có. Slug đã tồn tại (mọi trạng thái) thì dừng, không ghi gì.
  */
 $mode = (string) getenv( 'CVC_MODE' );
 $key  = (string) getenv( 'CVC_KEY' );
 $dir  = rtrim( (string) getenv( 'CVC_DIR' ), '/' );
-if ( ! in_array( $mode, array( 'xem', 'dang' ), true ) || ! is_dir( $dir ) ) {
+if ( ! in_array( $mode, array( 'xem', 'dang', 'sua' ), true ) || ! is_dir( $dir ) ) {
 	WP_CLI::error( 'Thiếu tham số.' );
 }
 
@@ -63,6 +65,23 @@ foreach ( $keys as $k ) {
 		echo 'Hẹn giờ đăng: ' . $hg . ' UTC = ' . get_date_from_gmt( $hg, 'Y-m-d H:i' ) . ' giờ site (' . wp_timezone_string() . ")\n";
 	}
 	if ( 'xem' === $mode ) {
+		continue;
+	}
+	if ( 'sua' === $mode ) {
+		if ( 1 !== count( $ex ) || 'future' !== $ex[0]->post_status || get_post_meta( (int) $ex[0]->ID, 'cvc_bai_moi', true ) !== $m['marker'] ) {
+			WP_CLI::error( 'Chỉ sửa được đúng 1 bài HẸN GIỜ do lệnh này tạo. Không ghi gì.' );
+		}
+		$sid = (int) $ex[0]->ID;
+		$r   = wp_update_post( wp_slash( array( 'ID' => $sid, 'post_content' => $m['html'] ) ), true );
+		if ( is_wp_error( $r ) ) {
+			WP_CLI::error( 'Không sửa được: ' . $r->get_error_message() );
+		}
+		clean_post_cache( $sid );
+		$p = get_post( $sid );
+		if ( 'future' !== $p->post_status || $p->post_content !== $m['html'] ) {
+			WP_CLI::error( "Bài #$sid sau khi sửa không như mong đợi: " . $p->post_status );
+		}
+		echo "ĐÃ SỬA NỘI DUNG bài hẹn giờ #$sid (vẫn future, đăng lúc {$p->post_date} giờ site)\n";
 		continue;
 	}
 	if ( $ex ) {
