@@ -19,7 +19,7 @@ defined( 'ABSPATH' ) || exit;
 const CVC_GC_TTL   = 900;
 const CVC_GC_PAGES = array(
 	'recruitments', 'recruitment-detail', 'recruitment-round', 'recruitment-positions', 'recruitment-position',
-	'legal-documents', 'legal-document-detail', 'report-month', 'sector', 'pdf-sets', 'pdf-set-detail',
+	'legal-documents', 'legal-document-detail', 'report-month', 'sector', 'pdf-sets', 'pdf-set-detail', 'essay-set',
 	'topics', 'topic-detail', 'knowledge', 'knowledge-detail', 'documents', 'document-detail',
 	'vtvl', 'salary', 'latest', 'hardest', 'privacy', 'terms',
 );

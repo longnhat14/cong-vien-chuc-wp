@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // Tăng số này khi thêm/sửa rewrite rule để buộc flush lại đúng 1 lần.
-const CVC_REWRITE_VERSION = '46'; // 19/12/2026: /tuyen-giao-vien/{tinh}/, /tuyen-dung-y-te/{tinh}/
+const CVC_REWRITE_VERSION = '47'; // 22/12/2026: /de-thi-thu-tu-luan/{slug}/ + sitemap
 
 /**
  * Section hợp lệ của /tai-khoan/{section}/ (Phase 10) - map slug tiếng
@@ -98,6 +98,8 @@ function cvc_register_rewrite_rules(): void {
 	add_rewrite_rule( '^bo-de-pdf/page/([0-9]+)/?$', 'index.php?cvc_page=pdf-sets&cvc_paged=$matches[1]', 'top' );
 	add_rewrite_rule( '^bo-de-pdf/([a-z0-9-]+)/?$', 'index.php?cvc_page=pdf-set-detail&cvc_pdf_slug=$matches[1]', 'top' );
 	add_rewrite_rule( '^bo-de-pdf/?$', 'index.php?cvc_page=pdf-sets', 'top' );
+	add_rewrite_rule( '^de-thi-thu-tu-luan/([a-z0-9-]+)/?$', 'index.php?cvc_page=essay-set&cvc_essay_slug=$matches[1]', 'top' ); // 22/12/2026 đề tự luận mẫu
+	add_rewrite_rule( '^sitemap-de-thi-tu-luan\.xml$', 'index.php?cvc_sitemap=de-thi-tu-luan', 'top' );
 	add_rewrite_rule( '^chinh-sach-bao-mat/?$', 'index.php?cvc_page=privacy', 'top' ); // 27/10/2026
 	add_rewrite_rule( '^dieu-khoan-su-dung/?$', 'index.php?cvc_page=terms', 'top' ); // 28/10/2026
 	add_rewrite_rule( '^q/([A-Za-z0-9-]{2,24})/?$', 'index.php?cvc_qr=$matches[1]', 'top' ); // QR ngắn trong đề PDF (28/10/2026)
@@ -476,6 +478,7 @@ function cvc_register_query_vars( array $vars ): array {
 	$vars[] = 'cvc_admin_resource';
 	$vars[] = 'cvc_admin_item';
 	$vars[] = 'cvc_pdf_slug';
+	$vars[] = 'cvc_essay_slug';
 
 	return $vars;
 }
@@ -593,6 +596,7 @@ function cvc_template_include( string $template ): string {
 		'saved-questions'       => 'template-saved-questions.php',
 		'pdf-sets'              => 'template-pdf-sets.php',
 		'pdf-set-detail'        => 'template-pdf-set-detail.php',
+		'essay-set'             => 'template-essay-set.php',
 		'privacy'               => 'template-privacy.php',
 		'terms'                 => 'template-terms.php',
 		'verify-email'          => 'template-verify-email.php',

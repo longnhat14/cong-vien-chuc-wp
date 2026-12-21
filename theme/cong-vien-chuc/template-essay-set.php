@@ -1,0 +1,241 @@
+<?php
+/**
+ * /de-thi-thu-tu-luan/{slug}/ - Một đề thi thử tự luận (22/12/2026). Xem inc/essay-sets.php.
+ * Đề + dàn ý + biểu điểm gợi ý (in sẵn trong HTML, dàn ý thu gọn để tự làm trước), bối cảnh kỳ thi, đề cương của vị trí,
+ * văn bản cần đọc, đề khác cùng kỳ / cùng môn kỳ khác.
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+$slug = sanitize_title( (string) get_query_var( 'cvc_essay_slug' ) );
+$raw  = '' !== $slug ? cvc_ci_api( '/api/essay-sets/' . $slug, array(), null, 15, 600 ) : array();
+$d    = ! empty( $raw['ok'] ) && is_array( $raw['data']['data'] ?? null ) ? (array) $raw['data']['data'] : array();
+
+if ( empty( $d['slug'] ) ) {
+	status_header( 404 );
+	cvc_seo_set_title( 'Không tìm thấy đề' );
+	cvc_seo_set_noindex();
+	get_header();
+	echo '<main id="main" class="pds"><div class="pds-wrap"><section class="pds-box"><h1>Không tìm thấy đề</h1><p>Đề có thể đã được cập nhật. <a href="' . esc_url( home_url( '/tuyen-dung/' ) ) . '">Xem tin tuyển dụng</a>.</p></section></div></main>';
+	get_footer();
+	return;
+}
+
+$rec      = (array) ( $d['recruitment'] ?? array() );
+$syl      = (array) ( $d['syllabus'] ?? array() );
+$bp       = (array) ( $d['blueprint'] ?? array() );
+$parts    = array_values( array_filter( (array) ( $d['parts'] ?? array() ), 'is_array' ) );
+$ctx      = (array) ( $d['context'] ?? array() );
+$outline  = (array) ( $ctx['outline'] ?? array() );
+$docs     = array_values( array_filter( (array) ( $ctx['documents'] ?? array() ), 'is_array' ) );
+$siblings = array_values( array_filter( (array) ( $d['siblings'] ?? array() ), 'is_array' ) );
+$same     = array_values( array_filter( (array) ( $d['same_subject'] ?? array() ), 'is_array' ) );
+$url      = cvc_essay_set_url( (string) $d['slug'] );
+$title    = (string) $d['seo_title'];
+$label    = (string) ( $d['position_label'] ?? '' );
+$prov     = trim( (string) preg_replace( '/^(Tỉnh|Thành phố)\s+/u', '', (string) ( $rec['province'] ?? '' ) ) );
+$minutes  = (int) ( $bp['minutes'] ?? 0 );
+$max      = (int) ( $bp['max_score'] ?? 0 );
+$bp_parts = array_values( array_filter( (array) ( $bp['parts'] ?? array() ), 'is_array' ) );
+$n_q      = array_sum( array_map( static fn ( $p ) => count( (array) ( $p['questions'] ?? array() ) ), $parts ) );
+$fmt_date = static fn ( ?string $x ): string => $x ? wp_date( 'd/m/Y', (int) strtotime( $x ) ) : '';
+$rec_url  = ! empty( $rec['slug'] ) ? cvc_recruitment_url( (string) $rec['slug'] ) : '';
+$num      = trim( (string) preg_replace( '/^số\s+/iu', '', (string) ( $syl['notice_number'] ?? '' ) ) );
+$part_txt = implode( ', ', array_map( static fn ( $p ) => (string) ( $p['name'] ?? '' ) . ' ' . cvc_essay_pts( $p['points'] ?? 0 ), $bp_parts ) );
+$desc     = 'Đề thi thử tự luận ' . $label . ( '' !== $prov ? ' ' . $prov : '' ) . ( ! empty( $d['year'] ) ? ' ' . (int) $d['year'] : '' )
+	. ': ' . $n_q . ' câu đúng cấu trúc kỳ thi' . ( $minutes ? ' (' . $minutes . ' phút' . ( $max ? ', ' . $max . ' điểm' : '' ) . ')' : '' )
+	. ', có dàn ý và biểu điểm gợi ý, bám đề cương ôn tập chính thức.';
+
+$crumbs = array(
+	array( 'label' => 'Trang chủ', 'url' => home_url( '/' ) ),
+	array( 'label' => 'Tuyển dụng', 'url' => home_url( '/tuyen-dung/' ) ),
+);
+if ( '' !== $rec_url ) {
+	$crumbs[] = array( 'label' => mb_strimwidth( (string) ( $rec['title'] ?? '' ), 0, 60, '…' ), 'url' => $rec_url );
+}
+$crumbs[] = array( 'label' => 'Đề thi thử tự luận ' . $label );
+
+cvc_seo_set_title( $title . ' (có dàn ý, biểu điểm)' );
+cvc_seo_set_description( cvc_seo_trim( $desc, 160 ) );
+cvc_seo_set_canonical( ! empty( $d['canonical_slug'] ) ? cvc_essay_set_url( (string) $d['canonical_slug'] ) : $url );
+cvc_seo_set_og( array( 'type' => 'article' ) );
+cvc_seo_add_breadcrumb_jsonld( array_map( static fn ( $c ) => $c + array( 'url' => $url ), $crumbs ) );
+cvc_seo_add_json_ld(
+	array_filter( array(
+		'@context'             => 'https://schema.org',
+		'@type'                => 'LearningResource',
+		'name'                 => $title,
+		'description'          => $desc,
+		'url'                  => $url,
+		'inLanguage'           => 'vi',
+		'learningResourceType' => 'Đề thi thử tự luận có dàn ý, biểu điểm',
+		'educationalLevel'     => 'Thi tuyển viên chức giáo viên',
+		'isAccessibleForFree'  => true,
+		'timeRequired'         => $minutes ? 'PT' . $minutes . 'M' : null,
+		'dateModified'         => (string) ( $d['updated_at'] ?? '' ),
+		'datePublished'        => (string) ( $d['published_at'] ?? '' ),
+		'provider'             => array( '@type' => 'Organization', 'name' => 'Công Viên Chức', 'url' => home_url( '/' ) ),
+		'about'                => array_values( array_filter( array( $label, $prov ) ) ),
+	), static fn ( $v ) => null !== $v && '' !== $v )
+);
+
+get_header();
+?>
+<main id="main" class="pds es">
+	<div class="pds-wrap es-wrap">
+		<?php cvc_render_breadcrumbs( $crumbs ); ?>
+
+		<header class="es-head">
+			<p class="pds-eyebrow">ĐỀ THI THỬ TỰ LUẬN · CÓ DÀN Ý, BIỂU ĐIỂM</p>
+			<h1><?php echo esc_html( $title ); ?></h1>
+			<p class="es-lead"><?php echo esc_html( $desc ); ?></p>
+			<ul class="es-facts">
+				<?php if ( $minutes ) : ?><li><b><?php echo (int) $minutes; ?> phút</b><span>Thời gian làm bài</span></li><?php endif; ?>
+				<?php if ( $max ) : ?><li><b><?php echo (int) $max; ?> điểm</b><span>Thang điểm</span></li><?php endif; ?>
+				<?php foreach ( $bp_parts as $i => $p ) : ?>
+					<li><b><?php echo esc_html( cvc_essay_pts( $p['points'] ?? 0 ) ); ?></b><span>Phần <?php echo esc_html( (string) ( $p['part'] ?? '' ) ); ?>: <?php echo esc_html( (string) ( $p['name'] ?? '' ) ); ?></span></li>
+				<?php endforeach; ?>
+			</ul>
+			<p class="es-note"><b>Đây là đề luyện tập, không phải đề chính thức.</b> Đề do AI soạn theo đề cương ôn tập của kỳ thi và đã qua một lượt kiểm tra độc lập. Hãy tự viết bài trong <?php echo $minutes ? (int) $minutes . ' phút' : 'đúng thời gian thi'; ?> rồi mới mở dàn ý để tự chấm theo biểu điểm.</p>
+		</header>
+
+		<div class="es-cols">
+			<article class="es-main">
+				<section class="pds-box es-paper" aria-labelledby="es-de">
+					<h2 id="es-de">Đề bài</h2>
+					<?php foreach ( $parts as $p ) : ?>
+						<div class="es-part">
+							<h3>Phần <?php echo esc_html( (string) $p['part'] ); ?>. <?php echo esc_html( (string) ( $p['name'] ?? '' ) ); ?> <span>(<?php echo esc_html( cvc_essay_pts( $p['points'] ?? 0 ) ); ?>)</span></h3>
+							<?php foreach ( (array) ( $p['questions'] ?? array() ) as $q ) : ?>
+								<div class="es-q">
+									<p class="es-q-text"><b><?php echo esc_html( (string) $q['label'] . ' (' . cvc_essay_pts( $q['points'] ?? 0 ) . ').' ); ?></b> <?php echo nl2br( esc_html( cvc_essay_math( (string) $q['question'] ) ) ); ?></p>
+									<details class="es-ans">
+										<summary>Xem dàn ý và biểu điểm gợi ý</summary>
+										<?php if ( ! empty( $q['basis'] ) ) : ?><p class="es-basis">Mục đề cương: <?php echo esc_html( (string) $q['basis'] ); ?></p><?php endif; ?>
+										<h4>Dàn ý gợi ý</h4>
+										<ul><?php foreach ( (array) $q['outline'] as $o ) : ?><li><?php echo esc_html( cvc_essay_math( (string) $o ) ); ?></li><?php endforeach; ?></ul>
+										<h4>Biểu điểm</h4>
+										<div class="es-rubwrap"><table class="es-rub">
+											<?php foreach ( (array) $q['rubric'] as $r ) : ?>
+												<tr><td><?php echo esc_html( cvc_essay_math( (string) $r['criterion'] ) ); ?></td><td class="es-pt"><?php echo esc_html( cvc_essay_pts( $r['points'] ?? 0 ) ); ?></td></tr>
+											<?php endforeach; ?>
+										</table></div>
+									</details>
+								</div>
+							<?php endforeach; ?>
+						</div>
+					<?php endforeach; ?>
+					<?php if ( ! empty( $d['notes'] ) ) : ?><p class="es-muted">Lưu ý khi làm bài: <?php echo esc_html( (string) $d['notes'] ); ?></p><?php endif; ?>
+				</section>
+
+				<?php if ( $outline ) : ?>
+					<section class="pds-box" aria-labelledby="es-dc">
+						<h2 id="es-dc">Đề cương ôn tập của vị trí này</h2>
+						<p class="es-muted">Chép nguyên văn từ <?php echo esc_html( '' !== $num ? 'văn bản số ' . $num : 'đề cương của Hội đồng tuyển dụng' ); ?><?php echo ! empty( $syl['issued_date'] ) ? esc_html( ' ngày ' . $fmt_date( (string) $syl['issued_date'] ) ) : ''; ?>. Đề thi thật có thể hỏi bất kỳ mục nào dưới đây.</p>
+						<?php
+						$names = array();
+						foreach ( $bp_parts as $p ) {
+							$names[ (string) ( $p['part'] ?? '' ) ] = (string) ( $p['name'] ?? '' );
+						}
+						foreach ( array( 'I', 'II', 'III' ) as $pk ) :
+							if ( empty( $outline[ $pk ] ) ) {
+								continue;
+							}
+							?>
+							<details class="es-dc"<?php echo 'I' === $pk ? ' open' : ''; ?>>
+								<summary>Phần <?php echo esc_html( $pk ); ?><?php echo ! empty( $names[ $pk ] ) ? '. ' . esc_html( $names[ $pk ] ) : ''; ?></summary>
+								<ul><?php foreach ( (array) $outline[ $pk ] as $it ) : ?><li><?php echo esc_html( (string) $it['text'] ); ?></li><?php endforeach; ?></ul>
+							</details>
+						<?php endforeach; ?>
+						<?php if ( ! empty( $syl['source_url'] ) ) : ?><p class="es-muted"><a href="<?php echo esc_url( (string) $syl['source_url'] ); ?>" target="_blank" rel="noopener nofollow">Xem văn bản gốc ↗</a></p><?php endif; ?>
+					</section>
+				<?php endif; ?>
+			</article>
+
+			<aside class="es-side">
+				<?php if ( $rec ) : ?>
+					<section class="pds-box">
+						<h2>Kỳ tuyển dụng</h2>
+						<p><a class="pds-link" href="<?php echo esc_url( $rec_url ); ?>"><?php echo esc_html( (string) ( $rec['title'] ?? '' ) ); ?></a></p>
+						<ul class="es-kv">
+							<?php if ( ! empty( $rec['agency'] ) ) : ?><li><span>Đơn vị</span><b><?php echo esc_html( (string) $rec['agency'] ); ?></b></li><?php endif; ?>
+							<?php if ( ! empty( $rec['deadline'] ) ) : ?><li><span>Hạn nộp phiếu</span><b><?php echo esc_html( $fmt_date( (string) $rec['deadline'] ) ); ?></b></li><?php endif; ?>
+							<?php if ( 'kiem_tra_phieu' === ( $syl['round_1'] ?? '' ) ) : ?><li><span>Vòng 1</span><b>Kiểm tra Phiếu đăng ký (không thi)</b></li><?php endif; ?>
+							<?php if ( '' !== $part_txt ) : ?><li><span><?php echo 'kiem_tra_phieu' === ( $syl['round_1'] ?? '' ) ? 'Vòng 2' : 'Bài thi'; ?></span><b>Thi viết tự luận<?php echo $minutes ? ' ' . (int) $minutes . ' phút' : ''; ?></b></li><?php endif; ?>
+							<?php if ( ! empty( $syl['pass_rule'] ) ) : ?><li><span>Điểm đạt</span><b><?php echo esc_html( (string) $syl['pass_rule'] ); ?></b></li><?php endif; ?>
+						</ul>
+						<p><a class="pds-btn" href="<?php echo esc_url( $rec_url . '#danh-muc-on-tap' ); ?>">Xem tin và kế hoạch ôn</a></p>
+					</section>
+				<?php endif; ?>
+
+				<?php if ( $docs ) : ?>
+					<section class="pds-box">
+						<h2>Văn bản cần đọc</h2>
+						<ul class="es-docs">
+							<?php foreach ( $docs as $doc ) : ?>
+								<li><?php if ( ! empty( $doc['slug'] ) ) : ?><a href="<?php echo esc_url( cvc_legal_document_url( (string) $doc['slug'] ) ); ?>"><b><?php echo esc_html( (string) $doc['number'] ); ?></b></a><?php else : ?><b><?php echo esc_html( (string) $doc['number'] ); ?></b> <small>(chưa có toàn văn)</small><?php endif; ?><br><small><?php echo esc_html( mb_strimwidth( (string) $doc['title'], 0, 120, '…' ) ); ?></small></li>
+							<?php endforeach; ?>
+						</ul>
+					</section>
+				<?php endif; ?>
+
+				<?php if ( $same ) : ?>
+					<section class="pds-box">
+						<h2>Cùng vị trí, kỳ khác</h2>
+						<ul class="es-links"><?php foreach ( $same as $s ) : ?><li><a href="<?php echo esc_url( cvc_essay_set_url( (string) $s['slug'] ) ); ?>"><?php echo esc_html( (string) $s['seo_title'] ); ?></a></li><?php endforeach; ?></ul>
+					</section>
+				<?php endif; ?>
+
+				<?php if ( $siblings ) : ?>
+					<section class="pds-box">
+						<h2>Đề khác cùng kỳ thi</h2>
+						<ul class="es-links"><?php foreach ( $siblings as $s ) : ?><li><a href="<?php echo esc_url( cvc_essay_set_url( (string) $s['slug'] ) ); ?>"><?php echo esc_html( mb_strtoupper( mb_substr( (string) $s['position_label'], 0, 1 ) ) . mb_substr( (string) $s['position_label'], 1 ) ); ?></a></li><?php endforeach; ?></ul>
+					</section>
+				<?php endif; ?>
+			</aside>
+		</div>
+	</div>
+</main>
+<style>
+.es-head{padding:22px 24px;border-radius:18px;background:linear-gradient(110deg,#0f2a4a,#173c66 65%,#1d4a78);color:#fff;margin-bottom:16px}
+.es-head h1{margin:0 0 8px;font-size:28px;line-height:1.25;text-wrap:balance;color:#fff}
+.es-head .pds-eyebrow{color:#e5c58b}
+.es-lead{margin:0 0 12px;color:#dbe4ef;font-size:16.5px;line-height:1.55;max-width:70ch}
+.es-facts{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.es-facts li{display:flex;flex-direction:column;padding:8px 12px;border:1px solid #c9a05a88;border-radius:12px;background:#ffffff10;min-width:0}
+.es-facts b{color:#f0cf91;font-size:16px}.es-facts span{font-size:13.5px;color:#dbe4ef}
+.es-note{margin:0;padding:10px 12px;border-radius:10px;background:#ffffff14;color:#eef3f9;font-size:15px;line-height:1.5}
+.es-cols{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+.es-side{display:flex;flex-direction:column;gap:0;min-width:0}
+.es-paper{font-size:17px;line-height:1.65}
+.es-part h3{margin:18px 0 8px;font-size:19px;color:#0f2a4a}
+.es-part h3 span{font-weight:400;color:#55657a;font-size:16px}
+.es-q{margin:0 0 16px}
+.es-q-text{margin:0 0 8px}
+.es-ans{border:1px solid #e3d6b8;border-radius:10px;background:#fbf7ee;padding:6px 12px}
+.es-ans summary{cursor:pointer;color:#14365a;font-weight:700;font-family:Arial,sans-serif;font-size:14.5px;padding:4px 0}
+.es-ans h4{margin:10px 0 4px;font-size:15.5px;color:#0f2a4a}
+.es-ans ul,.es-dc ul{margin:0;padding-left:20px}
+.es-ans li,.es-dc li{margin:4px 0;line-height:1.55}
+.es-basis{margin:6px 0 0;color:#55657a;font-size:14.5px}
+.es-rubwrap{overflow-x:auto}
+.es-rub{border-collapse:collapse;width:100%;font-size:15px}
+.es-rub td{border-top:1px solid #e3d6b8;padding:6px;vertical-align:top}
+.es-pt{white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.es-muted{color:#55657a;font-size:15px}
+.es-dc{border-top:1px solid #efe6d2;padding:8px 0}
+.es-dc summary{cursor:pointer;font-weight:700;color:#0f2a4a}
+.es-kv{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:8px}
+.es-kv li{display:flex;flex-direction:column}.es-kv span{font-size:13px;color:#55657a}
+.es-docs,.es-links{margin:0;padding-left:18px}
+.es-docs li,.es-links li{margin:6px 0;line-height:1.45}
+.es-links a,.es-docs a{color:#14365a}
+.es-ans summary:focus-visible,.es-dc summary:focus-visible{outline:2px solid #c9a05a;outline-offset:2px}
+@media (max-width:900px){.es-cols{grid-template-columns:1fr}}
+@media (max-width:600px){.es-head{padding:16px}.es-head h1{font-size:22px}.es-paper{font-size:16px}}
+@media print{.es-side,.es-head .es-note,.cvc-breadcrumbs{display:none}.es-ans{display:none}}
+</style>
+<?php
+get_footer();
