@@ -114,6 +114,68 @@ function cvc_rd_render_essay_syllabus( array $plan, array $recruitment ): void {
 				</div>
 			<?php endif; ?>
 
+			<?php
+			$esets = array();
+			foreach ( (array) ( $plan['essay_sets'] ?? array() ) as $es ) {
+				$esets[ (string) ( $es['level'] ?? 'X' ) ][] = $es;
+			}
+			?>
+			<?php if ( $esets ) : ?>
+				<div class="rd-block rd-esets" id="de-tu-luan-mau" data-api="<?php echo esc_attr( function_exists( 'cvc_public_api_url' ) ? cvc_public_api_url() : 'https://api.congvienchuc.com' ); ?>">
+					<h3>Đề tự luận mẫu có dàn ý và biểu điểm (<?php echo (int) array_sum( array_map( 'count', $esets ) ); ?> đề)</h3>
+					<p class="rd-small rd-muted">Mỗi đề đúng cấu trúc của kỳ này<?php echo $parts ? ' (' . esc_html( implode( ' + ', array_map( static fn ( $p ) => (int) ( $p['points'] ?? 0 ) . 'đ', $parts ) ) ) . ')' : ''; ?> và chỉ hỏi trong phạm vi đề cương. Đề do AI soạn, đã qua một lượt kiểm tra độc lập. <b>Đây là đề luyện tập, không phải đề chính thức.</b> Bạn nên tự viết bài trong <?php echo ! empty( $fmt['minutes'] ) ? (int) $fmt['minutes'] . ' phút' : 'đúng thời gian thi'; ?> rồi mới mở dàn ý để tự chấm.</p>
+					<?php foreach ( $esets as $lv => $list ) : ?>
+						<p class="rd-esets-lv"><b><?php echo esc_html( $label[ $lv ] ?? 'Vị trí khác' ); ?></b></p>
+						<?php foreach ( $list as $es ) : ?>
+							<details class="rd-eset" data-eset="<?php echo (int) $es['id']; ?>">
+								<summary><?php echo esc_html( (string) ( $es['target_title'] ?? '' ) ); ?></summary>
+								<div class="rd-eset-body" aria-live="polite"><p class="rd-small rd-muted">Đang tải đề…</p></div>
+							</details>
+						<?php endforeach; ?>
+					<?php endforeach; ?>
+				</div>
+				<script>
+				(function(){
+					var box=document.getElementById('de-tu-luan-mau'); if(!box) return;
+					var api=box.getAttribute('data-api');
+					function el(t,c,x){var e=document.createElement(t); if(c) e.className=c; if(x!=null) e.textContent=x; return e;}
+					function pts(v){return String(Math.round(v*10)/10).replace('.',',')+' điểm';}
+					function mt(t){return String(t||'').replace(/\^2(?![0-9])/g,'²').replace(/\^3(?![0-9])/g,'³').replace(/\b([a-z])([0-9])\b/g,function(m,a,b){return a+'₀₁₂₃₄₅₆₇₈₉'.charAt(+b);});}
+					function render(body,d){
+						body.textContent='';
+						(d.parts||[]).forEach(function(p){
+							var sec=el('div','rd-eset-part');
+							sec.appendChild(el('h4',null,'Phần '+p.part+'. '+(p.name||'')+' ('+pts(p.points||0)+')'));
+							(p.questions||[]).forEach(function(q){
+								var qd=el('div','rd-eset-q');
+								var h=el('p'); h.appendChild(el('b',null,(q.label||'')+' ('+pts(q.points||0)+'). ')); h.appendChild(document.createTextNode(mt(q.question))); qd.appendChild(h);
+								var ans=el('details','rd-eset-ans'); ans.appendChild(el('summary',null,'Xem dàn ý và biểu điểm gợi ý'));
+								if(q.basis){ans.appendChild(el('p','rd-small rd-muted','Mục đề cương: '+q.basis));}
+								ans.appendChild(el('p',null,'Dàn ý gợi ý:'));
+								var ul=el('ul'); (q.outline||[]).forEach(function(o){ul.appendChild(el('li',null,mt(o)));}); ans.appendChild(ul);
+								ans.appendChild(el('p',null,'Biểu điểm:'));
+								var tb=el('table','rd-eset-rub'); (q.rubric||[]).forEach(function(r){var tr=el('tr'); tr.appendChild(el('td',null,mt(r.criterion))); tr.appendChild(el('td','rd-eset-pt',pts(r.points||0))); tb.appendChild(tr);});
+								var wrap=el('div','rd-eset-rubwrap'); wrap.appendChild(tb); ans.appendChild(wrap);
+								qd.appendChild(ans); sec.appendChild(qd);
+							});
+							body.appendChild(sec);
+						});
+						if(d.notes){body.appendChild(el('p','rd-small rd-muted','Lưu ý: '+d.notes));}
+					}
+					box.querySelectorAll('details.rd-eset').forEach(function(det){
+						det.addEventListener('toggle',function(){
+							if(!det.open||det.dataset.loaded) return; det.dataset.loaded='1';
+							var body=det.querySelector('.rd-eset-body');
+							fetch(api+'/api/essay-sets/'+det.getAttribute('data-eset'),{headers:{'Accept':'application/json'}})
+								.then(function(r){if(!r.ok) throw 0; return r.json();})
+								.then(function(j){render(body,j.data||{});})
+								.catch(function(){det.dataset.loaded=''; body.textContent=''; body.appendChild(el('p','rd-small','Chưa tải được đề, bạn đóng rồi mở lại để thử lại.'));});
+						});
+					});
+				})();
+				</script>
+			<?php endif; ?>
+
 			<div class="rd-block rd-essay-tip">
 				<h3>Ôn cho bài tự luận thế nào</h3>
 				<ul>
@@ -159,6 +221,21 @@ function cvc_rd_render_essay_syllabus( array $plan, array $recruitment ): void {
 	.rd-essay-sec ul,.rd-essay-tip ul{margin:0;padding-left:20px}
 	.rd-essay-sec li,.rd-essay-tip li{margin:3px 0;line-height:1.5}
 	.rd-essay-docs-off{margin:4px 0 0;padding-left:20px}
+	.rd-esets-lv{margin:12px 0 4px}
+	.rd-eset{border:1px solid #e6e9ef;border-radius:8px;margin:6px 0;padding:0 12px}
+	.rd-eset>summary{cursor:pointer;padding:10px 0;font-weight:600}
+	.rd-eset-body{padding:0 0 12px}
+	.rd-eset-part h4{margin:12px 0 6px;font-size:15px}
+	.rd-eset-q{margin:0 0 12px}
+	.rd-eset-q p{margin:4px 0;line-height:1.6}
+	.rd-eset-ans{background:#f7f8fb;border-radius:6px;padding:6px 10px;margin-top:6px}
+	.rd-eset-ans summary{cursor:pointer;color:#1d4ed8}
+	.rd-eset-ans ul{margin:4px 0;padding-left:20px}
+	.rd-eset-ans li{margin:3px 0;line-height:1.5}
+	.rd-eset-rubwrap{overflow-x:auto}
+	.rd-eset-rub{border-collapse:collapse;width:100%;font-size:14px}
+	.rd-eset-rub td{border-top:1px solid #e6e9ef;padding:5px 6px;vertical-align:top}
+	.rd-eset-pt{white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
 	.rd-essay-docs-off li{margin:3px 0;line-height:1.5}
 	</style>
 	<?php
