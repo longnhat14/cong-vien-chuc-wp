@@ -147,6 +147,11 @@ $exams    = array_values( array_filter( $exams, fn ( $e ) => 0 !== strpos( (stri
 // Vòng 7: đề ôn tập chung / theo nhóm ngành (GEN-, link_type=general) hiển thị ở khối riêng có nhãn – không lẫn vào "đề luyện chung".
 $is_gen   = static fn ( $e ) => 0 === strpos( (string) ( $e['code'] ?? '' ), 'GEN-' ) || 'general' === ( $e['link_type'] ?? '' );
 $gen_sets = array_values( array_filter( $exams, $is_gen ) );
+// 21/12/2026: kỳ thi tự luận / xét tuyển -> không mời làm đề trắc nghiệm ôn tập chung (GEN-).
+$rd_essay = ! empty( $study_plan['essay'] );
+if ( $rd_essay ) {
+	$gen_sets = array(); // đề ôn tập chung đều là trắc nghiệm tính giờ - không khớp kỳ thi viết; khối tự luận có ghi chú riêng.
+}
 $exams    = array_values( array_filter( $exams, static fn ( $e ) => ! $is_gen( $e ) ) );
 $in_progress = ! $is_open && in_array( $stage, array( 'examining', 'result' ), true );
 if ( 0 === $total ) {
@@ -719,8 +724,11 @@ get_header();
 
 	<?php
 	// 11/12/2026: danh mục ôn tập chính thức (đợt 2) đứng trước đề dự đoán.
-	$rd_has_official = $study_plan && function_exists( 'cvc_rd_render_official_syllabus' ) && ( ! empty( $study_plan['round_1']['documents'] ) || ! empty( $study_plan['language'] ) );
-	if ( $rd_has_official ) {
+	$rd_has_official = $study_plan && function_exists( 'cvc_rd_render_official_syllabus' ) && ( ! empty( $study_plan['round_1']['documents'] ) || ! empty( $study_plan['language'] ) || ! empty( $study_plan['essay'] ) );
+	if ( $rd_has_official && ! empty( $study_plan['essay'] ) && function_exists( 'cvc_rd_render_essay_syllabus' ) ) {
+		cvc_rd_render_essay_syllabus( $study_plan, $recruitment );
+		$subjects = array();
+	} elseif ( $rd_has_official ) {
 		cvc_rd_render_official_syllabus( $study_plan, $recruitment );
 		// 11/12/2026: đã có danh mục chính thức -> bỏ phần "Môn thi" gom theo môn của ngân hàng câu hỏi (tên môn chung,
 		// lẫn văn bản của đề dự đoán) để không mâu thuẫn với danh mục của Hội đồng.

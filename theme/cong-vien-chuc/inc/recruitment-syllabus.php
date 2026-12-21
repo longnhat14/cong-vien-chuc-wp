@@ -49,6 +49,104 @@ function cvc_syl_next_exam( array $dates ): ?array {
 	return null;
 }
 
+/**
+ * 21/12/2026: kỳ thi viết tự luận / xét tuyển (VD giáo viên Quảng Ngãi 2026) - không có trắc nghiệm kiến thức chung.
+ * Hiện hình thức thi đúng theo thông báo + đề cương nguyên văn theo cấp học / môn (không dùng AI, không có đề trắc nghiệm giả lập).
+ */
+function cvc_rd_render_essay_syllabus( array $plan, array $recruitment ): void {
+	$syl   = (array) ( $plan['syllabus'] ?? array() );
+	$fmt   = (array) ( $plan['exam_format'] ?? array() );
+	$rules = (array) ( $plan['rules'] ?? array() );
+	$parts = array_values( array_filter( (array) ( $fmt['parts'] ?? array() ), 'is_array' ) );
+	$docs  = (array) ( $plan['documents'] ?? array() );
+	$label = array( 'MN' => 'Giáo viên mầm non', 'TH' => 'Giáo viên tiểu học', 'THCS' => 'Giáo viên trung học cơ sở', 'THPT' => 'Giáo viên trung học phổ thông' );
+	$groups = array();
+	foreach ( (array) ( $plan['outline'] ?? array() ) as $sec ) {
+		$pre = strtoupper( (string) strtok( (string) ( $sec['code'] ?? '' ), '.' ) );
+		$key = isset( $label[ $pre ] ) ? $pre : 'X';
+		$groups[ $key ][] = $sec;
+	}
+	$kind  = (string) ( $fmt['kind_label'] ?? 'thi viết tự luận' );
+	$num   = trim( (string) preg_replace( '/^số\s+/iu', '', (string) ( $syl['notice_number'] ?? '' ) ) );
+	?>
+	<section class="rd-card rd-syl rd-essay" id="danh-muc-on-tap" aria-labelledby="rd-essay-h">
+		<div class="rd-card-head">
+			<h2 id="rd-essay-h"><span class="rd-ico" aria-hidden="true">✍</span>Kỳ này <?php echo esc_html( $kind ); ?> – không có trắc nghiệm kiến thức chung</h2>
+			<?php if ( ! empty( $syl['curated'] ) ) : ?><span class="rd-tag is-warn">Nguồn sưu tầm</span><?php endif; ?>
+		</div>
+		<div class="rd-card-body">
+			<div class="rd-syl-facts">
+				<?php if ( 'kiem_tra_phieu' === ( $fmt['round_1'] ?? '' ) ) : ?>
+					<div class="rd-syl-part"><small>Vòng 1</small><b>Kiểm tra Phiếu đăng ký</b><span>Không thi</span></div>
+				<?php endif; ?>
+				<div class="rd-syl-part"><small><?php echo 'kiem_tra_phieu' === ( $fmt['round_1'] ?? '' ) ? 'Vòng 2' : 'Bài thi'; ?></small><b><?php echo esc_html( mb_strtoupper( mb_substr( $kind, 0, 1 ) ) . mb_substr( $kind, 1 ) ); ?></b><span><?php echo esc_html( trim( ( ! empty( $fmt['minutes'] ) ? (int) $fmt['minutes'] . ' phút' : '' ) . ( ! empty( $fmt['max_score'] ) ? ' · ' . (int) $fmt['max_score'] . ' điểm' : '' ), ' ·' ) ); ?></span></div>
+				<?php foreach ( $parts as $i => $p ) : ?>
+					<div class="rd-syl-part"><small>Phần <?php echo esc_html( array( 'I', 'II', 'III', 'IV', 'V' )[ $i ] ?? (string) ( $i + 1 ) ); ?></small><b><?php echo esc_html( (string) $p['name'] ); ?></b><span><?php echo ! empty( $p['points'] ) ? esc_html( (int) $p['points'] . ' điểm' ) : ''; ?></span></div>
+				<?php endforeach; ?>
+			</div>
+			<?php if ( ! empty( $fmt['pass_rule'] ) ) : ?><p class="rd-small rd-muted">Điểm đạt: <?php echo esc_html( (string) $fmt['pass_rule'] ); ?></p><?php elseif ( ! empty( $rules['round_2'] ) ) : ?><p class="rd-small rd-muted"><?php echo esc_html( (string) $rules['round_2'] ); ?></p><?php endif; ?>
+			<p class="rd-small rd-muted">
+				<?php
+				$src = 'Theo ' . ( '' !== $num ? 'văn bản số ' . $num : 'thông báo của Hội đồng tuyển dụng' );
+				if ( ! empty( $syl['issued_date'] ) ) {
+					$src .= ' ngày ' . wp_date( 'd/m/Y', strtotime( (string) $syl['issued_date'] ) );
+				}
+				echo esc_html( $src . '. Nội dung ôn dưới đây chép nguyên văn từ đề cương, chia theo cấp học và môn.' );
+				?>
+				<?php if ( ! empty( $syl['source_url'] ) ) : ?> <a href="<?php echo esc_url( (string) $syl['source_url'] ); ?>" target="_blank" rel="noopener nofollow">Văn bản gốc ↗</a><?php endif; ?>
+			</p>
+
+			<?php if ( $groups ) : ?>
+				<div class="rd-block">
+					<h3>Nội dung ôn theo cấp học và môn</h3>
+					<?php $first = true; foreach ( $groups as $g => $secs ) : ?>
+						<details class="rd-essay-lv"<?php echo $first ? ' open' : ''; ?>>
+							<summary><b><?php echo esc_html( $label[ $g ] ?? 'Nội dung khác' ); ?></b> <span class="rd-muted rd-small">· <?php echo (int) count( $secs ); ?> mục</span></summary>
+							<?php foreach ( $secs as $sec ) : ?>
+								<div class="rd-essay-sec">
+									<h4><?php echo esc_html( trim( (string) preg_replace( '/^(Trung học cơ sở|Tiểu học|Mầm non|Giáo viên mầm non)\s*[–-]\s*/u', '', (string) $sec['title'] ) ) ); ?></h4>
+									<ul><?php foreach ( (array) $sec['items'] as $it ) : ?><li><?php echo esc_html( (string) $it ); ?></li><?php endforeach; ?></ul>
+								</div>
+							<?php endforeach; ?>
+						</details>
+						<?php $first = false; ?>
+					<?php endforeach; ?>
+				</div>
+			<?php endif; ?>
+
+			<div class="rd-block rd-essay-tip">
+				<h3>Ôn cho bài tự luận thế nào</h3>
+				<ul>
+					<li>Tập viết trọn một bài trong đúng thời gian thi<?php echo ! empty( $fmt['minutes'] ) ? ' (' . (int) $fmt['minutes'] . ' phút)' : ''; ?>, chia thời gian theo điểm từng phần<?php echo $parts ? ' (' . esc_html( implode( ' / ', array_map( static fn ( $p ) => ! empty( $p['points'] ) ? (int) $p['points'] : '?', $parts ) ) ) . ' điểm)' : ''; ?>.</li>
+					<li>Phần chuyên môn bám đúng lớp, chủ đề ghi trong đề cương của môn mình dự tuyển – không ôn tràn cả chương trình.</li>
+					<li>Phần tình huống sư phạm: luyện theo khung nhận diện vấn đề → nguyên nhân → cách xử lý → căn cứ quy định của ngành.</li>
+				</ul>
+				<p class="rd-small rd-muted">Đề trắc nghiệm trên Công Viên Chức (nếu có ở trang này) chỉ để ôn kiến thức nền về quy định ngành, không phải dạng đề của kỳ thi này.</p>
+			</div>
+
+			<?php if ( $docs ) : ?>
+				<div class="rd-block">
+					<h3>Văn bản trong đề cương đã có trên Công Viên Chức</h3>
+					<div class="rd-linkgrid">
+						<?php foreach ( $docs as $d ) : ?>
+							<a href="<?php echo esc_url( cvc_legal_document_url( (string) $d['slug'] ) ); ?>"><b><?php echo esc_html( (string) $d['number'] ); ?></b><small><?php echo esc_html( mb_strimwidth( (string) $d['title'], 0, 110, '…' ) ); ?></small></a>
+						<?php endforeach; ?>
+					</div>
+				</div>
+			<?php endif; ?>
+		</div>
+	</section>
+	<style>
+	.rd-essay-lv{border-top:1px solid #e6e9ef;padding:8px 0}
+	.rd-essay-lv summary{cursor:pointer;padding:4px 0}
+	.rd-essay-sec{margin:8px 0 10px 4px}
+	.rd-essay-sec h4{margin:0 0 4px;font-size:15px}
+	.rd-essay-sec ul,.rd-essay-tip ul{margin:0;padding-left:20px}
+	.rd-essay-sec li,.rd-essay-tip li{margin:3px 0;line-height:1.5}
+	</style>
+	<?php
+}
+
 function cvc_rd_render_official_syllabus( array $plan, array $recruitment ): void {
 	$syl    = (array) ( $plan['syllabus'] ?? array() );
 	$fmt    = (array) ( $plan['exam_format'] ?? array() );
