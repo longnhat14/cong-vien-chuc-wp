@@ -125,13 +125,28 @@ function cvc_rd_render_essay_syllabus( array $plan, array $recruitment ): void {
 			</div>
 
 			<?php if ( $docs ) : ?>
+				<?php
+				$docs_on  = array_values( array_filter( $docs, static fn ( $d ) => ! empty( $d['slug'] ) ) );
+				$docs_off = array_values( array_filter( $docs, static fn ( $d ) => empty( $d['slug'] ) ) );
+				?>
 				<div class="rd-block">
-					<h3>Văn bản trong đề cương đã có trên Công Viên Chức</h3>
-					<div class="rd-linkgrid">
-						<?php foreach ( $docs as $d ) : ?>
-							<a href="<?php echo esc_url( cvc_legal_document_url( (string) $d['slug'] ) ); ?>"><b><?php echo esc_html( (string) $d['number'] ); ?></b><small><?php echo esc_html( mb_strimwidth( (string) $d['title'], 0, 110, '…' ) ); ?></small></a>
-						<?php endforeach; ?>
-					</div>
+					<h3>Văn bản cần đọc theo đề cương (<?php echo (int) count( $docs ); ?>)</h3>
+					<?php if ( $docs_on ) : ?>
+						<p class="rd-small rd-muted">Đọc toàn văn ngay trên Công Viên Chức:</p>
+						<div class="rd-linkgrid">
+							<?php foreach ( $docs_on as $d ) : ?>
+								<a href="<?php echo esc_url( cvc_legal_document_url( (string) $d['slug'] ) ); ?>"><b><?php echo esc_html( (string) $d['number'] ); ?></b><small><?php echo esc_html( mb_strimwidth( (string) $d['title'], 0, 110, '…' ) ); ?></small></a>
+							<?php endforeach; ?>
+						</div>
+					<?php endif; ?>
+					<?php if ( $docs_off ) : ?>
+						<p class="rd-small rd-muted">Chưa có toàn văn trên Công Viên Chức – tìm bản gốc ở trường hoặc phòng/sở giáo dục:</p>
+						<ul class="rd-essay-docs-off">
+							<?php foreach ( $docs_off as $d ) : ?>
+								<li><b><?php echo esc_html( (string) $d['number'] ); ?></b> – <?php echo esc_html( mb_strimwidth( (string) preg_replace( '/^.*?(?:\/|năm\s)(?:19|20)\d{2}\s+(?:của\s+)?/u', '', (string) $d['title'] ) ?: (string) $d['title'], 0, 140, '…' ) ); ?></li>
+							<?php endforeach; ?>
+						</ul>
+					<?php endif; ?>
 				</div>
 			<?php endif; ?>
 		</div>
@@ -143,6 +158,8 @@ function cvc_rd_render_essay_syllabus( array $plan, array $recruitment ): void {
 	.rd-essay-sec h4{margin:0 0 4px;font-size:15px}
 	.rd-essay-sec ul,.rd-essay-tip ul{margin:0;padding-left:20px}
 	.rd-essay-sec li,.rd-essay-tip li{margin:3px 0;line-height:1.5}
+	.rd-essay-docs-off{margin:4px 0 0;padding-left:20px}
+	.rd-essay-docs-off li{margin:3px 0;line-height:1.5}
 	</style>
 	<?php
 }
