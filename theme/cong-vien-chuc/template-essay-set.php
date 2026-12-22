@@ -41,6 +41,16 @@ $max      = (int) ( $bp['max_score'] ?? 0 );
 $bp_parts = array_values( array_filter( (array) ( $bp['parts'] ?? array() ), 'is_array' ) );
 $n_q      = array_sum( array_map( static fn ( $p ) => count( (array) ( $p['questions'] ?? array() ) ), $parts ) );
 $fmt_date = static fn ( ?string $x ): string => $x ? wp_date( 'd/m/Y', (int) strtotime( $x ) ) : '';
+$tc_slug  = array( 'MN' => 'mam-non', 'TH' => 'tieu-hoc', 'THCS' => 'thcs' )[ (string) ( $d['level'] ?? '' ) ] ?? '';
+$tc_raw   = '' !== $tc_slug ? cvc_ci_api( '/api/teaching-cases/' . $tc_slug, array(), null, 10, 1800 ) : array();
+$tc       = ! empty( $tc_raw['ok'] ) && is_array( $tc_raw['data']['data'] ?? null ) ? (array) $tc_raw['data']['data'] : array();
+$quiz_doc = 0;
+foreach ( $docs as $doc ) {
+	if ( ! empty( $doc['slug'] ) && ! empty( $doc['id'] ) ) {
+		$quiz_doc = (int) $doc['id'];
+		break;
+	}
+}
 $rec_url  = ! empty( $rec['slug'] ) ? cvc_recruitment_url( (string) $rec['slug'] ) : '';
 $num      = trim( (string) preg_replace( '/^số\s+/iu', '', (string) ( $syl['notice_number'] ?? '' ) ) );
 $part_txt = implode( ', ', array_map( static fn ( $p ) => (string) ( $p['name'] ?? '' ) . ' ' . cvc_essay_pts( $p['points'] ?? 0 ), $bp_parts ) );
@@ -82,6 +92,9 @@ cvc_seo_add_json_ld(
 );
 
 get_header();
+if ( function_exists( 'cvc_tc_styles' ) ) {
+	cvc_tc_styles();
+}
 ?>
 <main id="main" class="pds es">
 	<div class="pds-wrap es-wrap">
@@ -154,6 +167,7 @@ get_header();
 				<?php endif; ?>
 			</article>
 
+				<?php if ( $quiz_doc && function_exists( 'cvc_tc_quiz' ) ) { cvc_tc_quiz( $quiz_doc, 'văn bản trong đề cương' ); } ?>
 			<aside class="es-side">
 				<?php if ( $rec ) : ?>
 					<section class="pds-box">
@@ -181,6 +195,19 @@ get_header();
 					</section>
 				<?php endif; ?>
 
+				<?php if ( ! empty( $tc['topics'] ) ) : ?>
+					<section class="pds-box">
+						<h2>Ôn phần tình huống sư phạm</h2>
+						<ul class="es-links"><?php foreach ( array_slice( (array) $tc['topics'], 0, 6 ) as $t ) : ?><li><a href="<?php echo esc_url( cvc_tc_url( $tc_slug, (string) $t['slug'] ) ); ?>"><?php echo esc_html( (string) $t['name'] ); ?></a></li><?php endforeach; ?></ul>
+						<p><a class="pds-link" href="<?php echo esc_url( cvc_tc_url( $tc_slug ) ); ?>">Tất cả <?php echo (int) ( $tc['count'] ?? 0 ); ?> tình huống ›</a></p>
+					</section>
+				<?php endif; ?>
+				<?php if ( ! empty( $tc['frameworks'] ) ) : ?>
+					<section class="pds-box">
+						<h2>Khung trả lời phần nghiệp vụ</h2>
+						<ul class="es-links"><?php foreach ( (array) $tc['frameworks'] as $f ) : ?><li><a href="<?php echo esc_url( cvc_fw_url( (string) $f['slug'] ) ); ?>"><?php echo esc_html( (string) preg_replace( '/^Khung trả lời:?\s*/u', '', (string) $f['title'] ) ); ?></a></li><?php endforeach; ?></ul>
+					</section>
+				<?php endif; ?>
 				<?php if ( $same ) : ?>
 					<section class="pds-box">
 						<h2>Cùng vị trí, kỳ khác</h2>

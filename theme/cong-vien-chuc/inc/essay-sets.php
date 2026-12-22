@@ -66,3 +66,133 @@ function cvc_essay_sitemap_render(): void {
 function cvc_essay_sitemap_index( $xml ) {
 	return (string) $xml . "\t<sitemap>\n\t\t<loc>" . esc_url( home_url( '/sitemap-de-thi-tu-luan.xml' ) ) . "</loc>\n\t</sitemap>\n";
 }
+
+/* ------------------------------------------------------------------
+ * 22/12/2026: Ôn thi viết giáo viên - tình huống sư phạm + khung trả lời nghiệp vụ.
+ * ------------------------------------------------------------------ */
+
+function cvc_tc_url( string $level = '', string $topic = '' ): string {
+	return home_url( '/tinh-huong-su-pham/' . ( '' !== $level ? rawurlencode( $level ) . '/' : '' ) . ( '' !== $topic ? rawurlencode( $topic ) . '/' : '' ) );
+}
+
+function cvc_fw_url( string $slug ): string {
+	return home_url( '/khung-tra-loi-nghiep-vu/' . rawurlencode( $slug ) . '/' );
+}
+
+/** Liên kết tới Điều trong trang văn bản (neo #dieu-{n}). */
+function cvc_tc_article_link( array $b ): string {
+	$label = trim( (string) ( $b['doc_number'] ?? '' ) . ( preg_match( '/^\d+$/', (string) ( $b['article'] ?? '' ) ) ? ', Điều ' . $b['article'] : '' ) );
+	if ( empty( $b['doc_slug'] ) ) {
+		return esc_html( $label );
+	}
+	$anchor = preg_match( '/^\d+$/', (string) ( $b['article'] ?? '' ) ) ? '#dieu-' . sanitize_title( (string) $b['article'] ) : '';
+
+	return '<a href="' . esc_url( cvc_legal_document_url( (string) $b['doc_slug'] ) . $anchor ) . '">' . esc_html( $label ) . '</a>';
+}
+
+/** Ôn nhanh 5 câu trắc nghiệm của 1 văn bản (dùng bộ chấm mini quiz sẵn có). */
+function cvc_tc_quiz( int $doc_id, string $label ): void {
+	if ( $doc_id <= 0 || ! function_exists( 'cvc_kt_quiz_assets' ) ) {
+		return;
+	}
+	cvc_kt_quiz_assets();
+	?>
+	<section class="pds-box tc-quiz" aria-labelledby="tc-quiz-h">
+		<h2 id="tc-quiz-h">Ôn nhanh 5 câu: <?php echo esc_html( $label ); ?></h2>
+		<p class="es-muted">Câu trắc nghiệm ngắn để nhớ chắc căn cứ trước khi viết bài. Chấm ngay từng câu.</p>
+		<div class="dz-quiz" data-cvc-mini-quiz data-ki="" data-ld="<?php echo (int) $doc_id; ?>">
+			<div class="dz-quiz-top"><strong data-quiz-progress>Đang tải câu hỏi…</strong><span class="dz-muted" data-quiz-score></span></div>
+			<div data-quiz-body class="dz-quiz-body" aria-live="polite"><noscript><p>Cần bật JavaScript để làm thử.</p></noscript></div>
+			<div class="dz-quiz-actions">
+				<button type="button" data-quiz-next class="hidden pds-btn">Câu tiếp theo →</button>
+				<button type="button" data-quiz-reload class="hidden pds-btn">Làm bộ khác</button>
+			</div>
+			<div data-quiz-after hidden></div>
+		</div>
+	</section>
+	<?php
+}
+
+/** CSS dùng chung cho trang tình huống / khung trả lời (bổ sung cho pdf-sets.css). */
+function cvc_tc_styles(): void {
+	?>
+	<style>
+	.tc-head{padding:22px 24px;border-radius:18px;background:linear-gradient(110deg,#0f2a4a,#173c66 65%,#1d4a78);color:#fff;margin-bottom:16px}
+	.tc-head h1{margin:0 0 8px;font-size:28px;line-height:1.25;text-wrap:balance;color:#fff}
+	.tc-head .pds-eyebrow{color:#e5c58b}
+	.tc-head p{margin:0;color:#dbe4ef;font-size:16.5px;line-height:1.55;max-width:72ch}
+	.tc-cols{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start}
+	.tc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+	.tc-card{display:flex;flex-direction:column;gap:6px;padding:14px 16px;border:1px solid #e3d6b8;border-radius:14px;background:#fff;text-decoration:none;color:#1d2733;min-width:0}
+	.tc-card:hover{border-color:#c9a05a}
+	.tc-card b{color:#0f2a4a;font-size:16.5px}
+	.tc-card small{color:#55657a;font-size:14px;line-height:1.45}
+	.tc-case{font-size:16.5px;line-height:1.65}
+	.tc-case h2{font-size:21px;margin:0 0 8px;color:#0f2a4a}
+	.tc-sit{margin:0 0 8px;padding:12px 14px;border-left:4px solid #c9a05a;background:#fbf7ee;border-radius:0 10px 10px 0}
+	.tc-task{margin:0 0 10px;font-weight:700}
+	.tc-ans{border:1px solid #e3d6b8;border-radius:10px;padding:6px 12px;background:#fff}
+	.tc-ans>summary{cursor:pointer;color:#14365a;font-weight:700;font-family:Arial,sans-serif;font-size:14.5px;padding:4px 0}
+	.tc-ans h3{margin:12px 0 4px;font-size:16px;color:#0f2a4a}
+	.tc-ans ul,.tc-ans ol{margin:0;padding-left:22px}
+	.tc-ans li{margin:4px 0}
+	.tc-basis li{list-style:none;margin-left:-22px;padding:6px 0;border-top:1px dashed #e3d6b8}
+	.tc-basis small{display:block;color:#55657a}
+	.tc-steps{display:grid;gap:4px;margin:8px 0 0;padding:0;list-style:none;counter-reset:s}
+	.tc-steps li{counter-increment:s;padding:6px 0 6px 34px;position:relative}
+	.tc-steps li:before{content:counter(s);position:absolute;left:0;top:6px;width:24px;height:24px;border-radius:50%;background:#14365a;color:#fff;font:700 13px/24px Arial,sans-serif;text-align:center}
+	.tc-table-wrap{overflow-x:auto}
+	.tc-table{border-collapse:collapse;width:100%;font-size:15px}
+	.tc-table th,.tc-table td{border:1px solid #e3d6b8;padding:7px 8px;vertical-align:top;text-align:left}
+	.tc-table th{background:#f8f2e4;color:#0f2a4a}
+	.tc-side ul{margin:0;padding-left:18px}.tc-side li{margin:6px 0;line-height:1.45}.tc-side a{color:#14365a}
+	.tc-quiz .hidden{display:none!important}
+	.tc-quiz .dz-quiz-q{font-weight:700;margin:6px 0 10px}
+	.tc-quiz .dz-quiz-opts{display:grid;gap:8px}
+	.tc-quiz .dz-quiz-opt{display:block;width:100%;text-align:left;padding:10px 12px;border:1px solid #cfd9e3;border-radius:10px;background:#fff;font:inherit;cursor:pointer}
+	.tc-quiz .dz-quiz-opt strong{margin-right:6px}
+	.tc-quiz .dz-quiz-top{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #efe6d2;padding-bottom:6px;margin-bottom:8px}
+	.tc-quiz .dz-quiz-actions{display:flex;gap:8px;margin-top:10px}
+	.tc-ans>summary:focus-visible,.tc-card:focus-visible{outline:2px solid #c9a05a;outline-offset:2px}
+	@media (max-width:900px){.tc-cols{grid-template-columns:1fr}}
+	@media (max-width:600px){.tc-head{padding:16px}.tc-head h1{font-size:22px}.tc-case{font-size:16px}}
+	</style>
+	<?php
+}
+
+add_action( 'template_redirect', 'cvc_tc_sitemap_render', 0 );
+add_filter( 'rank_math/sitemap/index', 'cvc_tc_sitemap_index', 14 );
+
+function cvc_tc_sitemap_render(): void {
+	if ( 'on-thi-viet' !== (string) get_query_var( 'cvc_sitemap' ) ) {
+		return;
+	}
+	$res  = cvc_ci_api( '/api/sitemap/teaching', array(), null, 15, 1800 );
+	$rows = ! empty( $res['ok'] ) && is_array( $res['data']['data']['urls'] ?? null ) ? $res['data']['data']['urls'] : null;
+	if ( null === $rows ) {
+		status_header( 503 );
+		header( 'Retry-After: 600' );
+		exit;
+	}
+	status_header( 200 );
+	header( 'Content-Type: application/xml; charset=utf-8' );
+	header( 'X-Robots-Tag: noindex, follow' );
+	echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
+	foreach ( $rows as $r ) {
+		$path = (string) ( $r['path'] ?? '' );
+		if ( ! preg_match( '#^/[a-z0-9/-]+/$#', $path ) ) {
+			continue;
+		}
+		echo "\t<url><loc>" . esc_url( home_url( $path ) ) . '</loc>';
+		if ( ! empty( $r['lastmod'] ) && false !== strtotime( (string) $r['lastmod'] ) ) {
+			echo '<lastmod>' . esc_html( gmdate( 'c', (int) strtotime( (string) $r['lastmod'] ) ) ) . '</lastmod>';
+		}
+		echo "</url>\n";
+	}
+	echo '</urlset>';
+	exit;
+}
+
+function cvc_tc_sitemap_index( $xml ) {
+	return (string) $xml . "\t<sitemap>\n\t\t<loc>" . esc_url( home_url( '/sitemap-on-thi-viet.xml' ) ) . "</loc>\n\t</sitemap>\n";
+}

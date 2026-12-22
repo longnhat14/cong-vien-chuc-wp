@@ -133,6 +133,9 @@ function cvc_rd_render_essay_syllabus( array $plan, array $recruitment ): void {
 							<?php endforeach; ?>
 						</div>
 					<?php endforeach; ?>
+					<?php if ( function_exists( 'cvc_tc_url' ) ) : ?>
+						<p class="rd-small" style="margin-top:10px">Ôn thêm: <a href="<?php echo esc_url( cvc_tc_url() ); ?>">kho tình huống sư phạm theo chủ đề</a> (phần tình huống thường 20 điểm) · <a href="<?php echo esc_url( cvc_tc_url() . '#khung' ); ?>">khung trả lời phần nghiệp vụ</a></p>
+					<?php endif; ?>
 				</div>
 			<?php endif; ?>
 
