@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // Tăng số này khi thêm/sửa rewrite rule để buộc flush lại đúng 1 lần.
-const CVC_REWRITE_VERSION = '56'; // 22/12/2026: /phong-tap-giang/, /the-on-yeu-cau-can-dat/, /bai-mau-cham/, /lo-trinh-on-thi-viet/, /nang-luc-so/, /tinh-huong-su-pham/..., /khung-tra-loi-nghiep-vu/{slug}/, /yeu-cau-can-dat/
+const CVC_REWRITE_VERSION = '57'; // 23/12/2026: /dang-ky-giao-vien-gop-y/. 22/12/2026: /phong-tap-giang/, /the-on-yeu-cau-can-dat/, /bai-mau-cham/, /lo-trinh-on-thi-viet/, /nang-luc-so/, /tinh-huong-su-pham/..., /khung-tra-loi-nghiep-vu/{slug}/, /yeu-cau-can-dat/
 
 /**
  * Section hợp lệ của /tai-khoan/{section}/ (Phase 10) - map slug tiếng
@@ -111,6 +111,7 @@ function cvc_register_rewrite_rules(): void {
 	add_rewrite_rule( '^cham-bai-viet/?$', 'index.php?cvc_page=essay-grade', 'top' ); // 22/12/2026 viết bài + AI chấm theo hướng dẫn chấm
 	add_rewrite_rule( '^cham-bai-viet/([0-9]+)/?$', 'index.php?cvc_page=essay-grade&cvc_eg_id=$matches[1]', 'top' );
 	add_rewrite_rule( '^phong-tap-giang/?$', 'index.php?cvc_page=teaching-practice', 'top' ); // 22/12/2026 phòng tập giảng
+	add_rewrite_rule( '^dang-ky-giao-vien-gop-y/?$', 'index.php?cvc_page=mentor-apply', 'top' ); // 23/12/2026 giáo viên góp ý (M1)
 	add_rewrite_rule( '^the-on-yeu-cau-can-dat/?$', 'index.php?cvc_page=recall', 'top' ); // 22/12/2026 thẻ ôn nhớ lại yêu cầu cần đạt
 	add_rewrite_rule( '^the-on-yeu-cau-can-dat/([a-z-]+)/lop-([1-9])/?$', 'index.php?cvc_page=recall&cvc_gr_subject=$matches[1]&cvc_gr_grade=$matches[2]', 'top' );
 	add_rewrite_rule( '^bai-mau-cham/?$', 'index.php?cvc_page=essay-model', 'top' ); // 22/12/2026 PR6 bài mẫu có chú giải
@@ -631,6 +632,7 @@ function cvc_template_include( string $template ): string {
 		'digital'               => 'template-digital-competence.php',
 		'recall'                => 'template-recall.php',
 		'teaching-practice'     => 'template-teaching-practice.php',
+		'mentor-apply'          => 'template-mentor-apply.php',
 		'essay-model'           => 'template-essay-model.php',
 		'essay-roadmap'         => 'template-essay-roadmap.php',
 		'essay-grade'           => 'template-essay-grade.php',

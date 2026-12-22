@@ -1,0 +1,162 @@
+<?php
+/**
+ * Quản trị → Thu thập → Giáo viên góp ý (23/12/2026, M1): công tắc A (chấm video) / B (gọi 1-1), bảng giá, tỷ lệ chia,
+ * duyệt hồ sơ giáo viên + hạng. API: GET /api/admin/mentors, POST /api/admin/mentors/{id}/review, PUT /api/admin/mentoring/config.
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+function cvc_amt_url( string $status = 'pending' ): string {
+	$args = array( 'xem' => 'giao-vien-gop-y' );
+	if ( 'pending' !== $status ) {
+		$args['tt'] = $status;
+	}
+	return cvc_admin_url( 'thu-thap', null, $args );
+}
+
+function cvc_admin_render_mentors(): void {
+	$status = sanitize_key( (string) ( $_GET['tt'] ?? 'pending' ) ); // phpcs:ignore WordPress.Security.NonceVerification
+	$status = in_array( $status, array( 'pending', 'active', 'paused', 'rejected' ), true ) ? $status : 'pending';
+	$res    = cvc_admin_api_get( '/api/admin/mentors', array( 'status' => $status ) );
+	$data   = $res['ok'] ? (array) ( $res['data']['data'] ?? array() ) : array();
+	$counts = (array) ( $data['counts'] ?? array() );
+	$cfg    = (array) ( $data['config'] ?? array() );
+	$tiers  = (array) ( $data['tiers'] ?? array() );
+	$labels = array( 'pending' => 'Chờ duyệt', 'active' => 'Đang nhận lượt', 'paused' => 'Tạm dừng', 'rejected' => 'Từ chối' );
+	$inp    = cvc_admin_input_class();
+	?>
+	<header>
+		<h1 class="text-2xl font-black text-ink">Giáo viên góp ý bài tập giảng</h1>
+		<p class="text-sm text-ink-muted">A = người tập gửi video để giáo viên chấm; B = gọi 1-1 qua Meet/Zoom. Người tập trả theo lượt. Nút chỉ hiện cho người tập khi: công tắc bật + cổng thanh toán đã cấu hình + có giáo viên đang nhận lượt đúng hạng, đúng môn-cấp. Nhân viên đăng nhập luôn xem trước được. Trang đăng ký cho giáo viên: <a class="underline" href="<?php echo esc_url( cvc_mt_url() ); ?>" target="_blank" rel="noopener">/dang-ky-giao-vien-gop-y/</a>. Kế hoạch: claude/ke-hoach-giao-vien-gop-y-tap-giang.md.</p>
+	</header>
+	<?php cvc_ingestion_tabs( 'giao-vien-gop-y' ); ?>
+	<?php if ( ! $res['ok'] ) : ?>
+		<div class="dz-card text-sm text-red-700"><?php echo esc_html( cvc_admin_error_message( $res ) ); ?></div>
+		<?php return; ?>
+	<?php endif; ?>
+
+	<?php if ( empty( $data['payment_ready'] ) ) : ?>
+		<div class="dz-card text-sm bg-amber-50">Cổng thanh toán (SePay / VNPay) <b>chưa cấu hình</b> – bật công tắc cũng chưa hiện nút cho người tập.</div>
+	<?php endif; ?>
+
+	<?php if ( cvc_admin_can( 'settings.update' ) ) : ?>
+	<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="dz-card space-y-3 text-sm">
+		<?php wp_nonce_field( 'cvc_admin_mtcfg' ); ?><input type="hidden" name="action" value="cvc_admin_mtcfg">
+		<b class="text-base">Công tắc và giá</b>
+		<div class="flex flex-wrap gap-4">
+			<label class="flex items-center gap-2"><input type="checkbox" name="async_enabled" value="1" <?php checked( ! empty( $cfg['async_enabled'] ) ); ?>> Bật A – chấm video</label>
+			<label class="flex items-center gap-2"><input type="checkbox" name="live_enabled" value="1" <?php checked( ! empty( $cfg['live_enabled'] ) ); ?>> Bật B – gọi 1-1</label>
+		</div>
+		<div class="overflow-x-auto"><table class="text-sm"><thead><tr><th class="text-left pr-3">Hạng</th><th class="text-left pr-3">A – chấm video (₫)</th><th class="text-left">B – gọi 1-1 (₫)</th></tr></thead><tbody>
+		<?php foreach ( $tiers as $k => $l ) : ?>
+			<tr><td class="pr-3 py-1"><?php echo esc_html( (string) $l ); ?></td>
+				<td class="pr-3"><input type="number" min="10000" max="5000000" step="1000" name="prices[async][<?php echo esc_attr( $k ); ?>]" value="<?php echo (int) ( $cfg['prices']['async'][ $k ] ?? 0 ); ?>" class="<?php echo esc_attr( $inp ); ?>" style="max-width:150px"></td>
+				<td><input type="number" min="10000" max="5000000" step="1000" name="prices[live][<?php echo esc_attr( $k ); ?>]" value="<?php echo (int) ( $cfg['prices']['live'][ $k ] ?? 0 ); ?>" class="<?php echo esc_attr( $inp ); ?>" style="max-width:150px"></td></tr>
+		<?php endforeach; ?>
+		</tbody></table></div>
+		<div class="flex flex-wrap gap-4">
+			<label>Giáo viên nhận (%) <input type="number" min="0" max="100" name="teacher_share" value="<?php echo (int) ( $cfg['teacher_share'] ?? 70 ); ?>" class="<?php echo esc_attr( $inp ); ?>" style="max-width:90px"></label>
+			<label>Hạn chấm video (giờ) <input type="number" min="12" max="168" name="review_hours" value="<?php echo (int) ( $cfg['review_hours'] ?? 48 ); ?>" class="<?php echo esc_attr( $inp ); ?>" style="max-width:90px"></label>
+			<label>Huỷ gọi 1-1 được hoàn tiền nếu trước (giờ) <input type="number" min="1" max="72" name="cancel_hours" value="<?php echo (int) ( $cfg['cancel_hours'] ?? 12 ); ?>" class="<?php echo esc_attr( $inp ); ?>" style="max-width:90px"></label>
+		</div>
+		<p class="text-ink-muted">Giá ghi vào đơn lúc mua – đổi giá không ảnh hưởng đơn đã mua. Mỗi lần lưu có ghi nhật ký.</p>
+		<button class="px-3 py-1.5 rounded-xl font-bold bg-acc text-white">Lưu cấu hình</button>
+	</form>
+	<?php endif; ?>
+
+	<nav class="flex flex-wrap gap-2 text-sm">
+		<?php foreach ( $labels as $k => $l ) : ?>
+			<a href="<?php echo esc_url( cvc_amt_url( $k ) ); ?>" class="px-3 py-1.5 rounded-xl font-bold border <?php echo $k === $status ? 'bg-acc-soft text-acc border-acc-line' : 'bg-white text-ink-2 border-slate-300'; ?>"><?php echo esc_html( $l . ' (' . (int) ( $counts[ $k ] ?? 0 ) . ')' ); ?></a>
+		<?php endforeach; ?>
+	</nav>
+	<?php if ( empty( $data['items'] ) ) : ?>
+		<div class="dz-card text-sm text-ink-muted">Không có hồ sơ nào trong mục này.</div>
+	<?php endif; ?>
+	<?php foreach ( (array) ( $data['items'] ?? array() ) as $m ) : ?>
+		<article class="dz-card space-y-2 text-sm">
+			<div class="flex flex-wrap justify-between gap-2"><b class="text-base"><?php echo esc_html( (string) $m['full_name'] ); ?></b><span class="text-ink-muted">Gửi <?php echo esc_html( (string) $m['created'] ); ?> · tài khoản <?php echo esc_html( (string) $m['account_name'] . ' <' . (string) $m['account_email'] . '>' ); ?></span></div>
+			<p><?php echo esc_html( (string) $m['organization'] ); ?> · Email Google: <?php echo esc_html( (string) $m['google_email'] ); ?></p>
+			<p>Đăng ký hạng: <b><?php echo esc_html( (string) ( $tiers[ $m['tier_requested'] ] ?? $m['tier_requested'] ) ); ?></b><?php echo ! empty( $m['tier_label'] ) ? ' · đã duyệt: <b>' . esc_html( (string) $m['tier_label'] ) . '</b>' : ''; ?> · Môn: <?php echo esc_html( implode( ', ', (array) $m['subject_labels'] ) ); ?> · Cấp: <?php echo esc_html( implode( ', ', array_map( static fn ( $l ) => 'th' === $l ? 'Tiểu học' : 'THCS', (array) $m['levels'] ) ) ); ?></p>
+			<p>Nhận: <?php echo esc_html( implode( ', ', array_filter( array( ! empty( $m['accepts_async'] ) ? 'chấm video' : '', ! empty( $m['accepts_live'] ) ? 'gọi 1-1' : '' ) ) ) ); ?><?php if ( ! empty( $m['meeting_url'] ) ) : ?> · Phòng: <a class="underline" href="<?php echo esc_url( (string) $m['meeting_url'] ); ?>" target="_blank" rel="noopener"><?php echo esc_html( (string) $m['meeting_url'] ); ?></a><?php endif; ?><?php echo null !== $m['rating'] ? ' · ' . esc_html( (string) $m['rating'] ) . '★ (' . (int) $m['rating_count'] . ' lượt)' : ''; ?></p>
+			<?php if ( ! empty( $m['bio'] ) ) : ?><p class="text-ink-2">Giới thiệu: <?php echo esc_html( (string) $m['bio'] ); ?></p><?php endif; ?>
+			<p class="bg-amber-50 rounded-lg p-2">Minh chứng: <?php echo esc_html( (string) $m['evidence'] ); ?></p>
+			<?php if ( ! empty( $m['review_note'] ) ) : ?><p class="text-ink-muted">Ghi chú: <?php echo esc_html( (string) $m['review_note'] ); ?></p><?php endif; ?>
+			<?php if ( cvc_admin_can( 'recruitment.publish' ) ) : ?>
+				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="flex flex-wrap gap-2 items-center">
+					<?php wp_nonce_field( 'cvc_admin_mt' ); ?><input type="hidden" name="action" value="cvc_admin_mt"><input type="hidden" name="id" value="<?php echo (int) $m['id']; ?>"><input type="hidden" name="tt" value="<?php echo esc_attr( $status ); ?>">
+					<?php if ( in_array( $status, array( 'pending', 'rejected' ), true ) ) : ?>
+						<select name="tier" class="<?php echo esc_attr( $inp ); ?>" style="max-width:220px" aria-label="Hạng được duyệt">
+							<?php foreach ( $tiers as $k => $l ) : ?><option value="<?php echo esc_attr( $k ); ?>" <?php selected( $m['tier_requested'] === $k ); ?>><?php echo esc_html( (string) $l ); ?></option><?php endforeach; ?>
+						</select>
+					<?php endif; ?>
+					<input type="text" name="note" placeholder="Ghi chú (gửi cho giáo viên)" class="<?php echo esc_attr( $inp ); ?>" style="max-width:360px">
+					<?php if ( in_array( $status, array( 'pending', 'rejected' ), true ) ) : ?><button name="decision" value="approve" class="px-3 py-1.5 rounded-xl font-bold bg-emerald-600 text-white">Duyệt với hạng đã chọn</button><?php endif; ?>
+					<?php if ( 'active' === $status ) : ?><button name="decision" value="pause" class="px-3 py-1.5 rounded-xl font-bold border border-amber-400 text-amber-800">Tạm dừng</button><?php endif; ?>
+					<?php if ( 'paused' === $status ) : ?><button name="decision" value="resume" class="px-3 py-1.5 rounded-xl font-bold bg-emerald-600 text-white">Mở lại</button><?php endif; ?>
+					<?php if ( 'rejected' !== $status ) : ?><button name="decision" value="reject" class="px-3 py-1.5 rounded-xl font-bold border border-red-300 text-red-700">Từ chối</button><?php endif; ?>
+				</form>
+			<?php endif; ?>
+		</article>
+	<?php endforeach; ?>
+	<?php
+}
+
+add_action( 'admin_post_cvc_admin_mt', 'cvc_admin_handle_mt' );
+add_action( 'admin_post_nopriv_cvc_admin_mt', 'cvc_admin_handle_mt' );
+function cvc_admin_handle_mt(): void {
+	check_admin_referer( 'cvc_admin_mt' );
+	$token = cvc_admin_require_staff();
+	$back  = cvc_amt_url( sanitize_key( (string) ( $_POST['tt'] ?? 'pending' ) ) );
+	if ( ! cvc_admin_can( 'recruitment.publish' ) ) {
+		cvc_admin_redirect( $back, 'error', 'Bạn không có quyền duyệt.' );
+		return;
+	}
+	$result = ( new CVC_Api_Client( null, 20 ) )->post(
+		'/api/admin/mentors/' . absint( $_POST['id'] ?? 0 ) . '/review',
+		array_filter(
+			array(
+				'decision' => sanitize_key( (string) ( $_POST['decision'] ?? '' ) ),
+				'tier'     => sanitize_key( (string) ( $_POST['tier'] ?? '' ) ),
+				'note'     => sanitize_text_field( wp_unslash( (string) ( $_POST['note'] ?? '' ) ) ),
+			),
+			static fn ( $v ) => '' !== $v
+		),
+		$token
+	);
+	$result['ok'] ? cvc_admin_redirect( $back, 'success', (string) ( $result['data']['message'] ?? 'Đã xử lý.' ) ) : cvc_admin_redirect( $back, 'error', cvc_admin_error_message( $result ) );
+}
+
+add_action( 'admin_post_cvc_admin_mtcfg', 'cvc_admin_handle_mtcfg' );
+add_action( 'admin_post_nopriv_cvc_admin_mtcfg', 'cvc_admin_handle_mtcfg' );
+function cvc_admin_handle_mtcfg(): void {
+	check_admin_referer( 'cvc_admin_mtcfg' );
+	$token = cvc_admin_require_staff();
+	$back  = cvc_amt_url();
+	if ( ! cvc_admin_can( 'settings.update' ) ) {
+		cvc_admin_redirect( $back, 'error', 'Bạn không có quyền đổi cấu hình.' );
+		return;
+	}
+	$p      = wp_unslash( $_POST ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+	$prices = array();
+	foreach ( array( 'async', 'live' ) as $m ) {
+		foreach ( (array) ( $p['prices'][ $m ] ?? array() ) as $t => $v ) {
+			$prices[ $m ][ sanitize_key( (string) $t ) ] = absint( $v );
+		}
+	}
+	$result = ( new CVC_Api_Client( null, 20 ) )->put(
+		'/api/admin/mentoring/config',
+		array(
+			'async_enabled' => ! empty( $p['async_enabled'] ),
+			'live_enabled'  => ! empty( $p['live_enabled'] ),
+			'prices'        => $prices,
+			'teacher_share' => absint( $p['teacher_share'] ?? 70 ),
+			'review_hours'  => absint( $p['review_hours'] ?? 48 ),
+			'cancel_hours'  => absint( $p['cancel_hours'] ?? 12 ),
+		),
+		$token
+	);
+	delete_transient( 'cvc_ci_' . md5( '/api/mentoring/terms|' . wp_json_encode( array() ) ) );
+	$result['ok'] ? cvc_admin_redirect( $back, 'success', (string) ( $result['data']['message'] ?? 'Đã lưu.' ) ) : cvc_admin_redirect( $back, 'error', cvc_admin_error_message( $result ) );
+}

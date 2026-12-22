@@ -309,6 +309,8 @@ get_header();
 				cvc_admin_render_exam_experiences();
 			} elseif ( 'chuyen-gia' === $cvc_ing_view && function_exists( 'cvc_admin_render_instructors' ) ) {
 				cvc_admin_render_instructors();
+			} elseif ( 'giao-vien-gop-y' === $cvc_ing_view && function_exists( 'cvc_admin_render_mentors' ) ) {
+				cvc_admin_render_mentors();
 			} elseif ( 'bao-cau-sai' === $cvc_ing_view ) {
 				cvc_admin_render_question_reports();
 			} elseif ( 'tai-pdf' === $cvc_ing_view ) {
