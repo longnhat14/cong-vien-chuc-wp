@@ -37,7 +37,9 @@ $item_param   = (string) get_query_var( 'cvc_admin_item' );
 $res          = '' !== $resource_key ? cvc_admin_resource( $resource_key ) : null;
 $view         = 'dashboard';
 
-if ( 'thanh-toan' === $resource_key ) {
+if ( 'huong-dan' === $resource_key ) {
+	$view = 'guide'; // 23/12/2026 hướng dẫn & tính năng (mọi nhân viên)
+} elseif ( 'thanh-toan' === $resource_key ) {
 	$view = 'payment';
 } elseif ( 'thu-phi' === $resource_key ) {
 	$view = cvc_admin_can( 'settings.view' ) ? 'paywall' : 'forbidden';
@@ -82,6 +84,8 @@ if ( 'form' === $view && ! $is_create ) {
 $page_title = 'Quản trị';
 if ( 'list' === $view || 'form' === $view ) {
 	$page_title = $res['label'] . ( 'form' === $view ? ( $is_create ? ' — Thêm mới' : ' — ' . cvc_admin_item_title( $res, $item ) ) : '' );
+} elseif ( 'guide' === $view ) {
+	$page_title = 'Hướng dẫn & tính năng';
 } elseif ( 'payment' === $view ) {
 	$page_title = 'Cấu hình thanh toán';
 } elseif ( 'paywall' === $view ) {
@@ -120,6 +124,7 @@ get_header();
 			</summary>
 			<nav class="mt-3 space-y-4 text-sm" aria-label="Menu quản trị">
 				<a href="<?php echo esc_url( cvc_admin_url() ); ?>" class="flex items-center gap-2 px-2.5 py-2 rounded-lg <?php echo 'dashboard' === $view ? 'bg-acc-soft text-acc font-bold' : 'text-ink-2 hover:bg-acc-soft'; ?>"><i class="fa-solid fa-chart-pie w-4" aria-hidden="true"></i> Tổng quan</a>
+				<a href="<?php echo esc_url( cvc_admin_url( 'huong-dan' ) ); ?>" class="flex items-center gap-2 px-2.5 py-2 rounded-lg <?php echo 'guide' === $view ? 'bg-acc-soft text-acc font-bold' : 'text-ink-2 hover:bg-acc-soft'; ?>"><i class="fa-solid fa-circle-question w-4" aria-hidden="true"></i> Hướng dẫn &amp; tính năng</a>
 				<?php if ( cvc_admin_can( 'recruitment.view' ) ) : ?>
 					<a href="<?php echo esc_url( cvc_admin_url( 'thu-thap' ) ); ?>" class="flex items-center gap-2 px-2.5 py-2 rounded-lg <?php echo 'ingestion' === $view ? 'bg-acc-soft text-acc font-bold' : 'text-ink-2 hover:bg-acc-soft'; ?>"><i class="fa-solid fa-robot w-4" aria-hidden="true"></i> Thu thập tin</a>
 				<?php endif; ?>
@@ -256,6 +261,9 @@ get_header();
 					</section>
 				</div>
 			<?php endif; ?>
+
+		<?php elseif ( 'guide' === $view ) : ?>
+			<?php cvc_admin_render_guide(); ?>
 
 		<?php elseif ( 'paywall' === $view ) : ?>
 			<div class="space-y-4"><?php cvc_admin_render_paywall(); ?></div>
