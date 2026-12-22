@@ -98,7 +98,16 @@ cvc_tc_styles();
 .tp-hist{font-size:14px;color:#3d4b5c}
 .tp-sec h2{margin-top:0}
 .tp-sec ul,.tp-app ul{list-style:disc;padding-left:22px}.tp-sec ol{list-style:decimal;padding-left:22px}.tp-sec li,.tp-app li{margin:4px 0}
-@media (prefers-reduced-motion:reduce){.tp-stage{transition:none}}
+.tp-cel{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(15,42,74,.96);overflow:hidden}
+.tp-cel-in{position:relative;width:min(94vw,540px);background:#fff;color:#0f2a4a;border-radius:20px;padding:24px 22px;box-shadow:0 24px 70px rgba(0,0,0,.45);text-align:left}
+.tp-cel-in h2{margin:2px 0 8px;font-size:26px;color:#0f2a4a}
+.tp-cel-in p{font-size:16px;line-height:1.55;color:#24364a}
+.tp-conf{position:absolute;inset:-40px 0 auto 0;height:0;pointer-events:none}
+.tp-conf i{position:absolute;top:0;width:9px;height:14px;border-radius:2px;opacity:0;animation:tpConf 2.6s ease-out forwards}
+.tp-conf i:nth-child(3n){background:#c9a05a}.tp-conf i:nth-child(3n+1){background:#2f7d5b}.tp-conf i:nth-child(3n+2){background:#14365a}
+.tp-conf i:nth-child(1){left:6%;animation-delay:.05s}.tp-conf i:nth-child(2){left:12%;animation-delay:.3s}.tp-conf i:nth-child(3){left:18%;animation-delay:.12s}.tp-conf i:nth-child(4){left:24%;animation-delay:.45s}.tp-conf i:nth-child(5){left:30%;animation-delay:.2s}.tp-conf i:nth-child(6){left:36%;animation-delay:.6s}.tp-conf i:nth-child(7){left:42%;animation-delay:.08s}.tp-conf i:nth-child(8){left:48%;animation-delay:.38s}.tp-conf i:nth-child(9){left:54%;animation-delay:.16s}.tp-conf i:nth-child(10){left:60%;animation-delay:.52s}.tp-conf i:nth-child(11){left:66%;animation-delay:.25s}.tp-conf i:nth-child(12){left:72%;animation-delay:.42s}.tp-conf i:nth-child(13){left:78%;animation-delay:.1s}.tp-conf i:nth-child(14){left:84%;animation-delay:.34s}.tp-conf i:nth-child(15){left:90%;animation-delay:.22s}.tp-conf i:nth-child(16){left:95%;animation-delay:.5s}.tp-conf i:nth-child(17){left:3%;animation-delay:.4s}.tp-conf i:nth-child(18){left:51%;animation-delay:.02s}
+@keyframes tpConf{0%{opacity:1;transform:translateY(0) rotate(0)}100%{opacity:0;transform:translateY(320px) rotate(540deg)}}
+@media (prefers-reduced-motion:reduce){.tp-stage{transition:none}.tp-conf{display:none}}
 </style>
 <main id="main" class="pds tc tp">
 	<div class="pds-wrap">

@@ -228,14 +228,20 @@
 		}).catch(function () { T.videoNote = 'Chưa được cấp quyền camera/micro – lượt này tập không quay.'; });
 	}
 	function stopRecording() {
+		// Có giới hạn chờ: một số máy (nhất là iPhone) không phát sự kiện "stop" → ghép từ các đoạn đã nhận, không bao giờ treo.
 		return new Promise(function (ok) {
 			if (!rec || rec.state === 'inactive') { ok(null); return; }
-			rec.onstop = function () {
-				var blob = new Blob(recChunks, { type: recMime || 'video/webm' }); recChunks = [];
-				if (recStream) { recStream.getTracks().forEach(function (t) { t.stop(); }); }
-				rec = null; ok(blob);
-			};
-			try { rec.stop(); } catch (e) { ok(null); }
+			var done = false;
+			function finishBlob() {
+				if (done) { return; } done = true;
+				var blob = recChunks.length ? new Blob(recChunks, { type: recMime || recChunks[0].type || 'video/webm' }) : null; recChunks = [];
+				if (recStream) { recStream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) { /* bỏ qua */ } }); }
+				rec = null; ok(blob && blob.size > 0 ? blob : null);
+			}
+			rec.onstop = function () { setTimeout(finishBlob, 50); };
+			try { if (rec.requestData) { rec.requestData(); } } catch (e) { /* bỏ qua */ }
+			try { rec.stop(); } catch (e) { finishBlob(); }
+			setTimeout(finishBlob, 4000);
 		});
 	}
 	function mark(label) { T.marks.push({ t: Math.max(0, (Date.now() - (T.recStart || T.start)) / 1000), label: label }); }
@@ -287,14 +293,35 @@
 			T.total = (now - T.start) / 1000; T.completed = T.i === ph.length - 1;
 			try { if (wake) { wake.release(); } } catch (e) { /* bỏ qua */ }
 			ev('teach_done', T.total);
+			celebrate(st, ph);
 			stopRecording().then(function (blob) {
-				T.video = blob; st.remove(); document.documentElement.style.overflow = ''; renderScore();
-				if (blob) { saveVideo(blob); }
+				T.video = blob; if (blob) { saveVideo(blob); }
+				var vs = st.querySelector('[data-cel-video]');
+				if (vs) { vs.innerHTML = blob ? 'Video ' + sizeText(blob) + ' đã lưu trên máy. <button type="button" class="tp-btn is-ghost" data-cel-save>Lưu về máy / gửi video</button>' : (S.video ? 'Lượt này chưa quay được video' + (T.videoNote ? ': ' + esc(T.videoNote) : '.') : ''); var sb = vs.querySelector('[data-cel-save]'); if (sb) { sb.addEventListener('click', function () { shareVideo(blob); }); } }
 			});
 		}
+		function celebrate(st, ph) {
+			var dev = T.total - S.teach * 60, done = ph.filter(function (p, i) { return /^a/.test(p.k) && T.actual[i] >= 30; }).length;
+			var box = document.createElement('div'); box.className = 'tp-cel'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Hoàn thành bài giảng');
+			box.innerHTML = '<div class="tp-cel-in">' + (RM ? '' : '<div class="tp-conf" aria-hidden="true">' + new Array(19).join('<i></i>') + '</div>')
+				+ '<p class="tp-step" style="color:#7a5a1e">Hoàn thành lượt giảng</p><h2>Chúc mừng bạn đã giảng xong!</h2>'
+				+ '<p>Giảng <b>' + mmss(T.total).replace('+', '') + '</b> / ' + S.teach + ' phút kế hoạch (' + (Math.abs(dev) <= 60 ? 'đúng giờ' : (dev > 0 ? 'quá ' : 'sớm ') + mmss(Math.abs(dev)).replace('+', '')) + ') · ' + done + '/4 hoạt động' + (T.cards.length ? ' · ' + T.cards.length + ' tình huống đã xử lý' : '') + '.</p>'
+				+ (S.video ? '<p class="tp-note" data-cel-video>Đang hoàn tất video…</p>' : '')
+				+ '<p style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button type="button" class="tp-btn" data-cel-go>Tự chấm và xem kết quả →</button></p></div>';
+			st.appendChild(box);
+			var go = box.querySelector('[data-cel-go]'); go.focus();
+			go.addEventListener('click', function () { st.remove(); document.documentElement.style.overflow = ''; renderScore(); app.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'start' }); });
+		}
 		$('#tp-s-next', st).addEventListener('click', next);
-		$('#tp-s-end', st).addEventListener('click', function () { if (T.i < ph.length - 1 && !confirmEnd()) { return; } finish(); });
-		function confirmEnd() { var b = $('#tp-s-end', st); if (b.getAttribute('data-sure')) { return true; } b.setAttribute('data-sure', '1'); b.textContent = 'Bấm lần nữa để kết thúc'; setTimeout(function () { if (b.isConnected) { b.removeAttribute('data-sure'); b.textContent = 'Kết thúc'; } }, 3000); return false; }
+		$('#tp-s-end', st).addEventListener('click', function () {
+			if (T.i >= ph.length - 1) { next(); return; }
+			if (st.querySelector('.tp-ask')) { return; }
+			var q = document.createElement('div'); q.className = 'tp-card tp-ask'; q.setAttribute('role', 'alertdialog');
+			q.innerHTML = '<b>Kết thúc sớm?</b><p>Còn ' + (ph.length - 1 - T.i) + ' phần chưa giảng. Kết thúc bài giảng bây giờ?</p><p style="display:flex;gap:8px;flex-wrap:wrap;margin:0"><button type="button" class="tp-btn" data-y>Kết thúc bài giảng</button><button type="button" class="tp-btn is-ghost" data-n>Giảng tiếp</button></p>';
+			st.appendChild(q); q.querySelector('[data-n]').focus();
+			q.querySelector('[data-n]').addEventListener('click', function () { q.remove(); });
+			q.querySelector('[data-y]').addEventListener('click', function () { q.remove(); var now = Date.now(); T.actual[T.i] += (now - T.phaseStart) / 1000; T.phaseStart = now; finish(); });
+		});
 		showPhase(); tick(); T.timer = setInterval(tick, 250);
 		$('#tp-s-next', st).focus();
 	}
@@ -374,20 +401,22 @@
 		$('#tp-new').addEventListener('click', function () { if (MAT) { draw(); } else { loadMaterial(); } });
 		app.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'start' });
 	}
+	function sizeText(blob) { return blob.size >= 1048576 ? Math.round(blob.size / 1048576) + ' MB' : Math.max(1, Math.round(blob.size / 1024)) + ' KB'; }
+	function shareVideo(blob) {
+		var ext = /mp4/.test(blob.type) ? 'mp4' : 'webm', name = 'tap-giang-' + new Date().toISOString().slice(0, 10) + '.' + ext;
+		try {
+			var file = new File([blob], name, { type: blob.type || 'video/' + ext });
+			if (navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file], title: 'Video tập giảng' }).catch(function () {}); return; }
+		} catch (e) { /* tải xuống */ }
+		var u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 60000);
+	}
 	function renderVideo(blob, marks, box) {
-		var url = URL.createObjectURL(blob), ext = /mp4/.test(blob.type) ? 'mp4' : 'webm', mb = blob.size >= 1048576 ? Math.round(blob.size / 1048576) + ' MB' : Math.max(1, Math.round(blob.size / 1024)) + ' KB';
+		var url = URL.createObjectURL(blob), mb = sizeText(blob);
 		box.innerHTML = '<h3>Xem lại video buổi tập</h3><video controls playsinline src="' + url + '"></video><div class="tp-marks">' + marks.map(function (m, i) { return '<button type="button" class="tp-chip" data-m="' + i + '">' + mmss(m.t).replace('+', '') + ' · ' + esc(m.label) + '</button>'; }).join('') + '</div>'
 			+ '<p class="tp-note">Video ' + mb + ', chỉ lưu trên máy này (tự xoá sau 7 ngày). <button type="button" class="tp-btn is-ghost" id="tp-save">Lưu về máy / gửi</button></p>';
 		var v = box.querySelector('video');
 		$$('[data-m]', box).forEach(function (b) { b.addEventListener('click', function () { v.currentTime = marks[+b.getAttribute('data-m')].t; v.play().catch(function () {}); }); });
-		box.querySelector('#tp-save').addEventListener('click', function () {
-			var name = 'tap-giang-' + new Date().toISOString().slice(0, 10) + '.' + ext;
-			try {
-				var file = new File([blob], name, { type: blob.type });
-				if (navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file], title: 'Video tập giảng' }).catch(function () {}); return; }
-			} catch (e) { /* tải xuống */ }
-			var a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
-		});
+		box.querySelector('#tp-save').addEventListener('click', function () { shareVideo(blob); });
 	}
 
 	renderSetup();
