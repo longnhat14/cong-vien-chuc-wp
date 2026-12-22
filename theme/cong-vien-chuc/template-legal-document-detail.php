@@ -57,6 +57,7 @@ $file        = is_array( $document['file'] ?? null ) ? $document['file'] : null;
 $practice    = is_array( $document['practice_exam'] ?? null ) ? $document['practice_exam'] : null;
 $amended_by  = (array) ( $document['amended_by'] ?? array() );
 $is_verified = ! empty( $document['is_verified'] );
+$trusted_ref = (string) ( $document['trusted_reference'] ?? '' ); // 22/12/2026: bản sao tham khảo đã đối chiếu.
 $is_ocr      = ! empty( $document['is_ocr'] );
 $has_text    = ! empty( $articles ) || '' !== $full_text;
 $ver         = is_array( $document['verification'] ?? null ) ? $document['verification'] : null;
@@ -135,6 +136,8 @@ $article_split = static function ( array $a ): array {
 	return array( $title, $content );
 };
 $is_appendix = static fn ( array $a ): bool => '' !== (string) ( $a['number'] ?? '' ) && 'P' === ( (string) $a['number'] )[0];
+// 22/12/2026: văn bản chỉ gồm các mục (chương trình GDPT...) thì đếm "mục", không đếm "Điều".
+$art_unit = ( $articles && ! array_filter( $articles, static fn ( $a ) => ! $is_appendix( (array) $a ) ) ) ? 'mục' : 'Điều';
 $article_label = static function ( array $a ) use ( $is_appendix ): string {
 	return $is_appendix( $a ) ? (string) ( $a['title'] ?? $a['number'] ) : 'Điều ' . $a['number'] . ( ! empty( $a['title'] ) ? '. ' . $a['title'] : '' );
 };
@@ -222,7 +225,7 @@ get_header();
 			</div>
 			<div class="ld-pills">
 				<span class="ld-status <?php echo esc_attr( $st_class ); ?>"><?php echo esc_html( ( 'is-ok' === $st_class ? '● ' : '◷ ' ) . (string) $validity['label'] ); ?></span>
-				<span class="ld-status <?php echo $is_verified ? 'is-ok' : 'is-warn'; ?>"><?php echo $is_verified ? '✓ Đã đối chiếu nguồn chính thức' : '◷ Cần xác minh dữ liệu nguồn'; ?></span>
+				<span class="ld-status <?php echo $is_verified ? 'is-ok' : 'is-warn'; ?>"><?php echo $is_verified ? '✓ Đã đối chiếu nguồn chính thức' : ( '' !== $trusted_ref ? '◐ Bản sao tham khảo đã đối chiếu' : '◷ Cần xác minh dữ liệu nguồn' ); ?></span>
 				<?php if ( $amended_by ) : ?><span class="ld-status is-warn">✎ Đã được sửa đổi, bổ sung</span><?php endif; ?>
 			</div>
 		</div>
@@ -233,7 +236,7 @@ get_header();
 			<?php if ( '' !== $source_url ) : ?>
 				<a class="ld-btn" href="<?php echo esc_url( $source_url ); ?>" target="_blank" rel="noopener nofollow">↗ Nguồn chính thức</a>
 			<?php endif; ?>
-			<?php if ( $has_text ) : ?><a class="ld-btn" href="#noi-dung">▤ Đọc toàn văn<?php echo $articles ? ' (' . count( $articles ) . ' Điều)' : ''; ?></a><?php endif; ?>
+			<?php if ( $has_text ) : ?><a class="ld-btn" href="#noi-dung">▤ Đọc toàn văn<?php echo $articles ? ' (' . count( $articles ) . ' ' . $art_unit . ')' : ''; ?></a><?php endif; ?>
 			<a class="ld-btn" href="#on-thi">✓ Ôn thi theo văn bản</a>
 			<button type="button" class="ld-btn is-gold<?php echo $saved_doc ? ' is-saved' : ''; ?>" data-ld-save="legal_document" data-id="<?php echo (int) $doc_id; ?>" aria-pressed="<?php echo $saved_doc ? 'true' : 'false'; ?>"><?php echo $saved_doc ? '★ Đã lưu văn bản' : '☆ Lưu văn bản'; ?></button>
 		</div>
@@ -308,7 +311,7 @@ get_header();
 						<div><dt>Tình trạng</dt><dd class="<?php echo esc_attr( $st_class ); ?>"><?php echo esc_html( (string) $validity['label'] ); ?></dd></div>
 						<div><dt>Nguồn</dt><dd><?php echo '' !== $host ? '<a href="' . esc_url( $source_url ) . '" target="_blank" rel="noopener nofollow">' . esc_html( $host ) . '</a>' : 'Chưa xác nhận URL'; ?></dd></div>
 						<?php if ( '' !== $checked_at ) : ?><div><dt>Kiểm tra nguồn</dt><dd><?php echo esc_html( wp_date( 'd/m/Y', strtotime( $checked_at ) ) ); ?></dd></div><?php endif; ?>
-						<?php if ( $has_text ) : ?><div><dt>Toàn văn</dt><dd><?php echo $is_ocr ? 'Số hóa từ bản quét' : 'Bản điện tử chính thức'; ?></dd></div><?php endif; ?>
+						<?php if ( $has_text ) : ?><div><dt>Toàn văn</dt><dd><?php echo '' !== $trusted_ref ? 'Bản sao tham khảo' : ( $is_ocr ? 'Số hóa từ bản quét' : 'Bản điện tử chính thức' ); ?></dd></div><?php endif; ?>
 					</dl>
 					<p class="ld-sidenote">Tình trạng tính theo ngày hiệu lực / hết hiệu lực và văn bản thay thế đã ghi nhận. Luôn đối chiếu văn bản gốc trước khi sử dụng.</p>
 				</div>
@@ -351,7 +354,7 @@ get_header();
 					<button type="button" class="ld-btn is-teal is-sm" data-ld-find>Tìm</button>
 					<button type="button" class="ld-btn is-sm" data-ld-find-next hidden>Kết quả tiếp ↓</button>
 					<button type="button" class="ld-btn is-sm" data-ld-find-clear>Xóa</button>
-					<span class="ld-findcount" id="ld-findcount" aria-live="polite">Tìm nhanh toàn văn · <?php echo count( $articles ); ?> Điều</span>
+					<span class="ld-findcount" id="ld-findcount" aria-live="polite">Tìm nhanh toàn văn · <?php echo count( $articles ) . ' ' . esc_html( $art_unit ); ?></span>
 				</div>
 
 				<section class="ld-section" id="ld-related" hidden aria-live="polite">
@@ -371,7 +374,11 @@ get_header();
 							<?php echo '' !== $source_url ? 'Xem tại <a href="' . esc_url( $source_url ) . '" target="_blank" rel="noopener nofollow">nguồn chính thức</a>.' : 'Hãy tra cứu trên Công báo Chính phủ (congbao.chinhphu.vn) hoặc Cơ sở dữ liệu quốc gia về văn bản pháp luật.'; ?></p>
 						<?php if ( '' !== $summary ) : ?><div class="ld-callout"><b>Trích yếu:</b> <?php echo esc_html( $summary ); ?></div><?php endif; ?>
 					<?php else : ?>
+						<?php if ( '' !== $trusted_ref ) : ?>
+						<div class="ld-callout">ⓘ <b>Thông tin nguồn:</b> đây là <b>bản sao tham khảo</b> lấy từ <?php echo '' !== $host ? '<a href="' . esc_url( $source_url ) . '" target="_blank" rel="noopener nofollow">' . esc_html( $host ) . '</a>' : 'nguồn ngoài'; ?>, không phải tệp đăng trên cổng thông tin Bộ Giáo dục và Đào tạo. <?php echo esc_html( $trusted_ref ); ?> Văn bản có giá trị pháp lý là bản do cơ quan ban hành công bố.</div>
+						<?php else : ?>
 						<div class="ld-callout">ⓘ <b>Thông tin nguồn:</b> nội dung lấy từ <?php echo $is_ocr ? 'bản quét chính thức và được số hóa tự động (OCR) — có thể còn lỗi chính tả, dấu câu' : 'văn bản điện tử chính thức'; ?>. Văn bản có giá trị pháp lý là bản đăng trên Công báo / cổng thông tin của cơ quan ban hành<?php echo $file ? ' — đối chiếu bằng tệp gốc ở mục <a href="#ban-goc">Văn bản gốc</a>' : ''; ?>.</div>
+						<?php endif; ?>
 						<?php if ( $articles ) : ?>
 							<div id="ld-articles">
 								<?php $cur_ch = null; $cur_sec = null; ?>

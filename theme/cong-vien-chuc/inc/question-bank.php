@@ -194,6 +194,11 @@ function cvc_qb_handle_start(): void {
 		exit;
 	}
 	cvc_verify_redirect_if_required( $result, $back );
+	// 22/12/2026: thu phí 'bank_practice' (mặc định tắt) - hết lượt miễn phí trong ngày -> trang mở khóa.
+	if ( 402 === (int) ( $result['status'] ?? 0 ) && function_exists( 'cvc_paywall_url' ) ) {
+		cvc_redirect_with_notice( cvc_paywall_url( 'bank_practice', $back ), 'info', (string) ( $result['data']['message'] ?? 'Hôm nay bạn đã dùng hết lượt luyện miễn phí.' ), null );
+		return;
+	}
 	if ( ! $result['ok'] || $id <= 0 ) {
 		cvc_redirect_with_notice( $back, 'error', cvc_api_error_message( $result ), null );
 		return;
