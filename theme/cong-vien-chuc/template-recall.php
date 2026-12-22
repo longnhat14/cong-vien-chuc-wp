@@ -47,7 +47,20 @@ cvc_tc_styles();
 <style>
 .rc-wrap{max-width:760px}
 .rc-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px;font-size:14px;color:#3d4b5c;font-variant-numeric:tabular-nums}
-.rc-card{padding:20px;border:1px solid #d9e1ea;border-radius:16px;background:#fff;min-height:260px;display:flex;flex-direction:column;gap:12px}
+.rc-card{padding:20px;border:1px solid #d9e1ea;border-radius:16px;background:#fff;min-height:260px;display:flex;flex-direction:column;gap:12px;box-sizing:border-box}
+/* Lật thẻ 3D: 2 mặt chồng trong cùng 1 ô lưới (chiều cao = mặt cao hơn), mặt sau xoay sẵn 180°. */
+.rc-stage{perspective:1400px}
+.rc-flip{display:grid;transform-style:preserve-3d;transition:transform .65s cubic-bezier(.3,.7,.2,1)}
+.rc-flip.is-flipped{transform:rotateY(180deg)}
+.rc-face{grid-area:1/1;-webkit-backface-visibility:hidden;backface-visibility:hidden;box-shadow:0 1px 2px rgba(15,42,74,.06),0 6px 18px rgba(15,42,74,.07)}
+.rc-face.rc-front{background:linear-gradient(180deg,#fff,#f8fafc)}
+.rc-face.rc-backface{transform:rotateY(180deg);background:#fffdf8;border-color:#e6d9b8}
+.rc-stage.is-in{animation:rcIn .38s ease-out}
+@keyframes rcIn{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
+.rc-stage.is-out{animation:rcOut .22s ease-in forwards}
+@keyframes rcOut{to{opacity:0;transform:translateX(-28px)}}
+.rc-turn{display:inline-block;margin-left:6px;transition:transform .3s}.rc-btn:hover .rc-turn{transform:rotate(180deg)}
+@media (prefers-reduced-motion:reduce){.rc-flip{transition:opacity .2s}.rc-flip.is-flipped{transform:none}.rc-face.rc-backface{transform:none}.rc-flip .rc-face[inert]{visibility:hidden}.rc-stage.is-in,.rc-stage.is-out{animation:none}}
 .rc-strand{font:700 12px Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#7a5a1e}
 .rc-topic{margin:0;font-size:22px;line-height:1.35;color:#0f2a4a;text-wrap:balance}
 .rc-hint{color:#55657a;font-size:15px}
@@ -79,13 +92,13 @@ cvc_tc_styles();
 		<?php if ( $d && $cards ) : ?>
 			<div class="rc-wrap">
 				<div class="rc-bar"><span data-rc-count></span><span><?php echo $token ? 'Tiến độ lưu vào tài khoản · thẻ đến hạn hiện ở Ôn hôm nay' : 'Tiến độ lưu trên trình duyệt này · <a href="' . esc_url( cvc_login_url( home_url( add_query_arg( array() ) ) ) ) . '">đăng nhập</a> để lưu vào tài khoản'; // phpcs:ignore WordPress.Security.EscapeOutput ?></span></div>
-				<div class="rc-card" data-rc-card aria-live="polite"></div>
+				<div class="rc-stage" data-rc-card aria-live="polite"></div>
 				<p class="es-muted">Cấu trúc nội dung dựng lại từ văn bản chương trình; tên nội dung và từng yêu cầu đã đối chiếu nguyên văn. Xem <a href="<?php echo esc_url( cvc_gr_url( $subj, $grade ) ); ?>">toàn văn yêu cầu cần đạt <?php echo esc_html( $d['label'] . ' lớp ' . $grade ); ?></a>.</p>
 			</div>
 			<script>
 			(function(){
 				var CARDS=<?php echo wp_json_encode( $cards ); ?>,SRV=<?php echo $token ? 'true' : 'false'; ?>,AJAX='<?php echo esc_js( admin_url( 'admin-ajax.php' ) ); ?>',NONCE='<?php echo esc_js( wp_create_nonce( 'cvc_recall' ) ); ?>',KEY='cvc_recall_v1',IV=[1,3,7,14,30];
-				var el=document.querySelector('[data-rc-card]'),cnt=document.querySelector('[data-rc-count]');
+				var el=document.querySelector('[data-rc-card]'),cnt=document.querySelector('[data-rc-count]'),RM=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 				function today(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
 				function addDays(n){var d=new Date();d.setDate(d.getDate()+n);return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
 				var local={};if(!SRV){try{local=JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch(e){}CARDS.forEach(function(c){var p=local[c.id];if(p){c.box=p.box;c.due=p.due;}});}
@@ -94,12 +107,19 @@ cvc_tc_styles();
 				var later=CARDS.length-due.length-fresh.length;
 				function esc(s){var d=document.createElement('div');d.textContent=s;return d.innerHTML;}
 				function show(){
-					if(i>=queue.length){cnt.textContent='';el.innerHTML='<div class="rc-done"><h2>Xong lượt ôn hôm nay</h2><p>Nhớ hết '+stat.nho+' · một phần '+stat.mot_phan+' · chưa nhớ '+stat.quen+'.</p><p>'+(fresh.length>queue.length-due.length?'Còn '+(fresh.length-(queue.length-due.length))+' thẻ mới – ôn tiếp ngày mai hoặc <a href="#" data-rc-more>ôn thêm 10 thẻ</a>. ':'')+(later>0?later+' thẻ chưa đến hạn.':'')+'</p></div>';var m=el.querySelector('[data-rc-more]');if(m){m.addEventListener('click',function(e){e.preventDefault();var used=queue.length-due.length;queue=queue.concat(fresh.slice(used,used+10));show();});}return;}
+					if(i>=queue.length){cnt.textContent='';el.innerHTML='<div class="rc-card rc-done"><h2>Xong lượt ôn hôm nay</h2><p>Nhớ hết '+stat.nho+' · một phần '+stat.mot_phan+' · chưa nhớ '+stat.quen+'.</p><p>'+(fresh.length>queue.length-due.length?'Còn '+(fresh.length-(queue.length-due.length))+' thẻ mới – ôn tiếp ngày mai hoặc <a href="#" data-rc-more>ôn thêm 10 thẻ</a>. ':'')+(later>0?later+' thẻ chưa đến hạn.':'')+'</p></div>';var m=el.querySelector('[data-rc-more]');if(m){m.addEventListener('click',function(e){e.preventDefault();var used=queue.length-due.length;queue=queue.concat(fresh.slice(used,used+10));show();});}return;}
 					var c=queue[i];cnt.textContent='Thẻ '+(i+1)+'/'+queue.length+(c.box!=null?' · ôn lại':' · thẻ mới');
-					el.innerHTML=(c.strand?'<span class="rc-strand">'+esc(c.strand)+'</span>':'')+'<h2 class="rc-topic">'+esc(c.topic)+'</h2><p class="rc-hint">Có '+c.reqs.length+' yêu cầu cần đạt. Tự nhớ lại (nói thầm hoặc ghi nhanh) trước khi lật.</p><label class="screen-reader-text" for="rc-note">Ghi nhanh</label><textarea id="rc-note" placeholder="Ghi nhanh những gì bạn nhớ (không bắt buộc)…"></textarea><div class="rc-acts"><button type="button" class="rc-btn" data-rc-flip>Lật thẻ</button></div>';
-					el.querySelector('[data-rc-flip]').addEventListener('click',function(){var note=el.querySelector('textarea').value.trim();
-						el.innerHTML=(c.strand?'<span class="rc-strand">'+esc(c.strand)+'</span>':'')+'<h2 class="rc-topic">'+esc(c.topic)+'</h2><div class="rc-back"><ol>'+c.reqs.map(function(r){return '<li>'+esc(r)+'</li>';}).join('')+'</ol></div>'+(note?'<div class="rc-mine"><b>Bạn ghi:</b> '+esc(note)+'</div>':'')+'<p class="rc-hint">So với nguyên văn, bạn nhớ được bao nhiêu?</p><div class="rc-acts"><button type="button" class="rc-btn is-ok" data-r="nho">Nhớ hết</button><button type="button" class="rc-btn is-mid" data-r="mot_phan">Nhớ một phần</button><button type="button" class="rc-btn is-no" data-r="quen">Chưa nhớ</button></div>';
-						el.querySelectorAll('[data-r]').forEach(function(b){b.addEventListener('click',function(){rate(c,b.getAttribute('data-r'));});});el.querySelector('[data-r]').focus();});
+					var head=(c.strand?'<span class="rc-strand">'+esc(c.strand)+'</span>':'')+'<h2 class="rc-topic">'+esc(c.topic)+'</h2>';
+					el.classList.remove('is-out');el.classList.remove('is-in');void el.offsetWidth;el.classList.add('is-in');el.innerHTML='<div class="rc-flip"><div class="rc-card rc-face rc-front">'+head+'<p class="rc-hint">Có '+c.reqs.length+' yêu cầu cần đạt. Tự nhớ lại (nói thầm hoặc ghi nhanh) trước khi lật.</p><label class="screen-reader-text" for="rc-note">Ghi nhanh</label><textarea id="rc-note" placeholder="Ghi nhanh những gì bạn nhớ (không bắt buộc)…"></textarea><div class="rc-acts"><button type="button" class="rc-btn" data-rc-flip>Lật thẻ <span class="rc-turn" aria-hidden="true">↻</span></button></div></div>'
+						+'<div class="rc-card rc-face rc-backface" inert aria-hidden="true">'+head+'<div class="rc-back"><ol>'+c.reqs.map(function(r){return '<li>'+esc(r)+'</li>';}).join('')+'</ol></div><div class="rc-mine" data-rc-mine hidden></div><p class="rc-hint">So với nguyên văn, bạn nhớ được bao nhiêu?</p><div class="rc-acts"><button type="button" class="rc-btn is-ok" data-r="nho">Nhớ hết</button><button type="button" class="rc-btn is-mid" data-r="mot_phan">Nhớ một phần</button><button type="button" class="rc-btn is-no" data-r="quen">Chưa nhớ</button></div></div></div>';
+					var fl=el.querySelector('.rc-flip'),fr=fl.querySelector('.rc-front'),bk=fl.querySelector('.rc-backface');
+					el.addEventListener('animationend',function(){el.classList.remove('is-in');},{once:true});
+					fl.querySelector('[data-rc-flip]').addEventListener('click',function(){var note=fr.querySelector('textarea').value.trim(),mine=bk.querySelector('[data-rc-mine]');
+						if(note){mine.innerHTML='<b>Bạn ghi:</b> '+esc(note);mine.hidden=false;}
+						fl.classList.add('is-flipped');fr.setAttribute('inert','');fr.setAttribute('aria-hidden','true');bk.removeAttribute('inert');bk.removeAttribute('aria-hidden');
+						setTimeout(function(){var f1=bk.querySelector('[data-r]');if(f1)f1.focus({preventScroll:true});},RM?0:650);});
+					bk.querySelectorAll('[data-r]').forEach(function(b){b.addEventListener('click',function(){var r=b.getAttribute('data-r');bk.querySelectorAll('[data-r]').forEach(function(x){x.disabled=true;});
+						if(RM){rate(c,r);return;}el.classList.add('is-out');setTimeout(function(){rate(c,r);},220);});});
 				}
 				function rate(c,r){stat[r]++;var box=c.box||0;box=r==='nho'?Math.min(5,box+1):(r==='quen'?0:box);var dueOn=r==='nho'?(box>=5?null:addDays(IV[box-1]||1)):addDays(1);c.box=box;c.due=dueOn;
 					if(SRV){var fd=new FormData();fd.append('action','cvc_recall_review');fd.append('nonce',NONCE);fd.append('topic_id',c.id);fd.append('result',r);fetch(AJAX,{method:'POST',body:fd,credentials:'same-origin'}).catch(function(){});}
