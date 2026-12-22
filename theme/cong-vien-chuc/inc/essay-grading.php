@@ -23,6 +23,69 @@ function cvc_eg_minutes( float $points ): int {
 	return max( 10, (int) round( $points * 1.7 ) );
 }
 
+/** 22/12/2026 (PR6): bài mẫu có chú giải, lộ trình ôn thi viết. */
+function cvc_em_url( int $question = 0 ): string {
+	return home_url( '/bai-mau-cham/' . ( $question > 0 ? $question . '/' : '' ) );
+}
+
+function cvc_roadmap_url(): string {
+	return home_url( '/lo-trinh-on-thi-viet/' );
+}
+
+/** Id các câu đã có bài mẫu có chú giải (cache 30 phút). */
+function cvc_em_ids(): array {
+	$raw = cvc_ci_api( '/api/essay-model-answers', array(), null, 10, 1800 );
+	return ! empty( $raw['ok'] ) && is_array( $raw['data']['data'] ?? null ) ? array_map( 'intval', array_column( (array) $raw['data']['data'], 'id' ) ) : array();
+}
+
+/**
+ * 22/12/2026 (PR6): phân bổ thời gian theo điểm từng phần.
+ * Đọc đề + dàn ý ~8% (5–15 phút), soát bài ~7% (5–15 phút), phần còn lại chia theo tỉ lệ điểm. Trả về các mốc đồng hồ.
+ */
+function cvc_essay_time_plan( int $minutes, array $parts ): array {
+	$minutes = $minutes > 0 ? $minutes : 180;
+	$tot     = array_sum( array_map( static fn ( $p ) => (float) ( $p['points'] ?? 0 ), $parts ) );
+	if ( $tot <= 0 ) {
+		return array();
+	}
+	$read  = max( 5, min( 15, (int) round( $minutes * 0.08 ) ) );
+	$check = max( 5, min( 15, (int) round( $minutes * 0.07 ) ) );
+	$work  = $minutes - $read - $check;
+	$rows  = array( array( 'label' => 'Đọc kỹ cả đề, gạch chân từ khoá, lập dàn ý nhanh cho mọi câu', 'min' => $read ) );
+	$used  = 0;
+	$n     = count( $parts );
+	foreach ( array_values( $parts ) as $i => $p ) {
+		$m      = $i === $n - 1 ? $work - $used : (int) round( $work * (float) $p['points'] / $tot );
+		$used  += $m;
+		$rows[] = array( 'label' => 'Phần ' . ( $p['part'] ?? ( $i + 1 ) ) . ( ! empty( $p['name'] ) ? ': ' . $p['name'] : '' ) . ' (' . cvc_essay_pts( $p['points'] ) . ')', 'min' => $m );
+	}
+	$rows[] = array( 'label' => 'Soát lỗi, bổ sung căn cứ văn bản còn thiếu', 'min' => $check );
+	$at     = 0;
+	foreach ( $rows as &$r ) {
+		$at     += $r['min'];
+		$r['at'] = $at;
+	}
+	unset( $r );
+	return $rows;
+}
+
+function cvc_essay_time_block( int $minutes, array $parts ): void {
+	$rows = cvc_essay_time_plan( $minutes, $parts );
+	if ( ! $rows ) {
+		return;
+	}
+	?>
+	<section class="pds-box eg-time" aria-labelledby="eg-time-h">
+		<h2 id="eg-time-h">Phân bổ thời gian <?php echo (int) ( $minutes ?: 180 ); ?> phút</h2>
+		<div class="tc-table-wrap"><table class="eg-time-t"><thead><tr><th>Việc</th><th>Phút</th><th>Xong trước phút</th></tr></thead><tbody>
+		<?php foreach ( $rows as $r ) : ?><tr><td><?php echo esc_html( (string) $r['label'] ); ?></td><td><?php echo (int) $r['min']; ?></td><td><?php echo (int) $r['at']; ?></td></tr><?php endforeach; ?>
+		</tbody></table></div>
+		<ul class="es-muted"><li>Chia theo tỉ lệ điểm: phần nhiều điểm xứng đáng nhiều thời gian hơn.</li><li>Hết giờ của một câu mà chưa xong, viết gọn các ý còn lại bằng gạch đầu dòng rồi chuyển câu – bài được chấm theo ý trong hướng dẫn chấm.</li><li>Có thể làm câu chắc điểm trước; ghi rõ số câu trước mỗi phần bài làm.</li></ul>
+		<style>.eg-time-t{width:100%;border-collapse:collapse;font-size:15px}.eg-time-t th,.eg-time-t td{padding:8px 10px;border-bottom:1px solid #e3e8ef;text-align:left}.eg-time-t th{background:#f3f6fa;font-size:13px;color:#0f2a4a}.eg-time-t td+td{font-variant-numeric:tabular-nums;white-space:nowrap}.eg-time ul{margin:10px 0 0;padding-left:20px;font-size:14px}</style>
+	</section>
+	<?php
+}
+
 add_action( 'admin_post_cvc_eg_submit', 'cvc_eg_submit' );
 add_action( 'admin_post_nopriv_cvc_eg_submit', 'cvc_eg_submit' );
 

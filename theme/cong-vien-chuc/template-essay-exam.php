@@ -69,7 +69,7 @@ cvc_tc_styles();
 					<h2>Trước khi vào phòng thi</h2>
 					<ul>
 						<li>Đề gồm <?php echo (int) $n_q; ?> câu, <?php echo esc_html( cvc_essay_pts( $tot ) ); ?>: <?php echo esc_html( implode( '; ', array_map( static fn ( $p ) => 'Phần ' . $p['part'] . ' ' . mb_strtolower( (string) $p['name'] ) . ' ' . cvc_essay_pts( $p['points'] ), (array) $set['parts'] ) ) ); ?>.</li>
-						<li>Thời gian làm bài theo đề cương (thường 180 phút). Đồng hồ bắt đầu khi bấm "Vào phòng thi".</li>
+						<li>Thời gian làm bài theo đề cương<?php echo ! empty( $set['blueprint']['minutes'] ) ? ' (' . (int) $set['blueprint']['minutes'] . ' phút)' : ' (thường 180 phút)'; ?>. Đồng hồ bắt đầu khi bấm "Vào phòng thi". Xem cách chia thời gian bên dưới.</li>
 						<li>Bài được lưu tự động; lỡ đóng trình duyệt vẫn quay lại làm tiếp được.</li>
 						<li>Câu bỏ trống hoặc quá ngắn được 0 điểm. Mỗi ngày vào phòng thi 1 lần.</li>
 						<li>Không mở dàn ý trong lúc thi để kết quả phản ánh đúng sức mình.</li>
@@ -81,6 +81,7 @@ cvc_tc_styles();
 						<a class="pds-link" href="<?php echo esc_url( cvc_essay_set_url( $slug ) ); ?>">Quay lại đề</a>
 					</form>
 				</section>
+				<?php cvc_essay_time_block( (int) ( $set['blueprint']['minutes'] ?? 0 ), (array) $set['parts'] ); // 22/12/2026 PR6 ?>
 			<?php endif; ?>
 
 		<?php elseif ( 'in_progress' === $ex['status'] ) : ?>

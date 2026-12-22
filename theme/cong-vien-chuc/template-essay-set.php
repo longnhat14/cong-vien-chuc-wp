@@ -130,6 +130,7 @@ if ( function_exists( 'cvc_tc_styles' ) ) {
 									<p class="es-q-text"><b><?php echo esc_html( (string) $q['label'] . ' (' . cvc_essay_pts( $q['points'] ?? 0 ) . ').' ); ?></b> <?php echo nl2br( esc_html( cvc_essay_math( (string) $q['question'] ) ) ); ?></p>
 									<?php if ( function_exists( 'cvc_eg_url' ) && ! empty( $q['id'] ) ) : // 22/12/2026 PR2 ?>
 										<p class="es-write"><a class="pds-link" href="<?php echo esc_url( cvc_eg_url( 0, (string) ( $d['slug'] ?? $slug ), (int) $q['id'] ) ); ?>">✍ Viết bài câu này và nhận chấm theo hướng dẫn chấm (<?php echo (int) cvc_eg_minutes( (float) ( $q['points'] ?? 0 ) ); ?> phút)</a></p>
+										<?php if ( function_exists( 'cvc_em_ids' ) && in_array( (int) $q['id'], $em_ids ??= cvc_em_ids(), true ) ) : // 22/12/2026 PR6 ?><p class="es-write"><a class="pds-link" href="<?php echo esc_url( cvc_em_url( (int) $q['id'] ) ); ?>">📑 Xem bài mẫu tốt và bài yếu có chú giải chấm của câu này</a></p><?php endif; ?>
 									<?php endif; ?>
 									<details class="es-ans">
 										<summary>Xem dàn ý và biểu điểm gợi ý</summary>
@@ -176,6 +177,8 @@ if ( function_exists( 'cvc_tc_styles' ) ) {
 
 				<?php if ( $quiz_doc && function_exists( 'cvc_tc_quiz' ) ) { cvc_tc_quiz( $quiz_doc, 'văn bản trong đề cương' ); } ?>
 			<aside class="es-side">
+				<?php if ( function_exists( 'cvc_essay_time_block' ) ) { cvc_essay_time_block( $minutes, $parts ); } // 22/12/2026 PR6 ?>
+				<?php if ( function_exists( 'cvc_roadmap_url' ) ) : ?><section class="pds-box"><h2>Ôn có kế hoạch</h2><p><a class="pds-link" href="<?php echo esc_url( cvc_roadmap_url() ); ?>">Lộ trình 21 ngày ôn thi viết</a> · <a class="pds-link" href="<?php echo esc_url( cvc_em_url() ); ?>">Bài mẫu có chú giải</a></p></section><?php endif; ?>
 				<?php if ( $rec ) : ?>
 					<section class="pds-box">
 						<h2>Kỳ tuyển dụng</h2>
