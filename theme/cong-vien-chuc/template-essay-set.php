@@ -118,6 +118,10 @@ if ( function_exists( 'cvc_tc_styles' ) ) {
 			<article class="es-main">
 				<section class="pds-box es-paper" aria-labelledby="es-de">
 					<h2 id="es-de">Đề bài</h2>
+					<?php if ( function_exists( 'cvc_ee_url' ) ) : // 22/12/2026 PR3 ?>
+						<p class="es-exam-cta"><a class="es-exam-btn" href="<?php echo esc_url( cvc_ee_url( (string) ( $d['slug'] ?? $slug ) ) ); ?>">⏱ Vào phòng thi – làm trọn đề có tính giờ và nhận điểm từng câu</a></p>
+						<style>.es-exam-cta{margin:4px 0 14px}.es-exam-btn{display:inline-block;padding:11px 16px;border-radius:10px;background:#14365a;color:#fff;text-decoration:none;font:700 15px Arial,sans-serif}.es-exam-btn:hover,.es-exam-btn:focus-visible{background:#0f2a4a;outline:2px solid #c9a05a;outline-offset:2px}</style>
+					<?php endif; ?>
 					<?php foreach ( $parts as $p ) : ?>
 						<div class="es-part">
 							<h3>Phần <?php echo esc_html( (string) $p['part'] ); ?>. <?php echo esc_html( (string) ( $p['name'] ?? '' ) ); ?> <span>(<?php echo esc_html( cvc_essay_pts( $p['points'] ?? 0 ) ); ?>)</span></h3>

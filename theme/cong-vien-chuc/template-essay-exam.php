@@ -1,0 +1,170 @@
+<?php
+/**
+ * /phong-thi-viet/{đề}/ (giới thiệu + vào phòng) và /phong-thi-viet/bai/{id}/ (làm bài / kết quả) – 22/12/2026, PR3.
+ * Thi viết trọn đề đúng thời gian của đề cương (VD 180 phút / 100 điểm); nộp bài → chấm từng câu theo hướng dẫn chấm (PR2).
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+nocache_headers();
+do_action( 'litespeed_control_set_nocache', 'cvc: phòng thi viết cá nhân' );
+cvc_seo_set_noindex();
+
+$exam_id = (int) get_query_var( 'cvc_ee_id' );
+$slug    = sanitize_title( (string) get_query_var( 'cvc_essay_slug' ) );
+$token   = cvc_is_logged_in() ? cvc_auth_token() : null;
+$ex      = null;
+$set     = null;
+if ( $exam_id > 0 && $token ) {
+	$r  = ( new CVC_Api_Client( null, 25 ) )->get( '/api/essay-exams/' . $exam_id, array(), $token );
+	$ex = ! empty( $r['ok'] ) ? (array) ( $r['data']['data'] ?? array() ) : null;
+}
+if ( '' !== $slug ) {
+	$r   = cvc_ci_api( '/api/essay-sets/' . $slug, array(), null, 15, 600 );
+	$set = ! empty( $r['ok'] ) && is_array( $r['data']['data'] ?? null ) ? (array) $r['data']['data'] : null;
+}
+$self  = $exam_id > 0 ? cvc_ee_url( '', $exam_id ) : cvc_ee_url( $slug );
+$title = $ex ? ( 'in_progress' === $ex['status'] ? 'Phòng thi viết: ' : 'Kết quả thi viết: ' ) . (string) $ex['set']['title'] : ( $set ? 'Phòng thi viết: ' . (string) ( $set['seo_title'] ?? $set['title'] ) : 'Phòng thi viết' );
+cvc_seo_set_title( $title );
+get_header();
+cvc_tc_styles();
+?>
+<style>
+.ee-top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:10px 14px;margin-bottom:12px;border:1px solid #e3d6b8;border-radius:12px;background:#fffdf8;box-shadow:0 4px 14px rgba(15,42,74,.08)}
+.ee-clock{font:700 22px/1 Arial,sans-serif;color:#0f2a4a;font-variant-numeric:tabular-nums}
+.ee-clock.is-late{color:#9b1c1c}
+.ee-q{border-top:1px solid #efe6d2;padding:14px 0}
+.eg-q{padding:12px 14px;border-left:4px solid #c9a05a;background:#fbf7ee;border-radius:0 10px 10px 0;font-size:16.5px;line-height:1.6}
+.ee-q textarea{width:100%;min-height:300px;padding:12px;border:1px solid #cfd9e3;border-radius:12px;font:16.5px/1.65 Georgia,serif;resize:vertical;box-sizing:border-box}
+.ee-q textarea:focus{outline:2px solid #c9a05a;border-color:#c9a05a}
+.ee-btn{padding:11px 18px;border-radius:10px;border:1px solid #14365a;background:#14365a;color:#fff;font:700 15px Arial,sans-serif;cursor:pointer;text-decoration:none;display:inline-block}
+.ee-btn.is-warn{background:#9b1c1c;border-color:#9b1c1c}
+.ee-btn:focus-visible{outline:2px solid #c9a05a;outline-offset:2px}
+.ee-total{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}.ee-total b{font-size:44px;color:#0f2a4a;font-variant-numeric:tabular-nums}
+.ee-pass{display:inline-block;padding:4px 12px;border-radius:999px;font:700 14px Arial,sans-serif}.ee-pass.ok{background:#e6f4ea;color:#1e6b34}.ee-pass.no{background:#fde8e8;color:#9b1c1c}
+.ee-table td,.ee-table th{font-variant-numeric:tabular-nums}
+</style>
+<main id="main" class="pds tc">
+	<div class="pds-wrap">
+		<header class="tc-head">
+			<p class="pds-eyebrow">ÔN THI VIẾT GIÁO VIÊN · PHÒNG THI TRỌN ĐỀ</p>
+			<h1><?php echo esc_html( $title ); ?></h1>
+			<p>Làm trọn đề đúng thời gian như thi thật, nộp bài để nhận điểm từng câu theo hướng dẫn chấm. Điểm chỉ để tự luyện, không phải điểm thi chính thức.</p>
+		</header>
+
+		<?php if ( ! $token ) : ?>
+			<section class="pds-box"><h2>Đăng nhập để vào phòng thi</h2><p>Bài làm được lưu liên tục trong lúc thi; sau khi nộp bạn nhận điểm từng câu và gợi ý viết lại.</p><p><a class="ee-btn" href="<?php echo esc_url( cvc_login_url( $self ) ); ?>">Đăng nhập</a></p></section>
+
+		<?php elseif ( $exam_id > 0 && ! $ex ) : ?>
+			<section class="pds-box"><h2>Không tìm thấy bài thi</h2><p>Bài thi không tồn tại hoặc thuộc tài khoản khác.</p></section>
+
+		<?php elseif ( $exam_id <= 0 ) : ?>
+			<?php if ( ! $set ) : ?>
+				<section class="pds-box"><h2>Không tìm thấy đề</h2><p><a href="<?php echo esc_url( cvc_tc_url() ); ?>">Xem kho ôn thi viết</a></p></section>
+			<?php else : ?>
+				<?php $n_q = array_sum( array_map( static fn ( $p ) => count( (array) ( $p['questions'] ?? array() ) ), (array) $set['parts'] ) ); $tot = array_sum( array_map( static fn ( $p ) => (float) ( $p['points'] ?? 0 ), (array) $set['parts'] ) ); ?>
+				<section class="pds-box">
+					<h2>Trước khi vào phòng thi</h2>
+					<ul>
+						<li>Đề gồm <?php echo (int) $n_q; ?> câu, <?php echo esc_html( cvc_essay_pts( $tot ) ); ?>: <?php echo esc_html( implode( '; ', array_map( static fn ( $p ) => 'Phần ' . $p['part'] . ' ' . mb_strtolower( (string) $p['name'] ) . ' ' . cvc_essay_pts( $p['points'] ), (array) $set['parts'] ) ) ); ?>.</li>
+						<li>Thời gian làm bài theo đề cương (thường 180 phút). Đồng hồ bắt đầu khi bấm "Vào phòng thi".</li>
+						<li>Bài được lưu tự động; lỡ đóng trình duyệt vẫn quay lại làm tiếp được.</li>
+						<li>Câu bỏ trống hoặc quá ngắn được 0 điểm. Mỗi ngày vào phòng thi 1 lần.</li>
+						<li>Không mở dàn ý trong lúc thi để kết quả phản ánh đúng sức mình.</li>
+					</ul>
+					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+						<input type="hidden" name="action" value="cvc_ee_start"><input type="hidden" name="de" value="<?php echo esc_attr( $slug ); ?>"><input type="hidden" name="set_id" value="<?php echo (int) $set['id']; ?>">
+						<?php wp_nonce_field( 'cvc_ee_start', 'cvc_ee_nonce' ); ?>
+						<button type="submit" class="ee-btn">Vào phòng thi – bắt đầu tính giờ</button>
+						<a class="pds-link" href="<?php echo esc_url( cvc_essay_set_url( $slug ) ); ?>">Quay lại đề</a>
+					</form>
+				</section>
+			<?php endif; ?>
+
+		<?php elseif ( 'in_progress' === $ex['status'] ) : ?>
+			<?php $parts = array(); foreach ( (array) $ex['questions'] as $q ) { $parts[ $q['part'] ][] = $q; } ?>
+			<form id="ee-form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" data-exam="<?php echo (int) $ex['id']; ?>" data-deadline="<?php echo esc_attr( (string) $ex['deadline'] ); ?>" data-now="<?php echo esc_attr( (string) $ex['now'] ); ?>" data-save-nonce="<?php echo esc_attr( wp_create_nonce( 'cvc_ee_save_' . (int) $ex['id'] ) ); ?>">
+				<input type="hidden" name="action" value="cvc_ee_submit"><input type="hidden" name="exam_id" value="<?php echo (int) $ex['id']; ?>">
+				<?php wp_nonce_field( 'cvc_ee_submit_' . (int) $ex['id'], 'cvc_ee_nonce' ); ?>
+				<div class="ee-top" role="region" aria-label="Thời gian làm bài">
+					<span>Còn lại: <b class="ee-clock" data-ee-clock>--:--:--</b></span>
+					<span class="es-muted" data-ee-saved aria-live="polite">Bài được lưu tự động</span>
+					<span><button type="button" class="ee-btn" data-ee-submit>Nộp bài</button></span>
+				</div>
+				<?php foreach ( $parts as $pk => $qs ) : ?>
+					<section class="pds-box">
+						<h2>Phần <?php echo esc_html( (string) $pk ); ?>. <?php echo esc_html( (string) $qs[0]['part_name'] ); ?></h2>
+						<?php foreach ( $qs as $q ) : ?>
+							<div class="ee-q">
+								<p class="eg-q" style="margin:0 0 8px"><b><?php echo esc_html( (string) $q['label'] . ' (' . cvc_essay_pts( $q['points'] ) . ').' ); ?></b> <?php echo nl2br( esc_html( cvc_essay_math( (string) $q['question'] ) ) ); ?></p>
+								<label class="screen-reader-text" for="ee-a-<?php echo (int) $q['id']; ?>">Bài làm <?php echo esc_html( (string) $q['label'] ); ?></label>
+								<textarea id="ee-a-<?php echo (int) $q['id']; ?>" name="answers[<?php echo (int) $q['id']; ?>]" maxlength="15000" data-ee-a="<?php echo (int) $q['id']; ?>"><?php echo esc_textarea( (string) $q['answer'] ); ?></textarea>
+								<small class="es-muted"><span data-ee-w="<?php echo (int) $q['id']; ?>">0</span> từ · gợi ý khoảng <?php echo (int) cvc_eg_minutes( (float) $q['points'] ); ?> phút</small>
+							</div>
+						<?php endforeach; ?>
+					</section>
+				<?php endforeach; ?>
+				<section class="pds-box"><button type="button" class="ee-btn" data-ee-submit>Nộp bài và nhận điểm</button> <span class="es-muted" data-ee-confirm role="status"></span></section>
+			</form>
+			<script>
+			(function(){var f=document.getElementById('ee-form');if(!f)return;var id=f.getAttribute('data-exam'),key='cvc_ee_'+id,dl=Date.parse(f.getAttribute('data-deadline')),skew=Date.now()-Date.parse(f.getAttribute('data-now'));
+			var tas=f.querySelectorAll('[data-ee-a]'),clock=f.querySelector('[data-ee-clock]'),saved=f.querySelector('[data-ee-saved]'),dirty=false;
+			try{var d=JSON.parse(localStorage.getItem(key)||'{}');tas.forEach(function(t){var k=t.getAttribute('data-ee-a');if(d[k]&&d[k].length>t.value.length){t.value=d[k];}});}catch(e){}
+			function words(t){var n=(t.value.trim().match(/\S+/g)||[]).length;var w=f.querySelector('[data-ee-w="'+t.getAttribute('data-ee-a')+'"]');if(w)w.textContent=n;}
+			function local(){var o={};tas.forEach(function(t){o[t.getAttribute('data-ee-a')]=t.value;});try{localStorage.setItem(key,JSON.stringify(o));}catch(e){}}
+			tas.forEach(function(t){words(t);t.addEventListener('input',function(){words(t);local();dirty=true;});});
+			function save(){if(!dirty)return;dirty=false;var fd=new FormData();fd.append('action','cvc_ee_save');fd.append('exam_id',id);fd.append('nonce',f.getAttribute('data-save-nonce'));tas.forEach(function(t){fd.append('answers['+t.getAttribute('data-ee-a')+']',t.value);});
+			fetch('<?php echo esc_url_raw( admin_url( 'admin-ajax.php' ) ); ?>',{method:'POST',body:fd,credentials:'same-origin'}).then(function(r){return r.json();}).then(function(j){saved.textContent=j&&j.success?('Đã lưu lúc '+j.data.saved_at):((j&&j.data&&j.data.message)||'Chưa lưu được – bản nháp vẫn trên máy');if(!(j&&j.success))dirty=true;}).catch(function(){saved.textContent='Mất kết nối – bản nháp vẫn trên máy';dirty=true;});}
+			setInterval(save,30000);
+			function tick(){var s=Math.round((dl-(Date.now()-skew))/1000),late=s<0,a=Math.abs(s);clock.textContent=(late?'+':'')+Math.floor(a/3600)+':'+('0'+Math.floor(a%3600/60)).slice(-2)+':'+('0'+a%60).slice(-2);clock.classList.toggle('is-late',late);if(late)clock.title='Đã quá giờ – vẫn nộp được nhưng kết quả ghi quá giờ';}
+			tick();setInterval(tick,1000);
+			var armed=false;f.querySelectorAll('[data-ee-submit]').forEach(function(b){b.addEventListener('click',function(){var c=f.querySelector('[data-ee-confirm]');if(!armed){armed=true;f.querySelectorAll('[data-ee-submit]').forEach(function(x){x.textContent='Bấm lần nữa để nộp';x.classList.add('is-warn');});if(c)c.textContent='Sau khi nộp sẽ không sửa được bài.';b.scrollIntoView({block:'center'});return;}try{localStorage.removeItem(key);}catch(e){}f.submit();});});})();
+			</script>
+
+		<?php elseif ( 'submitted' === $ex['status'] ) : ?>
+			<section class="pds-box" aria-live="polite"><div class="eg-wait"><span class="eg-spin" aria-hidden="true"></span><b>Đã nộp bài – đang chấm từng câu…</b></div><p class="es-muted">Thường mất 1–3 phút cho cả đề. Trang tự cập nhật khi có kết quả.</p></section>
+			<script>(function(){var n=0;function t(){n++;fetch('<?php echo esc_url_raw( admin_url( 'admin-ajax.php' ) ); ?>?action=cvc_ee_status&id=<?php echo (int) $ex['id']; ?>',{credentials:'same-origin'}).then(function(r){return r.json();}).then(function(j){var s=j&&j.data&&j.data.status;if(s==='graded'){location.reload();}else if(n<60){setTimeout(t,6000);}}).catch(function(){if(n<60)setTimeout(t,8000);});}setTimeout(t,8000);})();</script>
+			<style>.eg-wait{display:flex;gap:10px;align-items:center}@media (prefers-reduced-motion:no-preference){.eg-spin{width:18px;height:18px;border:3px solid #e3d6b8;border-top-color:#14365a;border-radius:50%;animation:egs 1s linear infinite}@keyframes egs{to{transform:rotate(360deg)}}}</style>
+
+		<?php else : ?>
+			<?php $pass = (float) $ex['score'] >= (float) $ex['pass_score']; ?>
+			<div class="tc-cols">
+				<div>
+					<section class="pds-box">
+						<div class="ee-total"><b><?php echo esc_html( cvc_essay_pts( $ex['score'] ) ); ?></b><span>/ <?php echo esc_html( cvc_essay_pts( $ex['max'] ) ); ?></span>
+							<span class="ee-pass <?php echo $pass ? 'ok' : 'no'; ?>"><?php echo $pass ? 'Trên ngưỡng 50 điểm' : 'Dưới ngưỡng 50 điểm'; ?></span></div>
+						<?php if ( '' !== (string) $ex['pass_rule'] ) : ?><p class="es-muted">Quy định của kỳ thi: <?php echo esc_html( (string) $ex['pass_rule'] ); ?></p><?php endif; ?>
+						<p>Thời gian làm bài: <?php echo (int) $ex['minutes_used']; ?>/<?php echo (int) $ex['minutes']; ?> phút<?php echo ! empty( $ex['overtime'] ) ? ' – <b>quá giờ</b>, khi thi thật phần quá giờ không được tính.' : '.'; // phpcs:ignore WordPress.Security.EscapeOutput ?></p>
+					</section>
+					<section class="pds-box">
+						<h2>Điểm theo phần</h2>
+						<div class="tc-table-wrap"><table class="tc-table ee-table"><tr><th>Phần</th><th>Điểm</th></tr>
+							<?php foreach ( (array) $ex['parts'] as $pk => $p ) : ?><tr><td>Phần <?php echo esc_html( (string) $pk . '. ' . (string) $p['name'] ); ?></td><td><?php echo esc_html( cvc_essay_pts( $p['score'] ) . ' / ' . cvc_essay_pts( $p['max'] ) ); ?></td></tr><?php endforeach; ?>
+						</table></div>
+					</section>
+					<section class="pds-box">
+						<h2>Từng câu – xem nhận xét chi tiết</h2>
+						<?php foreach ( (array) $ex['questions'] as $q ) : $s = $q['submission']; ?>
+							<div class="ee-q">
+								<p style="margin:0 0 4px"><b><?php echo esc_html( (string) $q['label'] ); ?></b> (Phần <?php echo esc_html( (string) $q['part'] ); ?>) – <?php echo $s && 'graded' === $s['status'] ? '<b>' . esc_html( cvc_essay_pts( $s['score'] ) . ' / ' . cvc_essay_pts( $q['points'] ) ) . '</b>' : esc_html( $s ? 'chưa chấm được' : 'bỏ trống – 0 điểm' ); ?></p>
+								<p class="es-muted" style="margin:0 0 6px"><?php echo esc_html( mb_substr( (string) $q['question'], 0, 200 ) ); ?>…</p>
+								<?php if ( $s && 'graded' === $s['status'] ) : ?><a class="pds-link" href="<?php echo esc_url( cvc_eg_url( (int) $s['id'] ) ); ?>">Xem chấm theo tiêu chí và cách viết lại ›</a><?php else : ?><a class="pds-link" href="<?php echo esc_url( cvc_eg_url( 0, (string) $ex['set']['slug'], (int) $q['id'] ) ); ?>">Luyện viết riêng câu này ›</a><?php endif; ?>
+							</div>
+						<?php endforeach; ?>
+					</section>
+				</div>
+				<aside class="tc-side">
+					<section class="pds-box"><h2>Ôn tiếp</h2><ul>
+						<li><a href="<?php echo esc_url( cvc_essay_set_url( (string) $ex['set']['slug'] ) ); ?>">Xem dàn ý và biểu điểm của đề</a></li>
+						<li><a href="<?php echo esc_url( cvc_gr_url() ); ?>">Yêu cầu cần đạt theo môn và lớp</a></li>
+						<li><a href="<?php echo esc_url( cvc_tc_url() ); ?>">Tình huống sư phạm</a></li>
+					</ul></section>
+				</aside>
+			</div>
+		<?php endif; ?>
+	</div>
+</main>
+<?php
+get_footer();
