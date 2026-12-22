@@ -120,15 +120,17 @@ cvc_tc_styles();
 			setInterval(save,30000);
 			function tick(){var s=Math.round((dl-(Date.now()-skew))/1000),late=s<0,a=Math.abs(s);clock.textContent=(late?'+':'')+Math.floor(a/3600)+':'+('0'+Math.floor(a%3600/60)).slice(-2)+':'+('0'+a%60).slice(-2);clock.classList.toggle('is-late',late);if(late)clock.title='Đã quá giờ – vẫn nộp được nhưng kết quả ghi quá giờ';}
 			tick();setInterval(tick,1000);
-			var armed=false;f.querySelectorAll('[data-ee-submit]').forEach(function(b){b.addEventListener('click',function(){var c=f.querySelector('[data-ee-confirm]');if(!armed){armed=true;f.querySelectorAll('[data-ee-submit]').forEach(function(x){x.textContent='Bấm lần nữa để nộp';x.classList.add('is-warn');});if(c)c.textContent='Sau khi nộp sẽ không sửa được bài.';b.scrollIntoView({block:'center'});return;}try{localStorage.removeItem(key);}catch(e){}f.submit();});});})();
+			var armed=false;f.querySelectorAll('[data-ee-submit]').forEach(function(b){b.addEventListener('click',function(){var c=f.querySelector('[data-ee-confirm]');if(!armed){armed=true;f.querySelectorAll('[data-ee-submit]').forEach(function(x){x.textContent='Bấm lần nữa để nộp';x.classList.add('is-warn');});if(c)c.textContent='Sau khi nộp sẽ không sửa được bài.';b.scrollIntoView({block:'center'});return;}save();f.submit();});});})();
 			</script>
 
 		<?php elseif ( 'submitted' === $ex['status'] ) : ?>
+			<script>try{localStorage.removeItem('cvc_ee_<?php echo (int) $ex['id']; ?>');}catch(e){}</script>
 			<section class="pds-box" aria-live="polite"><div class="eg-wait"><span class="eg-spin" aria-hidden="true"></span><b>Đã nộp bài – đang chấm từng câu…</b></div><p class="es-muted">Thường mất 1–3 phút cho cả đề. Trang tự cập nhật khi có kết quả.</p></section>
 			<script>(function(){var n=0;function t(){n++;fetch('<?php echo esc_url_raw( admin_url( 'admin-ajax.php' ) ); ?>?action=cvc_ee_status&id=<?php echo (int) $ex['id']; ?>',{credentials:'same-origin'}).then(function(r){return r.json();}).then(function(j){var s=j&&j.data&&j.data.status;if(s==='graded'){location.reload();}else if(n<60){setTimeout(t,6000);}}).catch(function(){if(n<60)setTimeout(t,8000);});}setTimeout(t,8000);})();</script>
 			<style>.eg-wait{display:flex;gap:10px;align-items:center}@media (prefers-reduced-motion:no-preference){.eg-spin{width:18px;height:18px;border:3px solid #e3d6b8;border-top-color:#14365a;border-radius:50%;animation:egs 1s linear infinite}@keyframes egs{to{transform:rotate(360deg)}}}</style>
 
 		<?php else : ?>
+			<script>try{localStorage.removeItem('cvc_ee_<?php echo (int) $ex['id']; ?>');}catch(e){}</script>
 			<?php $pass = (float) $ex['score'] >= (float) $ex['pass_score']; ?>
 			<div class="tc-cols">
 				<div>

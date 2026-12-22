@@ -62,6 +62,7 @@ function cvc_eg_submit(): void {
 }
 
 add_action( 'wp_ajax_cvc_eg_status', 'cvc_eg_status' );
+add_action( 'wp_ajax_nopriv_cvc_eg_status', 'cvc_eg_status' ); // đăng nhập của site là token riêng, không phải tài khoản WP
 
 function cvc_eg_status(): void {
 	nocache_headers();
@@ -117,6 +118,7 @@ function cvc_ee_start(): void {
 }
 
 add_action( 'admin_post_cvc_ee_submit', 'cvc_ee_submit' );
+add_action( 'admin_post_nopriv_cvc_ee_submit', 'cvc_ee_submit' ); // đăng nhập của site là token riêng, không phải tài khoản WP
 
 function cvc_ee_submit(): void {
 	$id   = absint( $_POST['exam_id'] ?? 0 );
@@ -140,6 +142,7 @@ function cvc_ee_submit(): void {
 }
 
 add_action( 'wp_ajax_cvc_ee_save', 'cvc_ee_save' );
+add_action( 'wp_ajax_nopriv_cvc_ee_save', 'cvc_ee_save' ); // đăng nhập của site là token riêng, không phải tài khoản WP
 
 function cvc_ee_save(): void {
 	nocache_headers();
@@ -159,6 +162,7 @@ function cvc_ee_save(): void {
 }
 
 add_action( 'wp_ajax_cvc_ee_status', 'cvc_ee_status' );
+add_action( 'wp_ajax_nopriv_cvc_ee_status', 'cvc_ee_status' ); // đăng nhập của site là token riêng, không phải tài khoản WP
 
 function cvc_ee_status(): void {
 	nocache_headers();

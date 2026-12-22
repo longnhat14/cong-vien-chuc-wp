@@ -86,6 +86,7 @@ cvc_tc_styles();
 					<?php if ( ! $sub ) : ?>
 						<section class="pds-box"><h2>Không tìm thấy bài viết</h2><p>Bài này không tồn tại hoặc thuộc tài khoản khác.</p></section>
 					<?php elseif ( in_array( $sub['status'], array( 'queued', 'grading' ), true ) ) : ?>
+						<script>try{localStorage.removeItem('cvc_eg_<?php echo (int) ( $sub['question']['id'] ?? 0 ); ?>');}catch(e){}</script>
 						<section class="pds-box" aria-live="polite"><div class="eg-wait"><span class="eg-spin" aria-hidden="true"></span><b>Đang chấm bài của bạn…</b></div><p class="es-muted">Thường mất 15–40 giây. Trang tự cập nhật khi có kết quả.</p></section>
 						<script>
 						(function(){var n=0;function t(){n++;fetch('<?php echo esc_url_raw( admin_url( 'admin-ajax.php' ) ); ?>?action=cvc_eg_status&id=<?php echo (int) $sub_id; ?>',{credentials:'same-origin'}).then(function(r){return r.json();}).then(function(j){var s=j&&j.data&&j.data.status;if(s&&s!=='queued'&&s!=='grading'){location.reload();}else if(n<60){setTimeout(t,4000);}}).catch(function(){if(n<60)setTimeout(t,6000);});}setTimeout(t,5000);})();
@@ -140,7 +141,7 @@ cvc_tc_styles();
 						<p class="es-muted">Chưa mở dàn ý khi đang viết để luyện như thi thật. Sau khi chấm, bạn sẽ thấy ý còn thiếu theo từng tiêu chí của hướng dẫn chấm.</p>
 					</section>
 					<script>
-					(function(){var t=document.getElementById('eg-answer');if(!t)return;var k=t.getAttribute('data-eg-key'),w=document.querySelector('[data-eg-words]');function cnt(){var n=(t.value.trim().match(/\S+/g)||[]).length;w.textContent=n;}try{var v=localStorage.getItem(k);if(v&&!t.value){t.value=v;}}catch(e){}cnt();t.addEventListener('input',function(){cnt();try{localStorage.setItem(k,t.value);}catch(e){}});t.form.addEventListener('submit',function(){try{localStorage.removeItem(k);}catch(e){}});
+					(function(){var t=document.getElementById('eg-answer');if(!t)return;var k=t.getAttribute('data-eg-key'),w=document.querySelector('[data-eg-words]');function cnt(){var n=(t.value.trim().match(/\S+/g)||[]).length;w.textContent=n;}try{var v=localStorage.getItem(k);if(v&&!t.value){t.value=v;}}catch(e){}cnt();t.addEventListener('input',function(){cnt();try{localStorage.setItem(k,t.value);}catch(e){}});
 					var b=document.querySelector('[data-eg-timer]'),c=document.querySelector('[data-eg-clock]'),h=null;if(b){b.addEventListener('click',function(){var end=Date.now()+parseInt(b.getAttribute('data-min'),10)*60000;b.hidden=true;clearInterval(h);h=setInterval(function(){var s=Math.max(0,Math.round((end-Date.now())/1000));c.textContent=Math.floor(s/60)+':'+('0'+s%60).slice(-2)+' còn lại';if(!s){clearInterval(h);c.textContent='Hết giờ – nộp bài để chấm';}},1000);});}})();
 					</script>
 				<?php endif; ?>
