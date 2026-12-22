@@ -81,22 +81,31 @@ function cvc_admin_render_mentors(): void {
 	<?php foreach ( (array) ( $data['items'] ?? array() ) as $m ) : ?>
 		<article class="dz-card space-y-2 text-sm">
 			<div class="flex flex-wrap justify-between gap-2"><b class="text-base"><?php echo esc_html( (string) $m['full_name'] ); ?></b><span class="text-ink-muted">Gửi <?php echo esc_html( (string) $m['created'] ); ?> · tài khoản <?php echo esc_html( (string) $m['account_name'] . ' <' . (string) $m['account_email'] . '>' ); ?></span></div>
-			<p><?php echo esc_html( (string) $m['organization'] ); ?> · Email Google: <?php echo esc_html( (string) $m['google_email'] ); ?></p>
+			<?php $is_tk = 'thu_khoa' === ( $m['role'] ?? 'giao_vien' ); $ach = (array) ( $m['achievement'] ?? array() ); ?>
+			<p><b class="px-2 py-0.5 rounded-full text-xs <?php echo $is_tk ? 'bg-amber-100 text-amber-900' : 'bg-sky-100 text-sky-900'; ?>"><?php echo $is_tk ? 'Thủ khoa / điểm cao vòng 1' : 'Giáo viên'; ?></b> <?php echo esc_html( (string) $m['organization'] ); ?><?php echo ! empty( $m['google_email'] ) ? ' · Email Google: ' . esc_html( (string) $m['google_email'] ) : ''; ?></p>
+			<?php if ( $is_tk ) : ?>
+				<p class="bg-amber-50 rounded-lg p-2"><b><?php echo esc_html( (string) ( $m['title_label'] ?? '' ) ); ?></b> · <?php echo esc_html( (string) ( $ach['exam'] ?? '' ) . ' (' . (string) ( $ach['year'] ?? '' ) . ')' ); ?> · vị trí <?php echo esc_html( (string) ( $ach['position'] ?? '' ) ); ?><?php echo isset( $ach['rank'] ) ? ' · hạng ' . (int) $ach['rank'] : ''; ?><?php echo isset( $ach['score'] ) ? ' · ' . esc_html( (string) $ach['score'] ) . ' điểm' : ''; ?><?php echo isset( $ach['candidates'] ) ? ' · ' . (int) $ach['candidates'] . ' người dự thi' : ''; ?><?php echo isset( $ach['quota'] ) ? ' · chỉ tiêu ' . (int) $ach['quota'] : ''; ?><?php if ( ! empty( $ach['proof_url'] ) ) : ?> · <a class="underline" href="<?php echo esc_url( (string) $ach['proof_url'] ); ?>" target="_blank" rel="noopener nofollow">mở minh chứng ↗</a><?php endif; ?><br>Phần thi hướng dẫn: <?php echo esc_html( implode( ', ', (array) ( $ach['v1_parts'] ?? array() ) ) ); ?> · Phòng: <?php echo esc_html( (string) $m['meeting_url'] ); ?></p>
+			<?php else : ?>
 			<p>Đăng ký hạng: <b><?php echo esc_html( (string) ( $tiers[ $m['tier_requested'] ] ?? $m['tier_requested'] ) ); ?></b><?php echo ! empty( $m['tier_label'] ) ? ' · đã duyệt: <b>' . esc_html( (string) $m['tier_label'] ) . '</b>' : ''; ?> · Môn: <?php echo esc_html( implode( ', ', (array) $m['subject_labels'] ) ); ?> · Cấp: <?php echo esc_html( implode( ', ', array_map( static fn ( $l ) => 'th' === $l ? 'Tiểu học' : 'THCS', (array) $m['levels'] ) ) ); ?></p>
 			<p>Nhận: <?php echo esc_html( implode( ', ', array_filter( array( ! empty( $m['accepts_async'] ) ? 'chấm video' : '', ! empty( $m['accepts_live'] ) ? 'gọi 1-1' : '' ) ) ) ); ?><?php if ( ! empty( $m['meeting_url'] ) ) : ?> · Phòng: <a class="underline" href="<?php echo esc_url( (string) $m['meeting_url'] ); ?>" target="_blank" rel="noopener"><?php echo esc_html( (string) $m['meeting_url'] ); ?></a><?php endif; ?><?php echo null !== $m['rating'] ? ' · ' . esc_html( (string) $m['rating'] ) . '★ (' . (int) $m['rating_count'] . ' lượt)' : ''; ?></p>
+			<?php endif; ?>
+			<p class="text-ink-muted">Cam kết liêm chính: <?php echo ! empty( $m['committed_at'] ) ? 'đã tick đủ 5 mục' : 'chưa có'; ?> · Thỏa thuận: <?php echo ! empty( $m['agreement_signed_at'] ) ? 'đã ký (bản ' . esc_html( (string) $m['agreement_version'] ) . ')' : '<b>chưa ký</b>'; ?></p>
 			<?php if ( ! empty( $m['bio'] ) ) : ?><p class="text-ink-2">Giới thiệu: <?php echo esc_html( (string) $m['bio'] ); ?></p><?php endif; ?>
 			<p class="bg-amber-50 rounded-lg p-2">Minh chứng: <?php echo esc_html( (string) $m['evidence'] ); ?></p>
 			<?php if ( ! empty( $m['review_note'] ) ) : ?><p class="text-ink-muted">Ghi chú: <?php echo esc_html( (string) $m['review_note'] ); ?></p><?php endif; ?>
 			<?php if ( cvc_admin_can( 'recruitment.publish' ) ) : ?>
 				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="flex flex-wrap gap-2 items-center">
 					<?php wp_nonce_field( 'cvc_admin_mt' ); ?><input type="hidden" name="action" value="cvc_admin_mt"><input type="hidden" name="id" value="<?php echo (int) $m['id']; ?>"><input type="hidden" name="tt" value="<?php echo esc_attr( $status ); ?>">
-					<?php if ( in_array( $status, array( 'pending', 'rejected' ), true ) ) : ?>
+					<?php if ( in_array( $status, array( 'pending', 'rejected' ), true ) && empty( $m['agreement_signed_at'] ) ) : ?>
+						<label class="flex items-center gap-1"><input type="checkbox" name="agreement_signed" value="1"> Đã ký thỏa thuận</label>
+					<?php endif; ?>
+					<?php if ( in_array( $status, array( 'pending', 'rejected' ), true ) && ! $is_tk ) : ?>
 						<select name="tier" class="<?php echo esc_attr( $inp ); ?>" style="max-width:220px" aria-label="Hạng được duyệt">
 							<?php foreach ( $tiers as $k => $l ) : ?><option value="<?php echo esc_attr( $k ); ?>" <?php selected( $m['tier_requested'] === $k ); ?>><?php echo esc_html( (string) $l ); ?></option><?php endforeach; ?>
 						</select>
 					<?php endif; ?>
 					<input type="text" name="note" placeholder="Ghi chú (gửi cho giáo viên)" class="<?php echo esc_attr( $inp ); ?>" style="max-width:360px">
-					<?php if ( in_array( $status, array( 'pending', 'rejected' ), true ) ) : ?><button name="decision" value="approve" class="px-3 py-1.5 rounded-xl font-bold bg-emerald-600 text-white">Duyệt với hạng đã chọn</button><?php endif; ?>
+					<?php if ( in_array( $status, array( 'pending', 'rejected' ), true ) ) : ?><button name="decision" value="approve" class="px-3 py-1.5 rounded-xl font-bold bg-emerald-600 text-white"><?php echo $is_tk ? 'Duyệt & kích hoạt' : 'Duyệt với hạng đã chọn'; ?></button><?php endif; ?>
 					<?php if ( 'active' === $status ) : ?><button name="decision" value="pause" class="px-3 py-1.5 rounded-xl font-bold border border-amber-400 text-amber-800">Tạm dừng</button><?php endif; ?>
 					<?php if ( 'paused' === $status ) : ?><button name="decision" value="resume" class="px-3 py-1.5 rounded-xl font-bold bg-emerald-600 text-white">Mở lại</button><?php endif; ?>
 					<?php if ( 'rejected' !== $status ) : ?><button name="decision" value="reject" class="px-3 py-1.5 rounded-xl font-bold border border-red-300 text-red-700">Từ chối</button><?php endif; ?>
@@ -124,6 +133,7 @@ function cvc_admin_handle_mt(): void {
 				'decision' => sanitize_key( (string) ( $_POST['decision'] ?? '' ) ),
 				'tier'     => sanitize_key( (string) ( $_POST['tier'] ?? '' ) ),
 				'note'     => sanitize_text_field( wp_unslash( (string) ( $_POST['note'] ?? '' ) ) ),
+				'agreement_signed' => ! empty( $_POST['agreement_signed'] ) ? true : '',
 			),
 			static fn ( $v ) => '' !== $v
 		),

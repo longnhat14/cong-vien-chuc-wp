@@ -41,6 +41,34 @@ function cvc_mt_apply(): void {
 	}
 	$p    = wp_unslash( $_POST ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
 	$live = ! empty( $p['accepts_live'] );
+	$cmt  = array_values( array_filter( array_map( 'absint', (array) ( $p['commit'] ?? array() ) ) ) );
+	if ( 'thu_khoa' === ( $p['role'] ?? '' ) ) { // 23/12/2026 R2: thủ khoa / điểm cao vòng 1
+		$num  = static fn ( $k ) => isset( $p[ $k ] ) && '' !== $p[ $k ] ? $p[ $k ] + 0 : null;
+		$body = array_filter(
+			array(
+				'role'          => 'thu_khoa',
+				'full_name'     => sanitize_text_field( (string) ( $p['full_name'] ?? '' ) ),
+				'google_email'  => sanitize_email( (string) ( $p['google_email'] ?? '' ) ),
+				'title_kind'    => sanitize_key( (string) ( $p['title_kind'] ?? '' ) ),
+				'exam_name'     => sanitize_text_field( (string) ( $p['exam_name'] ?? '' ) ),
+				'exam_year'     => absint( $p['exam_year'] ?? 0 ),
+				'position_name' => sanitize_text_field( (string) ( $p['position_name'] ?? '' ) ),
+				'rank'          => $num( 'rank' ),
+				'score'         => $num( 'score' ),
+				'candidates'    => $num( 'candidates' ),
+				'quota'         => $num( 'quota' ),
+				'proof_url'     => esc_url_raw( (string) ( $p['proof_url'] ?? '' ) ),
+				'v1_parts'      => array_map( 'sanitize_key', (array) ( $p['v1_parts'] ?? array() ) ),
+				'evidence'      => sanitize_textarea_field( (string) ( $p['evidence'] ?? '' ) ),
+				'bio'           => sanitize_textarea_field( (string) ( $p['bio'] ?? '' ) ),
+				'meeting_url'   => esc_url_raw( (string) ( $p['meeting_url'] ?? '' ) ),
+				'commit'        => $cmt,
+			),
+			static fn ( $v ) => null !== $v && '' !== $v
+		);
+		$res = ( new CVC_Api_Client( null, 15 ) )->post( '/api/mentors/apply', $body, $token );
+		empty( $res['ok'] ) ? wp_send_json_error( array( 'message' => cvc_api_error_message( $res ) ) ) : wp_send_json_success( array( 'message' => (string) ( $res['data']['message'] ?? 'Đã gửi hồ sơ.' ), 'me' => $res['data']['data'] ?? null ) );
+	}
 	$body = array(
 		'full_name'      => sanitize_text_field( (string) ( $p['full_name'] ?? '' ) ),
 		'organization'   => sanitize_text_field( (string) ( $p['organization'] ?? '' ) ),
@@ -53,6 +81,7 @@ function cvc_mt_apply(): void {
 		'accepts_async'  => ! empty( $p['accepts_async'] ),
 		'accepts_live'   => $live,
 		'meeting_url'    => $live ? esc_url_raw( (string) ( $p['meeting_url'] ?? '' ) ) : null,
+		'commit'         => $cmt,
 	);
 	$res = ( new CVC_Api_Client( null, 15 ) )->post( '/api/mentors/apply', $body, $token );
 	if ( empty( $res['ok'] ) ) {
