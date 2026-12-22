@@ -32,10 +32,15 @@ if ( $exam_id <= 0 && $set && $token ) {
 	if ( ! empty( $r['ok'] ) ) {
 		$q        = (array) ( $r['data']['data'] ?? array() );
 		$resume   = null;
+		$done     = null;
 		foreach ( (array) ( $q['items'] ?? array() ) as $it ) {
-			if ( 'in_progress' === ( $it['status'] ?? '' ) && $slug === (string) ( $it['set']['slug'] ?? '' ) ) {
-				$resume = (int) $it['id'];
-				break;
+			if ( $slug !== (string) ( $it['set']['slug'] ?? '' ) ) {
+				continue;
+			}
+			if ( 'in_progress' === ( $it['status'] ?? '' ) ) {
+				$resume = $resume ?? (int) $it['id'];
+			} elseif ( null === $done ) {
+				$done = $it; // mới nhất trước
 			}
 		}
 		$ee_quota = array(
@@ -44,6 +49,7 @@ if ( $exam_id <= 0 && $set && $token ) {
 			'unlimited' => ! empty( $q['unlimited'] ),
 			'can_start' => array_key_exists( 'can_start', $q ) ? ! empty( $q['can_start'] ) : ( (int) ( $q['started_today'] ?? 0 ) < (int) ( $q['per_day'] ?? 1 ) ),
 			'resume'    => $resume,
+			'done'      => $done,
 		);
 	}
 }
@@ -62,6 +68,7 @@ cvc_tc_styles();
 .ee-q textarea{width:100%;min-height:300px;padding:12px;border:1px solid #cfd9e3;border-radius:12px;font:16.5px/1.65 Georgia,serif;resize:vertical;box-sizing:border-box}
 .ee-q textarea:focus{outline:2px solid #c9a05a;border-color:#c9a05a}
 .ee-btn{padding:11px 18px;border-radius:10px;border:1px solid #14365a;background:#14365a;color:#fff;font:700 15px Arial,sans-serif;cursor:pointer;text-decoration:none;display:inline-block}
+.ee-retake{background:#eef1f6;color:#33465c}
 .ee-quota{background:#fff6e5;border:1px solid #ecd3a0;color:#6b4a12;border-radius:10px;padding:10px 13px;margin:0 0 10px}
 .ee-btn.is-warn{background:#9b1c1c;border-color:#9b1c1c}
 .ee-btn:focus-visible{outline:2px solid #c9a05a;outline-offset:2px}
@@ -93,10 +100,14 @@ cvc_tc_styles();
 					<ul>
 						<li>Đề gồm <?php echo (int) $n_q; ?> câu, <?php echo esc_html( cvc_essay_pts( $tot ) ); ?>: <?php echo esc_html( implode( '; ', array_map( static fn ( $p ) => 'Phần ' . $p['part'] . ' ' . mb_strtolower( (string) $p['name'] ) . ' ' . cvc_essay_pts( $p['points'] ), (array) $set['parts'] ) ) ); ?>.</li>
 						<li>Thời gian làm bài theo đề cương<?php echo ! empty( $set['blueprint']['minutes'] ) ? ' (' . (int) $set['blueprint']['minutes'] . ' phút)' : ' (thường 180 phút)'; ?>. Đồng hồ bắt đầu khi bấm "Vào phòng thi". Xem cách chia thời gian bên dưới.</li>
+						<li>Phần III (tình huống sư phạm) được bốc ngẫu nhiên mỗi lần vào phòng, ưu tiên câu bạn chưa làm — không học thuộc trước được.</li>
 						<li>Bài được lưu tự động; lỡ đóng trình duyệt vẫn quay lại làm tiếp được.</li>
 						<li>Câu bỏ trống hoặc quá ngắn được 0 điểm. Mỗi ngày vào phòng thi <?php echo (int) ( $ee_quota['per_day'] ?? 1 ); ?> lần.</li>
 						<li>Không mở dàn ý trong lúc thi để kết quả phản ánh đúng sức mình.</li>
 					</ul>
+					<?php if ( $ee_quota && $ee_quota['done'] && ! $ee_quota['resume'] ) : ?>
+						<p class="ee-quota" role="status"><b>Bạn đã làm đề này<?php echo ! empty( $ee_quota['done']['started_at'] ) ? ' ngày ' . esc_html( wp_date( 'd/m/Y', strtotime( (string) $ee_quota['done']['started_at'] ) ) ) : ''; ?><?php echo null !== ( $ee_quota['done']['score'] ?? null ) ? esc_html( ' (' . cvc_essay_pts( $ee_quota['done']['score'] ) . '/' . cvc_essay_pts( $ee_quota['done']['max'] ) . ')' ) : ''; ?>.</b> Lần này hệ thống ưu tiên đề khác cùng vị trí mà bạn chưa làm; nếu chưa có đề khác, Phần I, II giống lần trước và Phần III đổi sang tình huống mới — khi đó điểm được ghi là <b>làm lại</b> — vẫn xem được nhận xét nhưng không tính là bài tốt nhất trong lộ trình, vì bạn đã biết trước một phần đề.</p>
+					<?php endif; ?>
 					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 						<input type="hidden" name="action" value="cvc_ee_start"><input type="hidden" name="de" value="<?php echo esc_attr( $slug ); ?>"><input type="hidden" name="set_id" value="<?php echo (int) $set['id']; ?>">
 						<?php wp_nonce_field( 'cvc_ee_start', 'cvc_ee_nonce' ); ?>
@@ -168,7 +179,8 @@ cvc_tc_styles();
 				<div>
 					<section class="pds-box">
 						<div class="ee-total"><b><?php echo esc_html( cvc_essay_pts( $ex['score'] ) ); ?></b><span>/ <?php echo esc_html( cvc_essay_pts( $ex['max'] ) ); ?></span>
-							<span class="ee-pass <?php echo $pass ? 'ok' : 'no'; ?>"><?php echo $pass ? 'Trên ngưỡng 50 điểm' : 'Dưới ngưỡng 50 điểm'; ?></span></div>
+							<span class="ee-pass <?php echo $pass ? 'ok' : 'no'; ?>"><?php echo $pass ? 'Trên ngưỡng 50 điểm' : 'Dưới ngưỡng 50 điểm'; ?></span><?php if ( ! empty( $ex['is_retake'] ) ) : ?> <span class="ee-pass ee-retake">Làm lại</span><?php endif; ?></div>
+						<?php if ( ! empty( $ex['is_retake'] ) ) : ?><p class="es-muted">Bạn đã làm đề này trước đó nên điểm lần này không tính là bài tốt nhất trong lộ trình.</p><?php endif; ?>
 						<?php if ( '' !== (string) $ex['pass_rule'] ) : ?><p class="es-muted">Quy định của kỳ thi: <?php echo esc_html( (string) $ex['pass_rule'] ); ?></p><?php endif; ?>
 						<p>Thời gian làm bài: <?php echo (int) $ex['minutes_used']; ?>/<?php echo (int) $ex['minutes']; ?> phút<?php echo ! empty( $ex['overtime'] ) ? ' – <b>quá giờ</b>, khi thi thật phần quá giờ không được tính.' : '.'; // phpcs:ignore WordPress.Security.EscapeOutput ?></p>
 					</section>
