@@ -917,8 +917,11 @@ function cvc_ci_render_jobs( array $res, array $f, bool $logged_in ): void {
 		return;
 	}
 	echo '<div class="ci-job-list">';
-	foreach ( $items as $r ) {
+	foreach ( array_values( $items ) as $ci_i => $r ) {
 		cvc_ci_render_job_card( (array) $r, $logged_in );
+		if ( 2 === $ci_i && function_exists( 'cvc_pr_card' ) ) {
+			echo cvc_pr_card( 'inline' ); // phpcs:ignore WordPress.Security.EscapeOutput -- 23/12/2026 R1: điện thoại thấy thẻ sau tin thứ 3
+		}
 	}
 	echo '</div>';
 	cvc_ci_render_pager( $pg, 'jobs', static fn ( int $p ) => cvc_ci_url( cvc_ci_url_args( $f ), $p ) );

@@ -180,6 +180,7 @@ cvc_tc_styles();
 			</ul>
 			<p class="tp-note">Phiếu tự chấm trong phòng tập do Công Viên Chức đề xuất để tự luyện, không phải phiếu chấm của Hội đồng tuyển dụng.</p>
 		</section>
+		<?php echo function_exists( 'cvc_pr_card' ) ? cvc_pr_card() : ''; // phpcs:ignore WordPress.Security.EscapeOutput -- 23/12/2026 R1 ?>
 	</div>
 </main>
 <?php

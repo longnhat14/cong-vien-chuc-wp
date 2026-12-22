@@ -48,7 +48,10 @@ function cvc_admin_render_mentors(): void {
 		<div class="flex flex-wrap gap-4">
 			<label class="flex items-center gap-2"><input type="checkbox" name="async_enabled" value="1" <?php checked( ! empty( $cfg['async_enabled'] ) ); ?>> Bật A – chấm video</label>
 			<label class="flex items-center gap-2"><input type="checkbox" name="live_enabled" value="1" <?php checked( ! empty( $cfg['live_enabled'] ) ); ?>> Bật B – gọi 1-1</label>
+			<label class="flex items-center gap-2"><input type="checkbox" name="panel_enabled" value="1" <?php checked( ! empty( $cfg['panel_enabled'] ) ); ?>> Bật B3 – hội đồng 3 giám khảo (giá = B × 3)</label>
+			<label class="flex items-center gap-2"><input type="checkbox" name="coach_enabled" value="1" <?php checked( ! empty( $cfg['coach_enabled'] ) ); ?>> Bật C – thủ khoa hướng dẫn ôn vòng 1</label>
 		</div>
+		<label class="flex items-center gap-2 bg-amber-50 rounded-lg p-2"><input type="checkbox" name="recruit_enabled" value="1" <?php checked( ! empty( $cfg['recruit_enabled'] ) ); ?>> <span><b>Hiện tin tuyển cộng tác viên</b> (<a class="underline" href="<?php echo esc_url( function_exists( 'cvc_pr_url' ) ? cvc_pr_url() : home_url( '/tuyen-dung/cong-tac-vien-cong-vien-chuc/' ) ); ?>" target="_blank" rel="noopener">/tuyen-dung/cong-tac-vien-cong-vien-chuc/</a>) – thẻ nổi bật ở trang tuyển dụng, tin giáo viên, phòng tập giảng; bật/tắt tự báo Google<?php echo ! empty( $cfg['recruit_since'] ) ? ' · đăng từ ' . esc_html( (string) $cfg['recruit_since'] ) : ''; ?>.</span></label>
 		<div class="overflow-x-auto"><table class="text-sm"><thead><tr><th class="text-left pr-3">Hạng</th><th class="text-left pr-3">A – chấm video (₫)</th><th class="text-left">B – gọi 1-1 (₫)</th></tr></thead><tbody>
 		<?php foreach ( $tiers as $k => $l ) : ?>
 			<tr><td class="pr-3 py-1"><?php echo esc_html( (string) $l ); ?></td>
@@ -57,6 +60,7 @@ function cvc_admin_render_mentors(): void {
 		<?php endforeach; ?>
 		</tbody></table></div>
 		<div class="flex flex-wrap gap-4">
+			<label>Giá C – buổi với thủ khoa (₫) <input type="number" min="10000" max="5000000" step="1000" name="coach_price" value="<?php echo (int) ( $cfg['prices']['coach']['thu_khoa'] ?? 299000 ); ?>" class="<?php echo esc_attr( $inp ); ?>" style="max-width:130px"></label>
 			<label>Giáo viên nhận (%) <input type="number" min="0" max="100" name="teacher_share" value="<?php echo (int) ( $cfg['teacher_share'] ?? 70 ); ?>" class="<?php echo esc_attr( $inp ); ?>" style="max-width:90px"></label>
 			<label>Hạn chấm video (giờ) <input type="number" min="12" max="168" name="review_hours" value="<?php echo (int) ( $cfg['review_hours'] ?? 48 ); ?>" class="<?php echo esc_attr( $inp ); ?>" style="max-width:90px"></label>
 			<label>Huỷ gọi 1-1 được hoàn tiền nếu trước (giờ) <input type="number" min="1" max="72" name="cancel_hours" value="<?php echo (int) ( $cfg['cancel_hours'] ?? 12 ); ?>" class="<?php echo esc_attr( $inp ); ?>" style="max-width:90px"></label>
@@ -150,6 +154,10 @@ function cvc_admin_handle_mtcfg(): void {
 		array(
 			'async_enabled' => ! empty( $p['async_enabled'] ),
 			'live_enabled'  => ! empty( $p['live_enabled'] ),
+			'panel_enabled' => ! empty( $p['panel_enabled'] ),
+			'coach_enabled' => ! empty( $p['coach_enabled'] ),
+			'recruit_enabled' => ! empty( $p['recruit_enabled'] ),
+			'coach_price'   => absint( $p['coach_price'] ?? 299000 ),
 			'prices'        => $prices,
 			'teacher_share' => absint( $p['teacher_share'] ?? 70 ),
 			'review_hours'  => absint( $p['review_hours'] ?? 48 ),

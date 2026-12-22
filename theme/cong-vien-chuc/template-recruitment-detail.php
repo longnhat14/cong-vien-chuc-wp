@@ -1150,6 +1150,7 @@ get_header();
 
 	<!-- ============ CỘT PHẢI ============ -->
 	<aside class="rd-side" aria-label="Thông tin nhanh">
+		<?php if ( function_exists( 'cvc_pr_card' ) && preg_match( '/giáo dục|giáo viên|trường|mầm non|tiểu học|THCS|THPT/ui', (string) $title ) ) { echo cvc_pr_card(); } // phpcs:ignore WordPress.Security.EscapeOutput -- 23/12/2026 R1 ?>
 		<div class="rd-scard is-gold">
 			<h2><span class="rd-ico is-gold" aria-hidden="true">◷</span>Thời hạn quan trọng</h2>
 			<?php if ( $countdown ) : ?>
