@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // Tăng số này khi thêm/sửa rewrite rule để buộc flush lại đúng 1 lần.
-const CVC_REWRITE_VERSION = '48'; // 22/12/2026: /tinh-huong-su-pham/..., /khung-tra-loi-nghiep-vu/{slug}/
+const CVC_REWRITE_VERSION = '49'; // 22/12/2026: /tinh-huong-su-pham/..., /khung-tra-loi-nghiep-vu/{slug}/, /yeu-cau-can-dat/
 
 /**
  * Section hợp lệ của /tai-khoan/{section}/ (Phase 10) - map slug tiếng
@@ -104,6 +104,8 @@ function cvc_register_rewrite_rules(): void {
 	add_rewrite_rule( '^tinh-huong-su-pham/(mam-non|tieu-hoc|thcs)/?$', 'index.php?cvc_page=teaching&cvc_tc_level=$matches[1]', 'top' );
 	add_rewrite_rule( '^tinh-huong-su-pham/(mam-non|tieu-hoc|thcs)/([a-z0-9-]+)/?$', 'index.php?cvc_page=teaching&cvc_tc_level=$matches[1]&cvc_tc_topic=$matches[2]', 'top' );
 	add_rewrite_rule( '^khung-tra-loi-nghiep-vu/([a-z0-9-]+)/?$', 'index.php?cvc_page=answer-framework&cvc_essay_slug=$matches[1]', 'top' );
+	add_rewrite_rule( '^yeu-cau-can-dat/?$', 'index.php?cvc_page=grade-req', 'top' ); // 22/12/2026 yêu cầu cần đạt theo môn × lớp
+	add_rewrite_rule( '^yeu-cau-can-dat/([a-z-]+)/lop-([1-9])/?$', 'index.php?cvc_page=grade-req&cvc_gr_subject=$matches[1]&cvc_gr_grade=$matches[2]', 'top' );
 	add_rewrite_rule( '^sitemap-on-thi-viet\\.xml$', 'index.php?cvc_sitemap=on-thi-viet', 'top' );
 	add_rewrite_rule( '^chinh-sach-bao-mat/?$', 'index.php?cvc_page=privacy', 'top' ); // 27/10/2026
 	add_rewrite_rule( '^dieu-khoan-su-dung/?$', 'index.php?cvc_page=terms', 'top' ); // 28/10/2026
@@ -486,6 +488,8 @@ function cvc_register_query_vars( array $vars ): array {
 	$vars[] = 'cvc_essay_slug';
 	$vars[] = 'cvc_tc_level';
 	$vars[] = 'cvc_tc_topic';
+	$vars[] = 'cvc_gr_subject';
+	$vars[] = 'cvc_gr_grade';
 
 	return $vars;
 }
@@ -606,6 +610,7 @@ function cvc_template_include( string $template ): string {
 		'essay-set'             => 'template-essay-set.php',
 		'teaching'              => 'template-teaching.php',
 		'answer-framework'      => 'template-answer-framework.php',
+		'grade-req'             => 'template-grade-requirements.php',
 		'privacy'               => 'template-privacy.php',
 		'terms'                 => 'template-terms.php',
 		'verify-email'          => 'template-verify-email.php',

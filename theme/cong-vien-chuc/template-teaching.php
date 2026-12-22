@@ -109,6 +109,10 @@ cvc_tc_styles();
 					</div>
 				</section>
 			<?php endforeach; ?>
+			<section class="pds-box">
+				<h2><a class="pds-link" href="<?php echo esc_url( cvc_gr_url() ); ?>">Yêu cầu cần đạt theo môn và lớp</a></h2>
+				<p class="es-muted">Tra nguyên văn yêu cầu cần đạt từng môn, lớp 1–9 (Chương trình GDPT 2018, đã cập nhật sửa đổi) để viết đúng mục tiêu kế hoạch bài dạy.</p>
+			</section>
 			<?php if ( ! empty( $d['frameworks'] ) ) : ?>
 				<section class="pds-box" id="khung">
 					<h2>Khung trả lời phần kiến thức nghiệp vụ</h2>

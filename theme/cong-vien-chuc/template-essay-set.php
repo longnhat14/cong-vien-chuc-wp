@@ -208,6 +208,13 @@ if ( function_exists( 'cvc_tc_styles' ) ) {
 						<ul class="es-links"><?php foreach ( (array) $tc['frameworks'] as $f ) : ?><li><a href="<?php echo esc_url( cvc_fw_url( (string) $f['slug'] ) ); ?>"><?php echo esc_html( (string) preg_replace( '/^Khung trả lời:?\s*/u', '', (string) $f['title'] ) ); ?></a></li><?php endforeach; ?></ul>
 					</section>
 				<?php endif; ?>
+				<?php if ( function_exists( 'cvc_gr_url' ) ) : // 22/12/2026 ?>
+					<section class="pds-box">
+						<h2>Yêu cầu cần đạt theo lớp</h2>
+						<p class="es-muted">Mục tiêu kế hoạch bài dạy phải bám đúng yêu cầu cần đạt của lớp. Tra nguyên văn từng môn, lớp 1–9.</p>
+						<p><a class="pds-link" href="<?php echo esc_url( cvc_gr_url() ); ?>">Tra yêu cầu cần đạt ›</a></p>
+					</section>
+				<?php endif; ?>
 				<?php if ( $same ) : ?>
 					<section class="pds-box">
 						<h2>Cùng vị trí, kỳ khác</h2>

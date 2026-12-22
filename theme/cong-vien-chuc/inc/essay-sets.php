@@ -75,6 +75,11 @@ function cvc_tc_url( string $level = '', string $topic = '' ): string {
 	return home_url( '/tinh-huong-su-pham/' . ( '' !== $level ? rawurlencode( $level ) . '/' : '' ) . ( '' !== $topic ? rawurlencode( $topic ) . '/' : '' ) );
 }
 
+/** 22/12/2026: tra yêu cầu cần đạt theo môn × lớp. */
+function cvc_gr_url( string $subject = '', int $grade = 0 ): string {
+	return home_url( '/yeu-cau-can-dat/' . ( '' !== $subject && $grade > 0 ? rawurlencode( $subject ) . '/lop-' . $grade . '/' : '' ) );
+}
+
 function cvc_fw_url( string $slug ): string {
 	return home_url( '/khung-tra-loi-nghiep-vu/' . rawurlencode( $slug ) . '/' );
 }
