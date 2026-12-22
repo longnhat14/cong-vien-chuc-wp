@@ -146,6 +146,18 @@ cvc_tc_styles();
 					<?php endforeach; ?>
 				</div>
 			</section>
+			<?php if ( ! empty( $d['programs'] ) ) : ?>
+				<section class="pds-box" id="chuong-trinh">
+					<h2>Toàn văn 17 văn bản Chương trình GDPT 2018</h2>
+					<p class="es-muted">Mỗi văn bản có toàn văn, bài học kiến thức tóm tắt và câu hỏi ôn tập (ôn nhanh 5 câu ngay trên trang văn bản).</p>
+					<div class="tc-table-wrap"><table class="tc-table">
+						<tr><th>Văn bản</th><th>Bài học</th><th>Câu hỏi</th></tr>
+						<?php foreach ( (array) $d['programs'] as $pg ) : ?>
+							<tr><td><a href="<?php echo esc_url( cvc_legal_document_url( (string) $pg['slug'] ) ); ?>"><?php echo esc_html( (string) $pg['title'] ); ?></a></td><td><?php echo (int) $pg['lessons']; ?></td><td><?php echo (int) $pg['questions']; ?></td></tr>
+						<?php endforeach; ?>
+					</table></div>
+				</section>
+			<?php endif; ?>
 			<?php if ( ! empty( $d['other'] ) ) : ?>
 				<section class="pds-box">
 					<h2>Xem toàn văn</h2>

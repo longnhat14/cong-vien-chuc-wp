@@ -27,6 +27,10 @@ if ( ! $is_found ) {
 	status_header( 404 );
 	cvc_seo_set_noindex();
 }
+// 22/12/2026: bài học tự sinh (VD từ 17 Chương trình GDPT 2018) gắn noindex ở backend - người đọc vẫn xem, Google không lập chỉ mục.
+if ( $is_found && ! empty( $item['noindex'] ) ) {
+	cvc_seo_set_noindex();
+}
 
 // 19/12/2026 (SEO sau core update 12/2026): hàng nghìn bài cùng tên "Điều 1. Phạm vi điều chỉnh"... của các luật khác nhau
 // -> <title> thêm số hiệu văn bản để mỗi trang có tiêu đề riêng (H1 giữ nguyên).
