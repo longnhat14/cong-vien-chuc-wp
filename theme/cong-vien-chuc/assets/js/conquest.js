@@ -114,7 +114,9 @@
 		openModal('Tùy chỉnh hồ sơ và lộ trình', html, 'Lưu thiết lập', function () {
 			busy(mSave, true);
 			var regen = mBody.querySelector('#cq-c-regen');
-			call('update', { id: String(goalId()), target_date: val('#cq-c-date'), job_family: val('#cq-c-fam'), province_id: val('#cq-c-prov'), regenerate: regen && regen.checked ? '1' : '0' })
+			var data = { id: String(goalId()), target_date: val('#cq-c-date'), job_family: val('#cq-c-fam'), province_id: val('#cq-c-prov'), regenerate: regen && regen.checked ? '1' : '0' };
+			if (mBody.querySelector('#cq-c-lv')) { data.focus_level = val('#cq-c-lv'); data.focus_subject = val('#cq-c-sub'); }
+			call('update', data)
 				.then(function (d) { closeModal(); toast(d.message); reload(goalId(), 'lo-trinh'); })
 				.catch(function () { busy(mSave, false); });
 		});
@@ -180,6 +182,17 @@
 		var act = t.getAttribute('data-cq');
 		var id = t.getAttribute('data-id') || '';
 		if (act === 'export') { exportJson(t); return; }
+		if (act === 'focus') {
+			var box = t.closest('.cq-focusrow');
+			var lv = box && box.querySelector('[data-cq-lv]');
+			var sb = box && box.querySelector('[data-cq-sub]');
+			if (!lv || !lv.value) { toast('Chọn khối thi (cấp học) của bạn.'); if (lv) { lv.focus(); } return; }
+			busy(t, true);
+			call('focus', { id: String(goalId()), focus_level: lv.value, focus_subject: sb && !sb.disabled ? sb.value : '' })
+				.then(function (d) { toast(d.message); reload(goalId(), 'lo-trinh'); })
+				.catch(function () { busy(t, false); });
+			return;
+		}
 		if (act === 'coach') { coach(t); return; }
 		if (act === 'search') {
 			var q = val('#cq-q').trim();
@@ -231,5 +244,19 @@
 	// Enter trong ô tìm tin.
 	modal.addEventListener('keydown', function (e) {
 		if (e.key === 'Enter' && e.target.id === 'cq-q') { e.preventDefault(); var b = mBody.querySelector('[data-cq=search]'); if (b) { b.click(); } }
+	});
+
+	// Khối thi -> danh sách môn của khối đó (từ danh mục ôn tập chính thức).
+	document.addEventListener('change', function (e) {
+		var lv = e.target.closest ? e.target.closest('[data-cq-lv]') : null;
+		if (!lv) { return; }
+		var wrap = lv.parentNode;
+		var sb = wrap && wrap.querySelector('[data-cq-sub]');
+		if (!sb) { return; }
+		var map = {};
+		try { map = JSON.parse(sb.getAttribute('data-map') || '{}'); } catch (err) { map = {}; }
+		var list = map[lv.value] || [];
+		sb.innerHTML = '<option value="">Chung (chưa chọn môn)</option>' + list.map(function (x) { return '<option value="' + esc(x).replace(/"/g, '&quot;') + '">' + esc(x) + '</option>'; }).join('');
+		sb.disabled = !list.length;
 	});
 }());

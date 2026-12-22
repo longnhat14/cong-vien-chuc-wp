@@ -103,6 +103,33 @@ function cvc_cq_pct( $v ): string {
 /* ------------------------------------------------------------------
  * Vùng nội dung (render lại bằng AJAX)
  * ------------------------------------------------------------------ */
+/**
+ * Khối thi (cấp học) + môn dự thi — chỉ hiện khi danh mục ôn tập của đợt tuyển gộp nhiều cấp học/môn.
+ * Lợi ích cho thí sinh: lộ trình và tài liệu chỉ gồm phần đúng cấp/môn mình thi.
+ */
+function cvc_cq_focus_fields( array $g, string $pfx ): string {
+	$opts = (array) ( $g['focus_options'] ?? array() );
+	if ( ! $opts ) {
+		return '';
+	}
+	$sub  = (string) ( $g['focus_subject'] ?? '' );
+	$map  = array();
+	$html = '<label for="' . esc_attr( $pfx ) . '-lv">Khối thi (cấp học)</label><select id="' . esc_attr( $pfx ) . '-lv" data-cq-lv><option value="">— Chọn cấp học —</option>';
+	foreach ( $opts as $o ) {
+		$map[ (string) $o['key'] ] = array_values( array_map( 'strval', (array) ( $o['subjects'] ?? array() ) ) );
+		$html .= '<option value="' . esc_attr( (string) $o['key'] ) . '"' . selected( (string) ( $g['focus_level'] ?? '' ), (string) $o['key'], false ) . '>' . esc_html( (string) $o['label'] ) . '</option>';
+	}
+	$html .= '</select>';
+	$cur   = (array) ( $map[ (string) ( $g['focus_level'] ?? '' ) ] ?? array() );
+	$html .= '<label for="' . esc_attr( $pfx ) . '-sub">Môn dự thi</label><select id="' . esc_attr( $pfx ) . '-sub" data-cq-sub data-map="' . esc_attr( (string) wp_json_encode( $map ) ) . '"' . ( $cur ? '' : ' disabled' ) . '><option value="">Chung (chưa chọn môn)</option>';
+	foreach ( $cur as $s ) {
+		$html .= '<option value="' . esc_attr( $s ) . '"' . selected( $sub, $s, false ) . '>' . esc_html( $s ) . '</option>';
+	}
+	$html .= '</select>';
+
+	return $html;
+}
+
 function cvc_cq_render_body( array $res ): void {
 	if ( ! $res['ok'] ) {
 		$msg = 401 === (int) ( $res['status'] ?? 0 ) ? 'Phiên đăng nhập đã hết hạn — vui lòng đăng nhập lại.' : 'Không tải được hồ sơ, vui lòng thử lại sau ít phút.';
@@ -131,6 +158,26 @@ function cvc_cq_render_body( array $res ): void {
 		<div class="cq-notice"><span aria-hidden="true">ⓘ</span><div><b>Hồ sơ theo nhóm vị trí.</b> Hồ sơ này chưa gắn với một thông báo tuyển dụng cụ thể nên chưa có hạn nộp và danh mục ôn tập chính thức. Tài liệu, đề bên dưới là gợi ý tham khảo theo nhóm <?php echo esc_html( (string) ( $g['job_family_label'] ?? '' ) ); ?>.</div></div>
 	<?php elseif ( empty( $st['source_official'] ) ) : ?>
 		<div class="cq-notice"><span aria-hidden="true">ⓘ</span><div><b>Tin sưu tầm.</b> Thông báo này chưa có nguồn chính thức của cơ quan tuyển dụng — hạn nộp và điều kiện cần đối chiếu với thông báo gốc trước khi chuẩn bị hồ sơ.</div></div>
+	<?php endif; ?>
+	<?php
+	$cq_fsubs = array();
+	foreach ( (array) ( $g['focus_options'] ?? array() ) as $o ) {
+		if ( (string) $o['key'] === (string) ( $g['focus_level'] ?? '' ) ) {
+			$cq_fsubs = (array) ( $o['subjects'] ?? array() );
+		}
+	}
+	$cq_fset  = ! empty( $g['focus_level'] ) && empty( $g['focus_inferred'] );
+	$cq_fshow = ! empty( $g['focus_options'] ) && ( ! $cq_fset || ( empty( $g['focus_subject'] ) && $cq_fsubs ) );
+	?>
+	<?php if ( $cq_fshow ) : ?>
+		<div class="cq-notice cq-focus" id="khoi-thi"><span aria-hidden="true">◎</span><div>
+			<?php if ( $cq_fset ) : ?>
+				<b>Chọn thêm môn dự thi.</b> Lộ trình đang lọc theo khối <?php echo esc_html( (string) $g['focus_label'] ); ?>. Chọn môn để tài liệu chuyên môn đúng môn của bạn được xếp lên trước.
+			<?php else : ?>
+				<b>Bạn thi khối nào?</b> Danh mục ôn tập của đợt tuyển này gộp nhiều cấp học<?php echo ! empty( $g['focus_label'] ) ? esc_html( ' — hệ thống đang đoán: ' . $g['focus_label'] ) : ''; ?>. Chọn khối thi và môn để lộ trình, tài liệu chỉ gồm phần của bạn — bỏ phần của cấp học khác, đỡ mất thời gian.
+			<?php endif; ?>
+			<div class="cq-focusrow"><?php echo cvc_cq_focus_fields( $g, 'cq-f' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in builder. ?><button type="button" class="cq-btn is-primary" data-cq="focus">Lọc lộ trình theo khối thi</button></div>
+		</div></div>
 	<?php endif; ?>
 
 	<section class="cq-kpis cq-enter" aria-label="Tổng quan">
@@ -340,6 +387,7 @@ function cvc_cq_render_body( array $res ): void {
 					<?php endif; ?>
 					<div class="cq-milestones">
 						<div><span>Ngày thi dự kiến (bạn đặt)</span><b><?php echo ! empty( $g['target_date'] ) ? esc_html( cvc_cq_date( $g['target_date'] ) . ( null !== $g['target_days'] ? ' · còn ' . (int) $g['target_days'] . ' ngày' : '' ) ) : 'Chưa đặt'; ?></b></div>
+						<?php if ( ! empty( $g['focus_options'] ) ) : ?><div><span>Khối thi / môn dự thi</span><b><?php echo ! empty( $g['focus_label'] ) && empty( $g['focus_inferred'] ) ? esc_html( (string) $g['focus_label'] ) : 'Chưa chọn'; ?></b></div><?php endif; ?>
 						<?php if ( ! empty( $d['path']['target_date'] ) ) : ?><div><span>Đích của lộ trình</span><b><?php echo esc_html( cvc_cq_date( $d['path']['target_date'] ) ); ?></b></div><?php endif; ?>
 					</div>
 					<button type="button" class="cq-btn cq-full" data-cq-open="custom">＋ <?php echo empty( $g['target_date'] ) ? 'Đặt ngày thi dự kiến' : 'Đổi ngày thi dự kiến'; ?></button>
@@ -507,6 +555,7 @@ function cvc_cq_render_templates( array $d ): void {
 			<select id="cq-c-fam"><option value="">— Chưa chọn —</option><?php foreach ( $families as $k => $v ) : ?><option value="<?php echo esc_attr( (string) $k ); ?>"<?php selected( (string) ( $g['job_family'] ?? '' ), (string) $k ); ?>><?php echo esc_html( (string) $v ); ?></option><?php endforeach; ?></select>
 			<label for="cq-c-prov">Địa phương</label>
 			<select id="cq-c-prov"><option value="">Cả nước</option><?php foreach ( $provs as $p ) : ?><option value="<?php echo (int) $p['id']; ?>"<?php selected( (int) ( $g['province_id'] ?? 0 ), (int) $p['id'] ); ?>><?php echo esc_html( (string) $p['name'] ); ?></option><?php endforeach; ?></select>
+			<?php echo cvc_cq_focus_fields( $g, 'cq-c' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in builder. ?>
 			<label class="cq-checkline"><input id="cq-c-regen" type="checkbox" checked> Tạo lại lộ trình theo thiết lập mới (rải lại hạn từng bước đến ngày thi)</label>
 		</template>
 	<?php endif; ?>
@@ -600,7 +649,23 @@ function cvc_cq_ajax(): void {
 			$body['target_date'] = preg_match( '/^\d{4}-\d{2}-\d{2}$/', $td ) ? $td : null;
 			$body['job_family']  = sanitize_key( wp_unslash( $_POST['job_family'] ?? '' ) ) ?: null;
 			$body['province_id'] = absint( $_POST['province_id'] ?? 0 ) ?: null;
+			if ( isset( $_POST['focus_level'] ) ) {
+				$body['focus_level']   = sanitize_key( wp_unslash( $_POST['focus_level'] ) ) ?: null;
+				$body['focus_subject'] = sanitize_text_field( wp_unslash( $_POST['focus_subject'] ?? '' ) ) ?: null;
+			}
 			$res = $c->put( '/api/me/conquest/profiles/' . $id, $body, $token );
+			$out['goal'] = $id;
+			break;
+		case 'focus':
+			$res = $c->put(
+				'/api/me/conquest/profiles/' . $id,
+				array(
+					'focus_level'   => sanitize_key( wp_unslash( $_POST['focus_level'] ?? '' ) ) ?: null,
+					'focus_subject' => sanitize_text_field( wp_unslash( $_POST['focus_subject'] ?? '' ) ) ?: null,
+					'regenerate'    => true,
+				),
+				$token
+			);
 			$out['goal'] = $id;
 			break;
 		case 'coach':

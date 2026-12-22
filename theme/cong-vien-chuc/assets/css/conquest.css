@@ -274,3 +274,11 @@
 @media(prefers-reduced-motion:reduce){.cq *,.cq *:before,.cq *:after{animation:none!important;transition:none!important}}
 @media print{.cq-accnav,.cq-actions,.cq-headr,.cq-btnrow,.cq-ai,.cq-btn,.cq-modalbg,.cq-toast{display:none!important}.cq{background:#fff}.cq-grid{grid-template-columns:minmax(0,1fr) 260px}.cq-card{break-inside:avoid}}
 .cq .cq-actions .cq-btn,.cq .cq-btn.is-sm{white-space:nowrap}
+
+/* Khối thi / môn dự thi (22/12/2026) */
+.cq-focus{border-color:#b9e0d8;background:#eef8f5;color:#15454e}
+.cq .cq-focusrow{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 10px;margin-top:10px}
+.cq .cq-focusrow label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.cq .cq-focusrow select{min-width:0;flex:1 1 180px;max-width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:#fff;font-size:14.5px}
+.cq .cq-focusrow select:disabled{opacity:.55}
+@media (max-width:560px){.cq .cq-focusrow .cq-btn{flex:1 1 100%}}
