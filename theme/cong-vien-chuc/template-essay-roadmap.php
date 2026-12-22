@@ -1,7 +1,8 @@
 <?php
 /**
  * /lo-trinh-on-thi-viet/ (22/12/2026, PR6 ôn thi viết Vòng 2): lộ trình 21 ngày nối các công cụ ôn thi viết giáo viên.
- * Trang tĩnh, không dùng AI. Đánh dấu "đã làm" lưu trên trình duyệt người xem (localStorage).
+ * Nội dung lấy từ backend (EssayRoadmap::DAYS) - cùng nguồn với email lộ trình (người dùng tự tham gia, mỗi ngày 1 email).
+ * Đánh dấu "đã làm" lưu trên trình duyệt người xem (localStorage).
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -15,53 +16,46 @@ cvc_seo_set_canonical( cvc_roadmap_url() );
 $crumbs = array( array( 'label' => 'Trang chủ', 'url' => home_url( '/' ) ), array( 'label' => 'Ôn thi viết giáo viên', 'url' => cvc_tc_url() ), array( 'label' => 'Lộ trình 21 ngày' ) );
 cvc_seo_add_breadcrumb_jsonld( array_map( static fn ( $c ) => $c + array( 'url' => cvc_roadmap_url() ), $crumbs ) );
 
-// Liên kết theo cấp: [mặc định tiểu học, data-mn, data-thcs].
-$lv = static fn ( string $topic = '' ): array => array( cvc_tc_url( 'tieu-hoc', $topic ), cvc_tc_url( 'mam-non', $topic ), cvc_tc_url( 'thcs', $topic ) );
-$a  = static function ( $href, string $text ): string {
-	if ( is_array( $href ) ) {
-		return '<a href="' . esc_url( $href[0] ) . '" data-lv-th="' . esc_url( $href[0] ) . '" data-lv-mn="' . esc_url( $href[1] ) . '" data-lv-thcs="' . esc_url( $href[2] ) . '">' . esc_html( $text ) . '</a>';
-	}
-	return '<a href="' . esc_url( $href ) . '">' . esc_html( $text ) . '</a>';
-};
+$raw    = cvc_ci_api( '/api/essay-roadmap', array(), null, 10, 1800 );
+$weeks  = ! empty( $raw['ok'] ) ? (array) ( $raw['data']['data']['weeks'] ?? array() ) : array();
+$token  = cvc_is_logged_in() ? cvc_auth_token() : null;
+$me     = null;
+if ( $token ) {
+	$r  = ( new CVC_Api_Client( null, 10 ) )->get( '/api/essay-roadmap/me', array(), $token );
+	$me = ! empty( $r['ok'] ) && is_array( $r['data']['data'] ?? null ) ? (array) $r['data']['data'] : null;
+}
+$active = $me && 'active' === ( $me['status'] ?? '' );
+$lv_now = $active ? ( array( 'MN' => 'mn', 'TH' => 'th', 'THCS' => 'thcs' )[ $me['level'] ] ?? 'th' ) : 'th';
+$lv_txt = array( 'MN' => 'mầm non', 'TH' => 'tiểu học', 'THCS' => 'THCS' );
 
-$weeks = array(
-	array(
-		'name' => 'Tuần 1 – Nắm khung, nắm căn cứ',
-		'goal' => 'Biết đề hỏi gì, mỗi phần bao nhiêu điểm, và có sẵn "bộ khung" để trả lời.',
-		'days' => array(
-			array( '1', 'Xem cấu trúc đề của cấp mình: số phần, điểm, thời gian. Mở một đề thi thử, chỉ đọc đề, chưa viết.', $a( $lv(), 'Đề thi thử theo cấp học' ) ),
-			array( '2–3', 'Đọc yêu cầu cần đạt môn và lớp mình dạy; chép 5–7 yêu cầu tiêu biểu vào sổ để dùng khi viết mục tiêu bài dạy.', $a( cvc_gr_url(), 'Yêu cầu cần đạt theo môn và lớp' ), 'Tiểu học, THCS' ),
-			array( '4', 'Học khung trả lời các câu nghiệp vụ hay gặp (đánh giá học sinh, kế hoạch bài dạy, nhiệm vụ giáo viên).', $a( $lv(), 'Khung trả lời nghiệp vụ' ) ),
-			array( '5', 'Nắm mức năng lực số theo khối lớp và 24 năng lực thành phần; đọc 3 ví dụ cùng môn.', $a( cvc_nls_url(), 'Tích hợp năng lực số' ), 'Tiểu học, THCS' ),
-			array( '6', 'Đọc 3 bài mẫu có chú giải: so bài tốt với bài yếu, ghi lại vì sao bài yếu mất điểm.', $a( cvc_em_url(), 'Bài mẫu có chú giải' ) ),
-			array( '7', 'Viết câu đầu tiên (một câu chuyên môn) đúng số phút gợi ý, gửi chấm, đọc kỹ từng tiêu chí.', $a( $lv(), 'Chọn câu trong đề thi thử để viết' ) ),
-		),
-	),
-	array(
-		'name' => 'Tuần 2 – Luyện từng dạng câu',
-		'goal' => 'Mỗi dạng câu viết ít nhất 2 lần, lần sau sửa theo nhận xét lần trước.',
-		'days' => array(
-			array( '8–9', 'Soạn trọn một kế hoạch bài dạy theo khung CV 2345 (tiểu học) hoặc CV 5512 (THCS), có ô tích hợp năng lực số; gửi nhận xét.', $a( cvc_lp_url(), 'Xưởng kế hoạch bài dạy' ), 'Tiểu học, THCS' ),
-			array( '10–11', 'Mỗi ngày 2 chủ đề tình huống sư phạm: tự viết trước theo cách trả lời gợi ý trên trang, rồi mới mở bài tham khảo.', $a( $lv(), 'Tình huống sư phạm theo cấp' ) ),
-			array( '12', 'Viết lại câu ngày 7 theo phần "Sửa" của kết quả chấm; so điểm hai lần.', $a( cvc_eg_url(), 'Bài đã nộp chấm' ) ),
-			array( '13', 'Viết một câu nghiệp vụ, gửi chấm. Kiểm tra lại số hiệu văn bản đã nêu.', $a( $lv(), 'Đề thi thử theo cấp học' ) ),
-			array( '14', 'Ôn tập: lập "sổ lỗi" từ các lần chấm – tiêu chí nào hay bị thiếu, căn cứ nào hay nhầm.', '' ),
-		),
-	),
-	array(
-		'name' => 'Tuần 3 – Thi thử trọn đề',
-		'goal' => 'Quen áp lực thời gian, không bỏ dở câu nào.',
-		'days' => array(
-			array( '15', 'Vào phòng thi viết: làm trọn đề, đúng giờ, không mở tài liệu. Chia thời gian theo bảng phân bổ.', $a( $lv(), 'Chọn đề rồi bấm "Vào phòng thi"' ) ),
-			array( '16', 'Chữa bài: xem điểm từng câu, viết lại câu thấp điểm nhất.', '' ),
-			array( '17', 'Luyện tốc độ: viết một câu trong đúng số phút gợi ý, dừng khi hết giờ.', '' ),
-			array( '18', 'Thi thử lần 2 với đề khác.', $a( $lv(), 'Đề thi thử theo cấp học' ) ),
-			array( '19', 'So kết quả hai lần thi thử; ôn lại các tiêu chí còn thiếu.', '' ),
-			array( '20', 'Ôn nhẹ: số hiệu văn bản hay nhầm, dàn ý các dạng câu, mức năng lực số theo lớp.', $a( cvc_nls_url( 'muc-theo-lop' ), 'Bảng mức theo khối lớp' ) ),
-			array( '21', 'Nghỉ ngơi, chuẩn bị giấy tờ, xem lại địa điểm và giờ thi trong thông báo của Hội đồng tuyển dụng.', '' ),
-		),
-	),
-);
+$tool_url = static function ( string $tool, string $lvslug ): string {
+	switch ( $tool ) {
+		case 'level':
+			return cvc_tc_url( $lvslug );
+		case 'gr':
+			return cvc_gr_url();
+		case 'nls':
+			return cvc_nls_url();
+		case 'nls_band':
+			return cvc_nls_url( 'muc-theo-lop' );
+		case 'em':
+			return cvc_em_url();
+		case 'lp':
+			return cvc_lp_url();
+		case 'eg':
+			return cvc_eg_url();
+		default:
+			return '';
+	}
+};
+// Liên kết đổi theo cấp: href mặc định tiểu học, data-lv-* cho JS.
+$a = static function ( string $tool, string $label ) use ( $tool_url ): string {
+	$u = array( 'th' => $tool_url( $tool, 'tieu-hoc' ), 'mn' => $tool_url( $tool, 'mam-non' ), 'thcs' => $tool_url( $tool, 'thcs' ) );
+	if ( '' === $u['th'] ) {
+		return '';
+	}
+	return ' → <a href="' . esc_url( $u['th'] ) . '" data-lv-th="' . esc_url( $u['th'] ) . '" data-lv-mn="' . esc_url( $u['mn'] ) . '" data-lv-thcs="' . esc_url( $u['thcs'] ) . '">' . esc_html( $label ) . '</a>';
+};
 
 get_header();
 cvc_tc_styles();
@@ -70,7 +64,7 @@ cvc_tc_styles();
 .rm-lv{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 4px;font-weight:600;color:#0f2a4a}
 .rm-lv button{padding:6px 12px;border-radius:999px;border:1px solid #c9d3e0;background:#fff;color:#14365a;font:600 14px Arial,sans-serif;cursor:pointer}
 .rm-lv button[aria-pressed="true"]{background:#14365a;border-color:#14365a;color:#fff}
-.rm-lv button:focus-visible,.rm-day input:focus-visible{outline:2px solid #c9a05a;outline-offset:2px}
+.rm-lv button:focus-visible,.rm-day input:focus-visible,.rm-btn:focus-visible,.rm-join select:focus-visible{outline:2px solid #c9a05a;outline-offset:2px}
 .rm-week h2{margin-bottom:2px}
 .rm-goal{margin:0 0 12px;color:#55657a}
 .rm-days{list-style:none;margin:0;padding:0;display:grid;gap:8px}
@@ -83,6 +77,11 @@ cvc_tc_styles();
 .rm-day.is-done{background:#f4faf6;border-color:#cfe6d8}
 .rm-day.is-done .rm-t{color:#55657a}
 .rm-prog{font-size:14px;color:#3d4b5c;font-variant-numeric:tabular-nums}
+.rm-mail{border-top:4px solid #14365a}
+.rm-join{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.rm-join select{padding:8px 10px;border:1px solid #c9d3e0;border-radius:10px;font:15px Arial,sans-serif;background:#fff}
+.rm-btn{display:inline-block;padding:10px 16px;border-radius:10px;border:1px solid #14365a;background:#14365a;color:#fff;font:700 15px Arial,sans-serif;text-decoration:none;cursor:pointer}
+.rm-btn.is-ghost{background:#fff;color:#14365a}
 </style>
 <main id="main" class="pds tc">
 	<div class="pds-wrap">
@@ -93,22 +92,49 @@ cvc_tc_styles();
 			<p>Mỗi ngày một việc cụ thể, mỗi việc dẫn tới đúng công cụ. Tuần 1 nắm khung, tuần 2 luyện từng dạng câu, tuần 3 thi thử trọn đề có tính giờ.</p>
 		</header>
 
-		<section class="pds-box">
-			<div class="rm-lv" role="group" aria-label="Cấp học dự thi">Cấp dự thi: <button type="button" data-lv="mn" aria-pressed="false">Mầm non</button><button type="button" data-lv="th" aria-pressed="true">Tiểu học</button><button type="button" data-lv="thcs" aria-pressed="false">THCS</button></div>
-			<p class="es-muted">Liên kết trong lộ trình đổi theo cấp bạn chọn. Giáo viên mầm non: các ngày có nhãn "Tiểu học, THCS" thay bằng ôn Chương trình giáo dục mầm non và tình huống mầm non.</p>
-			<p class="rm-prog" role="status"><span data-rm-done>0</span>/21 ngày đã làm (lưu trên trình duyệt này)</p>
+		<section class="pds-box rm-mail" id="nhan-email">
+			<?php cvc_render_notice(); ?>
+			<?php if ( $active ) : ?>
+				<h2>Bạn đang nhận lộ trình qua email</h2>
+				<p>Cấp <?php echo esc_html( $lv_txt[ $me['level'] ] ?? '' ); ?> · đã nhận <b><?php echo (int) $me['sent']; ?>/21</b> email. Mỗi ngày một email đúng việc của ngày đó, gửi vào khung giờ bạn hay ôn bài.</p>
+				<?php $act = (array) ( $me['activity'] ?? array() ); if ( (int) ( $act['essays'] ?? 0 ) + (int) ( $act['exams'] ?? 0 ) + (int) ( $act['plans'] ?? 0 ) > 0 ) : ?><p>Từ khi tham gia bạn đã nộp <?php echo (int) $act['essays']; ?> bài viết, thi thử <?php echo (int) $act['exams']; ?> đề, soạn <?php echo (int) $act['plans']; ?> kế hoạch bài dạy.</p><?php endif; ?>
+				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"><input type="hidden" name="action" value="cvc_rm_leave"><?php wp_nonce_field( 'cvc_rm_leave', 'cvc_rm_nonce' ); ?><button type="submit" class="rm-btn is-ghost">Dừng nhận email lộ trình</button></form>
+			<?php else : ?>
+				<h2>Nhận việc mỗi ngày qua email</h2>
+				<p>Mỗi ngày một email ghi việc của ngày đó kèm nút mở thẳng công cụ cần dùng, gửi đúng khung giờ bạn hay ôn bài. 21 email, dừng bất cứ lúc nào; 5 email liên tiếp không có hoạt động thì lộ trình tự dừng.</p>
+				<?php if ( $token ) : ?>
+					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="rm-join"><input type="hidden" name="action" value="cvc_rm_join"><?php wp_nonce_field( 'cvc_rm_join', 'cvc_rm_nonce' ); ?>
+						<label for="rm-level">Cấp dự thi</label>
+						<select id="rm-level" name="level" data-rm-level><option value="MN">Mầm non</option><option value="TH" selected>Tiểu học</option><option value="THCS">THCS</option></select>
+						<button type="submit" class="rm-btn">Bắt đầu nhận email ngày 1</button>
+					</form>
+					<?php if ( $me && isset( array( 'done' => 1, 'dropped' => 1, 'left' => 1 )[ $me['status'] ?? '' ] ) ) : ?><p class="es-muted">Lộ trình trước của bạn đã <?php echo esc_html( array( 'done' => 'hoàn thành', 'dropped' => 'tự dừng vì lâu không có hoạt động', 'left' => 'được dừng' )[ $me['status'] ] ); ?>. Bấm để bắt đầu lại từ ngày 1.</p><?php endif; ?>
+				<?php else : ?>
+					<p><a class="rm-btn" href="<?php echo esc_url( cvc_login_url( cvc_roadmap_url() . '#nhan-email' ) ); ?>">Đăng nhập để nhận việc mỗi ngày</a></p>
+				<?php endif; ?>
+			<?php endif; ?>
 		</section>
 
+		<section class="pds-box">
+			<div class="rm-lv" role="group" aria-label="Cấp học dự thi">Cấp dự thi: <button type="button" data-lv="mn" aria-pressed="false">Mầm non</button><button type="button" data-lv="th" aria-pressed="true">Tiểu học</button><button type="button" data-lv="thcs" aria-pressed="false">THCS</button></div>
+			<p class="es-muted">Việc và liên kết từng ngày đổi theo cấp bạn chọn; giáo viên mầm non có việc thay thế cho các ngày về yêu cầu cần đạt, kế hoạch bài dạy và năng lực số.</p>
+			<p class="rm-prog" role="status"><span data-rm-done>0</span>/21 ngày đã đánh dấu (lưu trên trình duyệt này)</p>
+		</section>
+
+		<?php if ( ! $weeks ) : ?>
+			<section class="pds-box"><p>Chưa tải được lộ trình. Vui lòng thử lại sau ít phút.</p></section>
+		<?php endif; ?>
 		<?php foreach ( $weeks as $w ) : ?>
 			<section class="pds-box rm-week">
-				<h2><?php echo esc_html( $w['name'] ); ?></h2>
-				<p class="rm-goal"><?php echo esc_html( $w['goal'] ); ?></p>
+				<h2><?php echo esc_html( (string) $w['name'] ); ?></h2>
+				<p class="rm-goal"><?php echo esc_html( (string) $w['goal'] ); ?></p>
 				<ol class="rm-days">
-					<?php foreach ( $w['days'] as $day ) : $id = 'rm-' . sanitize_title( $day[0] ); ?>
-						<li class="rm-day" data-rm="<?php echo esc_attr( $day[0] ); ?>">
-							<input type="checkbox" id="<?php echo esc_attr( $id ); ?>" aria-label="<?php echo esc_attr( 'Đã làm ngày ' . $day[0] ); ?>">
-							<label class="rm-n" for="<?php echo esc_attr( $id ); ?>">Ngày <?php echo esc_html( $day[0] ); ?></label>
-							<div class="rm-t"><?php echo esc_html( $day[1] ); ?><?php if ( '' !== $day[2] ) : ?> → <?php echo $day[2]; // phpcs:ignore WordPress.Security.EscapeOutput ?><?php endif; ?><?php if ( ! empty( $day[3] ) ) : ?><span class="rm-only"><?php echo esc_html( $day[3] ); ?></span><?php endif; ?></div>
+					<?php foreach ( (array) $w['days'] as $day ) : $n = (int) $day['day']; ?>
+						<li class="rm-day" data-rm="<?php echo (int) $n; ?>">
+							<input type="checkbox" id="rm-<?php echo (int) $n; ?>" aria-label="<?php echo esc_attr( 'Đã làm ngày ' . $n ); ?>">
+							<label class="rm-n" for="rm-<?php echo (int) $n; ?>">Ngày <?php echo (int) $n; ?></label>
+							<div class="rm-t" data-v="std"><?php echo esc_html( (string) $day['text'] ); ?><?php echo $a( (string) $day['tool'], (string) $day['label'] ); // phpcs:ignore WordPress.Security.EscapeOutput ?><?php if ( ! empty( $day['only'] ) ) : ?><span class="rm-only"><?php echo esc_html( (string) $day['only'] ); ?></span><?php endif; ?></div>
+							<?php if ( ! empty( $day['mn'] ) ) : ?><div class="rm-t" data-v="mn" hidden><?php echo esc_html( (string) $day['mn']['text'] ); ?><?php echo $a( (string) $day['mn']['tool'], (string) $day['mn']['label'] ); // phpcs:ignore WordPress.Security.EscapeOutput ?><span class="rm-only">Mầm non</span></div><?php endif; ?>
 						</li>
 					<?php endforeach; ?>
 				</ol>
@@ -128,13 +154,17 @@ cvc_tc_styles();
 </main>
 <script>
 (function(){
-	var KEY='cvc_roadmap_v1',st={lv:'th',done:{}};
-	try{var x=JSON.parse(localStorage.getItem(KEY)||'{}');if(x&&typeof x==='object'){st.lv=x.lv||'th';st.done=x.done||{};}}catch(e){}
+	var KEY='cvc_roadmap_v2',SRV=<?php echo $active ? 'true' : 'false'; ?>,st={lv:'<?php echo esc_js( $lv_now ); ?>',done:{}};
+	try{var x=JSON.parse(localStorage.getItem(KEY)||'{}');if(x&&typeof x==='object'){if(!SRV&&x.lv){st.lv=x.lv;}st.done=x.done||{};}}catch(e){}
 	function save(){try{localStorage.setItem(KEY,JSON.stringify(st));}catch(e){}}
-	function lv(v){st.lv=v;document.querySelectorAll('[data-lv]').forEach(function(b){b.setAttribute('aria-pressed',b.getAttribute('data-lv')===v?'true':'false');});
-		document.querySelectorAll('[data-lv-th]').forEach(function(a){a.href=a.getAttribute('data-lv-'+v)||a.getAttribute('data-lv-th');});}
-	function count(){var n=0;document.querySelectorAll('[data-rm]').forEach(function(li){var k=li.getAttribute('data-rm');if(st.done[k]){var p=k.split('–');n+=p.length>1?(+p[1]-+p[0]+1):1;}});var el=document.querySelector('[data-rm-done]');if(el)el.textContent=n;}
+	function lv(v){st.lv=v;
+		document.querySelectorAll('[data-lv]').forEach(function(b){b.setAttribute('aria-pressed',b.getAttribute('data-lv')===v?'true':'false');});
+		document.querySelectorAll('[data-lv-th]').forEach(function(a){a.href=a.getAttribute('data-lv-'+v)||a.getAttribute('data-lv-th');});
+		document.querySelectorAll('[data-rm]').forEach(function(li){var mn=li.querySelector('[data-v="mn"]');if(mn){mn.hidden=v!=='mn';li.querySelector('[data-v="std"]').hidden=v==='mn';}});
+		var sel=document.querySelector('[data-rm-level]');if(sel){sel.value=v==='mn'?'MN':(v==='thcs'?'THCS':'TH');}}
+	function count(){var n=0;document.querySelectorAll('[data-rm]').forEach(function(li){if(st.done[li.getAttribute('data-rm')]){n++;}});var el=document.querySelector('[data-rm-done]');if(el){el.textContent=n;}}
 	document.querySelectorAll('[data-lv]').forEach(function(b){b.addEventListener('click',function(){lv(b.getAttribute('data-lv'));save();});});
+	var sel=document.querySelector('[data-rm-level]');if(sel){sel.addEventListener('change',function(){lv(sel.value==='MN'?'mn':(sel.value==='THCS'?'thcs':'th'));save();});}
 	document.querySelectorAll('[data-rm]').forEach(function(li){var k=li.getAttribute('data-rm'),cb=li.querySelector('input');cb.checked=!!st.done[k];li.classList.toggle('is-done',cb.checked);
 		cb.addEventListener('change',function(){if(cb.checked){st.done[k]=1;}else{delete st.done[k];}li.classList.toggle('is-done',cb.checked);count();save();});});
 	lv(st.lv);count();

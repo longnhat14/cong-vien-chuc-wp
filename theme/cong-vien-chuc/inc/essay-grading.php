@@ -284,6 +284,45 @@ function cvc_lp_submit(): void {
 	exit;
 }
 
+// 22/12/2026: tham gia / dừng lộ trình 21 ngày qua email.
+add_action( 'admin_post_cvc_rm_join', 'cvc_rm_join' );
+add_action( 'admin_post_nopriv_cvc_rm_join', 'cvc_rm_join' ); // đăng nhập của site là token riêng, không phải tài khoản WP
+add_action( 'admin_post_cvc_rm_leave', 'cvc_rm_leave' );
+add_action( 'admin_post_nopriv_cvc_rm_leave', 'cvc_rm_leave' );
+
+function cvc_rm_join(): void {
+	$back = cvc_roadmap_url() . '#nhan-email';
+	if ( ! check_admin_referer( 'cvc_rm_join', 'cvc_rm_nonce' ) ) {
+		return;
+	}
+	$token = cvc_is_logged_in() ? cvc_auth_token() : null;
+	if ( ! $token ) {
+		wp_safe_redirect( cvc_login_url( $back ) );
+		exit;
+	}
+	$level = strtoupper( sanitize_key( wp_unslash( (string) ( $_POST['level'] ?? 'TH' ) ) ) );
+	$res   = ( new CVC_Api_Client( null, 15 ) )->post( '/api/essay-roadmap/join', array( 'level' => in_array( $level, array( 'MN', 'TH', 'THCS' ), true ) ? $level : 'TH' ), $token );
+	cvc_verify_redirect_if_required( $res, $back );
+	if ( empty( $res['ok'] ) ) {
+		cvc_redirect_with_notice( $back, 'error', cvc_api_error_message( $res ), null );
+		return;
+	}
+	$warn = (string) ( $res['data']['data']['warning'] ?? '' );
+	cvc_redirect_with_notice( $back, '' !== $warn ? 'error' : 'success', (string) ( $res['data']['message'] ?? 'Đã tham gia lộ trình.' ), null );
+}
+
+function cvc_rm_leave(): void {
+	$back = cvc_roadmap_url() . '#nhan-email';
+	if ( ! check_admin_referer( 'cvc_rm_leave', 'cvc_rm_nonce' ) ) {
+		return;
+	}
+	$token = cvc_is_logged_in() ? cvc_auth_token() : null;
+	if ( $token ) {
+		( new CVC_Api_Client( null, 15 ) )->post( '/api/essay-roadmap/leave', array(), $token );
+	}
+	cvc_redirect_with_notice( $back, 'success', 'Đã dừng nhận email lộ trình. Trang lộ trình vẫn dùng được như bình thường.', null );
+}
+
 add_action( 'wp_ajax_cvc_lp_status', 'cvc_lp_status' );
 add_action( 'wp_ajax_nopriv_cvc_lp_status', 'cvc_lp_status' ); // đăng nhập của site là token riêng, không phải tài khoản WP
 
