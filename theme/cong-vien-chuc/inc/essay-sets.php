@@ -80,6 +80,11 @@ function cvc_gr_url( string $subject = '', int $grade = 0 ): string {
 	return home_url( '/yeu-cau-can-dat/' . ( '' !== $subject && $grade > 0 ? rawurlencode( $subject ) . '/lop-' . $grade . '/' : '' ) );
 }
 
+/** 22/12/2026 (PR5): trang tích hợp năng lực số. */
+function cvc_nls_url( string $anchor = '' ): string {
+	return home_url( '/nang-luc-so/' ) . ( '' !== $anchor ? '#' . $anchor : '' );
+}
+
 function cvc_fw_url( string $slug ): string {
 	return home_url( '/khung-tra-loi-nghiep-vu/' . rawurlencode( $slug ) . '/' );
 }

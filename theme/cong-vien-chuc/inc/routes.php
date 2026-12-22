@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // Tăng số này khi thêm/sửa rewrite rule để buộc flush lại đúng 1 lần.
-const CVC_REWRITE_VERSION = '52'; // 22/12/2026: /tinh-huong-su-pham/..., /khung-tra-loi-nghiep-vu/{slug}/, /yeu-cau-can-dat/
+const CVC_REWRITE_VERSION = '53'; // 22/12/2026: /nang-luc-so/, /tinh-huong-su-pham/..., /khung-tra-loi-nghiep-vu/{slug}/, /yeu-cau-can-dat/
 
 /**
  * Section hợp lệ của /tai-khoan/{section}/ (Phase 10) - map slug tiếng
@@ -110,6 +110,7 @@ function cvc_register_rewrite_rules(): void {
 	add_rewrite_rule( '^phong-thi-viet/([a-z0-9-]+)/?$', 'index.php?cvc_page=essay-exam&cvc_essay_slug=$matches[1]', 'top' );
 	add_rewrite_rule( '^cham-bai-viet/?$', 'index.php?cvc_page=essay-grade', 'top' ); // 22/12/2026 viết bài + AI chấm theo hướng dẫn chấm
 	add_rewrite_rule( '^cham-bai-viet/([0-9]+)/?$', 'index.php?cvc_page=essay-grade&cvc_eg_id=$matches[1]', 'top' );
+	add_rewrite_rule( '^nang-luc-so/?$', 'index.php?cvc_page=digital', 'top' ); // 22/12/2026 PR5 tích hợp năng lực số
 	add_rewrite_rule( '^yeu-cau-can-dat/?$', 'index.php?cvc_page=grade-req', 'top' ); // 22/12/2026 yêu cầu cần đạt theo môn × lớp
 	add_rewrite_rule( '^yeu-cau-can-dat/([a-z-]+)/lop-([1-9])/?$', 'index.php?cvc_page=grade-req&cvc_gr_subject=$matches[1]&cvc_gr_grade=$matches[2]', 'top' );
 	add_rewrite_rule( '^sitemap-on-thi-viet\\.xml$', 'index.php?cvc_sitemap=on-thi-viet', 'top' );
@@ -620,6 +621,7 @@ function cvc_template_include( string $template ): string {
 		'teaching'              => 'template-teaching.php',
 		'answer-framework'      => 'template-answer-framework.php',
 		'grade-req'             => 'template-grade-requirements.php',
+		'digital'               => 'template-digital-competence.php',
 		'essay-grade'           => 'template-essay-grade.php',
 		'essay-exam'            => 'template-essay-exam.php',
 		'lesson-plan'           => 'template-lesson-plan.php',

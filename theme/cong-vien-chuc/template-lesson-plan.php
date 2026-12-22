@@ -42,6 +42,7 @@ cvc_tc_styles();
 <style>
 .lp-sec{border-top:1px solid #efe6d2;padding:12px 0}.lp-sec label{display:block;font-weight:700;color:#0f2a4a;margin-bottom:4px}
 .lp-sec small{display:block;color:#55657a;margin-bottom:6px;line-height:1.45}
+.lp-nls{margin:0 0 8px;padding:8px 12px;border-radius:10px;background:#f3f6fa;font-size:14px;line-height:1.5}.lp-nls p{margin:4px 0}.lp-nls-ex small{display:inline;color:#7a5a1e}
 .lp-sec textarea,.lp-in{width:100%;padding:10px 12px;border:1px solid #cfd9e3;border-radius:10px;font:16px/1.6 Georgia,serif;box-sizing:border-box}
 .lp-sec textarea:focus,.lp-in:focus{outline:2px solid #c9a05a;border-color:#c9a05a}
 .lp-req{max-height:360px;overflow:auto;border:1px solid #e3d6b8;border-radius:10px;padding:6px 10px;background:#fff}
@@ -135,6 +136,11 @@ cvc_tc_styles();
 						<?php foreach ( (array) $o['sections'] as $i => $s ) : ?>
 							<div class="lp-sec"><label for="lp-<?php echo esc_attr( (string) $s['key'] ); ?>"><?php echo esc_html( (string) $s['label'] ); ?></label>
 								<?php if ( '' !== (string) $s['hint'] ) : ?><small><?php echo esc_html( (string) $s['hint'] ); ?></small><?php endif; ?>
+								<?php if ( 'nang_luc_so' === (string) $s['key'] && ! empty( $o['nls'] ) ) : ?>
+									<div class="lp-nls"><p><b>Lớp <?php echo (int) $grade; ?> → <?php echo esc_html( (string) $o['nls']['name'] . ' (' . (string) $o['nls']['levels'] . ')' ); ?>:</b> <?php echo esc_html( (string) $o['nls']['task'] . '; ' . mb_strtolower( (string) $o['nls']['autonomy'] ) ); ?> (CV 3456, Phụ lục 1). <a href="<?php echo esc_url( cvc_nls_url( 'khung' ) ); ?>">Xem 24 năng lực thành phần</a></p>
+									<?php foreach ( (array) ( $o['nls_examples'] ?? array() ) as $ex ) : ?><p class="lp-nls-ex">Ví dụ lớp <?php echo (int) $ex['grade']; ?>: <?php echo esc_html( (string) $ex['plan_line'] ); ?> <small><?php echo esc_html( implode( ', ', array_map( static fn ( $c ) => (string) $c['code'], (array) $ex['components'] ) ) ); ?></small></p><?php endforeach; ?>
+									<?php if ( ! empty( $o['nls_examples'] ) ) : ?><p class="lp-nls-ex"><a href="<?php echo esc_url( cvc_nls_url( 'vi-du' ) ); ?>">Thêm ví dụ theo môn</a> (CVC biên soạn, không phải hướng dẫn của Bộ)</p><?php endif; ?></div>
+								<?php endif; ?>
 								<textarea id="lp-<?php echo esc_attr( (string) $s['key'] ); ?>" name="sec[<?php echo esc_attr( (string) $s['key'] ); ?>]" rows="<?php echo (int) $s['rows']; ?>" data-lp-sec="<?php echo esc_attr( (string) $s['key'] ); ?>"<?php echo 0 === $i ? ' data-lp-first' : ''; ?>></textarea></div>
 						<?php endforeach; ?>
 						<?php if ( $token ) : ?>
