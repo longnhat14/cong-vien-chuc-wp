@@ -80,6 +80,11 @@ function cvc_gr_url( string $subject = '', int $grade = 0 ): string {
 	return home_url( '/yeu-cau-can-dat/' . ( '' !== $subject && $grade > 0 ? rawurlencode( $subject ) . '/lop-' . $grade . '/' : '' ) );
 }
 
+/** 22/12/2026: thẻ ôn nhớ lại yêu cầu cần đạt. */
+function cvc_recall_url( string $subject = '', int $grade = 0 ): string {
+	return home_url( '/the-on-yeu-cau-can-dat/' . ( '' !== $subject && $grade > 0 ? rawurlencode( $subject ) . '/lop-' . $grade . '/' : '' ) );
+}
+
 /** 22/12/2026 (PR5): trang tích hợp năng lực số. */
 function cvc_nls_url( string $anchor = '' ): string {
 	return home_url( '/nang-luc-so/' ) . ( '' !== $anchor ? '#' . $anchor : '' );

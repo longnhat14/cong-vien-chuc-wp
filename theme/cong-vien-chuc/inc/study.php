@@ -150,6 +150,11 @@ function cvc_study_card( array $o = array() ): void {
 					<span class="st-note">Mỗi câu có đáp án, giải thích và căn cứ Điều – khoản. Luyện đều mỗi ngày để phủ hết ngân hàng.</span>
 					<a class="st-link" href="<?php echo esc_url( function_exists( 'cvc_question_bank_url' ) ? cvc_question_bank_url() : home_url( '/' ) ); ?>">Luyện câu chưa làm →</a></div>
 			<?php endif; ?>
+			<?php $rc = (array) ( $s['recall'] ?? array() ); if ( (int) ( $rc['started'] ?? 0 ) > 0 && function_exists( 'cvc_recall_url' ) ) : // 22/12/2026 thẻ ôn yêu cầu cần đạt ?>
+				<div class="st-box"><span class="st-lbl">Thẻ yêu cầu cần đạt</span><b class="st-big"><?php echo (int) $rc['due']; ?> <small>thẻ đến hạn</small></b>
+					<span class="st-note">Đã ôn <?php echo (int) $rc['started']; ?> thẻ · thuộc <?php echo (int) $rc['mastered']; ?>.</span>
+					<a class="st-link" href="<?php echo esc_url( cvc_recall_url() ); ?>">Ôn thẻ →</a></div>
+			<?php endif; ?>
 			<?php if ( ! $compact ) : ?>
 				<div class="st-box"><span class="st-lbl">Sổ câu sai</span><b class="st-big"><?php echo (int) $book['due']; ?> <small>câu đến hạn</small></b>
 					<span class="st-note">Đang ôn <?php echo (int) $book['learning']; ?> · Đã thuộc <?php echo (int) $book['mastered']; ?>. Câu sai quay lại sau 1 → 3 → 7 → 14 ngày; đúng 3 lần cách ngày là thuộc.</span>

@@ -308,6 +308,23 @@ function cvc_eg_transcribe(): void {
 	wp_send_json_success( (array) ( $res['data']['data'] ?? array() ) );
 }
 
+// 22/12/2026: ghi kết quả thẻ ôn yêu cầu cần đạt (người đã đăng nhập).
+add_action( 'wp_ajax_cvc_recall_review', 'cvc_recall_review' );
+add_action( 'wp_ajax_nopriv_cvc_recall_review', 'cvc_recall_review' ); // đăng nhập của site là token riêng, không phải tài khoản WP
+
+function cvc_recall_review(): void {
+	nocache_headers();
+	if ( ! check_ajax_referer( 'cvc_recall', 'nonce', false ) ) {
+		wp_send_json_error( array( 'message' => 'Phiên làm việc đã hết hạn.' ) );
+	}
+	$token = cvc_is_logged_in() ? cvc_auth_token() : null;
+	if ( ! $token ) {
+		wp_send_json_error( array( 'message' => 'Chưa đăng nhập.' ) );
+	}
+	$res = ( new CVC_Api_Client( null, 10 ) )->post( '/api/recall/review', array( 'topic_id' => absint( $_POST['topic_id'] ?? 0 ), 'result' => sanitize_key( wp_unslash( (string) ( $_POST['result'] ?? '' ) ) ) ), $token );
+	empty( $res['ok'] ) ? wp_send_json_error( array( 'message' => cvc_api_error_message( $res ) ) ) : wp_send_json_success( (array) ( $res['data']['data'] ?? array() ) );
+}
+
 // 22/12/2026: tham gia / dừng lộ trình 21 ngày qua email.
 add_action( 'admin_post_cvc_rm_join', 'cvc_rm_join' );
 add_action( 'admin_post_nopriv_cvc_rm_join', 'cvc_rm_join' ); // đăng nhập của site là token riêng, không phải tài khoản WP

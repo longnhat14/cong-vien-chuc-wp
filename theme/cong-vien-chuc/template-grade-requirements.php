@@ -188,6 +188,7 @@ cvc_tc_styles();
 							<?php if ( '' !== (string) ( $seg['article'] ?? '' ) ) : ?><p class="es-muted">Vị trí trong văn bản: <a href="<?php echo esc_url( cvc_legal_document_url( (string) $doc['slug'] ) . '#dieu-' . sanitize_title( (string) $seg['article'] ) ); ?>">xem đoạn này trong toàn văn</a></p><?php endif; ?>
 						<?php endforeach; ?>
 						<?php if ( function_exists( 'cvc_lp_url' ) ) : ?><p><a class="pds-link" href="<?php echo esc_url( cvc_lp_url( $subj, $grade ) ); ?>">✎ Soạn kế hoạch bài dạy với các yêu cầu này và nhận nhận xét ›</a></p><?php endif; ?>
+						<?php if ( function_exists( 'cvc_recall_url' ) ) : ?><p><a class="pds-link" href="<?php echo esc_url( cvc_recall_url( $subj, $grade ) ); ?>">🃏 Ôn bằng thẻ: nhìn tên nội dung, tự nhớ lại yêu cầu cần đạt ›</a></p><?php endif; ?>
 						<p class="es-muted">Lớp <?php echo (int) $grade; ?> tích hợp năng lực số ở mức <a href="<?php echo esc_url( cvc_nls_url( 'muc-theo-lop' ) ); ?>"><?php echo esc_html( $grade <= 3 ? 'Cơ bản 1 (L1–L3)' : ( $grade <= 5 ? 'Cơ bản 2 (L4–L5)' : ( $grade <= 7 ? 'Trung cấp 1 (L6–L7)' : 'Trung cấp 2 (L8–L9)' ) ) ); ?></a> theo CV 3456.</p>
 						<div class="gr-copy"><button type="button" data-gr-copy>Sao chép yêu cầu cần đạt để soạn mục tiêu bài dạy</button> <span class="es-muted" data-gr-copied role="status"></span></div>
 					</section>
