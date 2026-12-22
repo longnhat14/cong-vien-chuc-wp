@@ -112,7 +112,7 @@
 			+ '<div class="tp-f" style="margin-top:12px"><label><input type="checkbox" id="tp-cards"' + (S.cards ? ' checked' : '') + '> Bật thẻ “học sinh giả định” giữa giờ (tập xử lý tình huống)</label>'
 			+ '<label><input type="checkbox" id="tp-video"' + (S.video ? ' checked' : '') + '> Quay video buổi tập để xem lại <small class="tp-note">(thử nghiệm – video chỉ lưu trên máy bạn)</small></label>'
 			+ (SR ? '<label><input type="checkbox" id="tp-speech"' + (S.speech ? ' checked' : '') + '> Ghi lời giảng thành chữ để nhờ AI nhận xét sau khi giảng <small class="tp-note">(trình duyệt chuyển giọng nói thành chữ qua dịch vụ nhận dạng của Google/Apple; chữ chỉ gửi cho Công Viên Chức khi bạn bấm “Nhờ AI nhận xét”)</small></label>' : '<p class="tp-note" style="margin:4px 0 0">Trình duyệt này chưa ghi được lời giảng thành chữ. Sau khi giảng, bạn vẫn có thể gõ tóm tắt lời giảng để AI nhận xét.</p>')
-			+ '</div>' + pendingBox()
+			+ '</div>' + pendingBox() + '<div class="tp-vids" id="tp-vids" hidden></div>'
 			+ '<p style="margin-top:14px"><button type="button" class="tp-btn" id="tp-go" disabled>Bốc thăm nội dung →</button> <span class="tp-note" id="tp-msg"></span></p>'
 			+ (hist.length ? '<div class="tp-hist"><b>Các lượt đã tập trên máy này</b><ul>' + hist.slice(0, 5).map(function (h) { return '<li>' + esc(h.date) + ' · ' + esc(h.label) + ' · “' + esc(h.bai) + '” · ' + h.score + '/100 · lệch giờ ' + esc(h.dev) + '</li>'; }).join('') + '</ul></div>' : '');
 		function grades() {
@@ -128,7 +128,7 @@
 			S.prep = Math.max(0, Math.min(60, +$('#tp-prep').value || 0)); S.teach = Math.max(5, Math.min(60, +$('#tp-teach').value || 30));
 			S.cards = $('#tp-cards').checked; S.video = $('#tp-video').checked; if ($('#tp-speech')) { S.speech = $('#tp-speech').checked; } saveSetup(); ev('setup'); loadMaterial();
 		});
-		grades(); check(); bindPending();
+		grades(); check(); bindPending(); loadMyVideos();
 	}
 
 	// ---------- màn hình 2: bốc thăm ----------
@@ -274,7 +274,7 @@
 	function mark(label) { T.marks.push({ t: Math.max(0, (Date.now() - (T.recStart || T.start)) / 1000), label: label }); }
 
 	function startTeach() {
-		var ph = phases();
+		var ph = phases(); savedDrive = {};
 		T = { phases: ph, i: 0, start: Date.now(), phaseStart: Date.now(), actual: ph.map(function () { return 0; }), speech: ph.map(function () { return ''; }), cards: [], cardsDue: [], marks: [], running: true };
 		if (S.cards) { // 1–2 thẻ trong Hình thành kiến thức / Luyện tập, ở 30–80% thời lượng hoạt động
 			var n = Math.random() < 0.5 ? 1 : 2, pool = CARDS.slice().sort(function () { return Math.random() - 0.5; });
@@ -324,7 +324,7 @@
 			stopRecording().then(function (blob) {
 				T.video = blob; if (blob) { saveVideo(blob); }
 				var vs = st.querySelector('[data-cel-video]');
-				if (vs) { vs.innerHTML = blob ? 'Video ' + sizeText(blob) + ' đã lưu trên máy. <button type="button" class="tp-btn is-ghost" data-cel-save>Lưu về máy / gửi video</button>' : (S.video ? 'Lượt này chưa quay được video' + (T.videoNote ? ': ' + esc(T.videoNote) : '.') : ''); var sb = vs.querySelector('[data-cel-save]'); if (sb) { sb.addEventListener('click', function () { shareVideo(blob); }); } }
+				if (vs) { vs.innerHTML = blob ? 'Video ' + sizeText(blob) + ' đã lưu tạm trên máy. <button type="button" class="tp-btn is-ghost" data-cel-save>Lưu về máy / gửi video</button>' + driveBtn() : (S.video ? 'Lượt này chưa quay được video' + (T.videoNote ? ': ' + esc(T.videoNote) : '.') : ''); var sb = vs.querySelector('[data-cel-save]'); if (sb) { sb.addEventListener('click', function () { shareVideo(blob); }); } bindDrive(vs, blob); }
 			});
 		}
 		function celebrate(st, ph) {
@@ -441,10 +441,11 @@
 	function renderVideo(blob, marks, box) {
 		var url = URL.createObjectURL(blob), mb = sizeText(blob);
 		box.innerHTML = '<h3>Xem lại video buổi tập</h3><video controls playsinline src="' + url + '"></video><div class="tp-marks">' + marks.map(function (m, i) { return '<button type="button" class="tp-chip" data-m="' + i + '">' + mmss(m.t).replace('+', '') + ' · ' + esc(m.label) + '</button>'; }).join('') + '</div>'
-			+ '<p class="tp-note">Video ' + mb + ', chỉ lưu trên máy này (tự xoá sau 7 ngày). <button type="button" class="tp-btn is-ghost" id="tp-save">Lưu về máy / gửi</button></p>';
+			+ '<p class="tp-note">Video ' + mb + ', chỉ lưu trên máy này (tự xoá sau 7 ngày). <button type="button" class="tp-btn is-ghost" id="tp-save">Lưu về máy / gửi</button>' + driveBtn() + '</p>';
 		var v = box.querySelector('video');
 		$$('[data-m]', box).forEach(function (b) { b.addEventListener('click', function () { v.currentTime = marks[+b.getAttribute('data-m')].t; v.play().catch(function () {}); }); });
 		box.querySelector('#tp-save').addEventListener('click', function () { shareVideo(blob); });
+		bindDrive(box, blob);
 	}
 
 	// ---------- AI nhận xét bài giảng (cần đăng nhập) ----------
@@ -507,6 +508,94 @@
 		var go = $('#tp-pend-go'); if (!go) { return; }
 		go.addEventListener('click', function () { var p = pendingData(); if (p) { sendReview(p.payload, $('#tp-pend-out'), go); } });
 		$('#tp-pend-x').addEventListener('click', function () { try { localStorage.removeItem('cvc_tp_pending'); } catch (e) { /* bỏ qua */ } $('#tp-pending').remove(); });
+	}
+
+	// ---------- lưu video vào Google Drive của người ôn (scope drive.file: ứng dụng chỉ thấy file do chính nó tạo) ----------
+	var DRIVE_DIR = 'Công Viên Chức – Tập giảng', gisP = null, savedDrive = {};
+	function driveOn() { return !!(D.drive && C.gcid); }
+	function gisLoad() {
+		if (gisP) { return gisP; }
+		gisP = new Promise(function (ok, no) { if (window.google && google.accounts && google.accounts.oauth2) { ok(); return; } var sc = document.createElement('script'); sc.src = 'https://accounts.google.com/gsi/client'; sc.async = true; sc.onload = function () { ok(); }; sc.onerror = function () { gisP = null; no(); }; document.head.appendChild(sc); });
+		return gisP;
+	}
+	function driveBtn() { if (!driveOn()) { return ''; } gisLoad().catch(function () {}); return ' <button type="button" class="tp-btn is-ghost" data-drive>Lưu vào Google Drive</button><span data-drive-st></span>'; }
+	function bindDrive(root, blob) {
+		var b = root.querySelector('[data-drive]'), el = root.querySelector('[data-drive-st]'); if (!b) { return; }
+		b.addEventListener('click', function () { driveSave(blob, el, b); });
+	}
+	function driveSave(blob, el, btn) {
+		if (savedDrive.link) { el.innerHTML = ' <a href="' + esc(savedDrive.link) + '" target="_blank" rel="noopener">Đã lưu – mở video trên Drive ↗</a>'; return; }
+		if (!(window.google && google.accounts && google.accounts.oauth2)) { el.textContent = ' Đang kết nối Google, bấm lại sau 1–2 giây…'; gisLoad().catch(function () { el.textContent = ' Chưa tải được dịch vụ Google – kiểm tra mạng rồi thử lại.'; }); return; }
+		var tc = google.accounts.oauth2.initTokenClient({
+			client_id: C.gcid, scope: 'https://www.googleapis.com/auth/drive.file',
+			callback: function (r) { if (!r || r.error || !r.access_token) { el.textContent = ' Chưa được cấp quyền lưu vào Google Drive.'; return; } driveUpload(r.access_token, blob, el, btn); },
+			error_callback: function () { el.textContent = ' Cửa sổ Google đã đóng – bấm lại nếu muốn lưu.'; }
+		});
+		tc.requestAccessToken();
+	}
+	function driveUpload(tok, blob, el, btn) {
+		btn.disabled = true;
+		el.innerHTML = ' <span class="tp-note">Đang chuẩn bị thư mục “' + esc(DRIVE_DIR) + '”…</span><div class="tp-prog" aria-hidden="true"><i></i></div>';
+		var bar = el.querySelector('.tp-prog i'), H = { Authorization: 'Bearer ' + tok };
+		var q = "name='" + DRIVE_DIR.replace(/'/g, "\\'") + "' and mimeType='application/vnd.google-apps.folder' and trashed=false";
+		function fail(msg) { btn.disabled = false; el.innerHTML = ' <span class="tp-note">' + esc(msg) + '</span>'; ev('drive_fail'); }
+		fetch('https://www.googleapis.com/drive/v3/files?pageSize=1&fields=files(id)&q=' + encodeURIComponent(q), { headers: H }).then(function (r) { if (!r.ok) { throw new Error('dir ' + r.status); } return r.json(); }).then(function (j) {
+			if (j.files && j.files[0]) { return j.files[0].id; }
+			return fetch('https://www.googleapis.com/drive/v3/files?fields=id', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json; charset=UTF-8' }, H), body: JSON.stringify({ name: DRIVE_DIR, mimeType: 'application/vnd.google-apps.folder' }) }).then(function (r) { if (!r.ok) { throw new Error('mkdir ' + r.status); } return r.json(); }).then(function (x) { return x.id; });
+		}).then(function (dir) {
+			var ext = /mp4/.test(blob.type) ? 'mp4' : 'webm', type = blob.type || 'video/' + ext, day = new Date().toLocaleDateString('vi-VN').replace(/\//g, '-');
+			var desc = 'Video tập giảng – Công Viên Chức. ' + subjLabel(S.subject, S.grade) + ' lớp ' + S.grade + '.\n' + T.marks.map(function (m) { return mmss(m.t).replace('+', '') + ' ' + m.label; }).join('\n');
+			return fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,webViewLink', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json; charset=UTF-8', 'X-Upload-Content-Type': type, 'X-Upload-Content-Length': String(blob.size) }, H),
+				body: JSON.stringify({ name: 'Tập giảng – ' + P.bai.slice(0, 80) + ' – ' + day + '.' + ext, parents: [dir], description: desc.slice(0, 4000) }) }).then(function (r) { if (!r.ok) { throw new Error('init ' + r.status); } var loc = r.headers.get('Location'); if (!loc) { throw new Error('no-location'); } return { loc: loc, type: type }; });
+		}).then(function (u) {
+			el.querySelector('.tp-note').textContent = 'Đang tải lên Google Drive… 0%';
+			var CH = 8 * 1024 * 1024, size = blob.size, tries = 0;
+			function put(start) {
+				var end = Math.min(size, start + CH), x = new XMLHttpRequest();
+				x.open('PUT', u.loc); x.setRequestHeader('Content-Range', 'bytes ' + start + '-' + (end - 1) + '/' + size);
+				x.upload.onprogress = function (e) { var pct = Math.floor((start + (e.loaded || 0)) / size * 100); bar.style.width = pct + '%'; el.querySelector('.tp-note').textContent = 'Đang tải lên Google Drive… ' + pct + '% (giữ trang này mở)'; };
+				x.onload = function () {
+					if (x.status === 200 || x.status === 201) { tries = 0; var j = {}; try { j = JSON.parse(x.responseText); } catch (e) { /* bỏ qua */ } done(j); return; }
+					if (x.status === 308) { tries = 0; var rg = x.getResponseHeader('Range'), m = rg && /bytes=0-(\d+)/.exec(rg); put(m ? +m[1] + 1 : end); return; }
+					retry(start, 'HTTP ' + x.status);
+				};
+				x.onerror = function () { retry(start, 'mạng'); };
+				x.send(blob.slice(start, end, u.type));
+			}
+			function retry(start, why) { if (++tries > 4) { fail('Tải lên bị gián đoạn (' + why + '). Video vẫn còn trên máy – bấm lại để thử.'); return; } setTimeout(function () { put(start); }, 1500 * tries); }
+			put(0);
+		}).catch(function (e) {
+			var m = String(e && e.message || '');
+			fail(/ 403/.test(m) ? 'Google từ chối (chưa bật quyền Drive cho ứng dụng). Bạn dùng tạm nút “Lưu về máy / gửi video”.' : 'Chưa lưu được vào Google Drive. Bạn dùng tạm nút “Lưu về máy / gửi video”.');
+		});
+		function done(j) {
+			btn.disabled = false; bar.style.width = '100%';
+			var link = j.webViewLink || (j.id ? 'https://drive.google.com/file/d/' + j.id + '/view' : '');
+			savedDrive = { link: link }; ev('drive_saved', blob.size / 1048576);
+			el.innerHTML = ' <a href="' + esc(link) + '" target="_blank" rel="noopener">Đã lưu vào Google Drive của bạn – mở video ↗</a> <small class="tp-note">(chỉ bạn xem được, trừ khi bạn tự chia sẻ)</small> <span data-rec></span>';
+			if (!j.id) { return; }
+			var fd = new FormData(); fd.append('action', 'cvc_tp_videos'); fd.append('op', 'save'); fd.append('nonce', C.nonce || '');
+			fd.append('payload', JSON.stringify({ drive_file_id: j.id, web_link: link, title: P.bai, subject: S.subject, grade: S.grade, size_bytes: blob.size, duration_sec: Math.round(T.total || 0), marks: T.marks.slice(0, 40) }));
+			fetch(C.ajax, { method: 'POST', body: fd, credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (k) {
+				var rec = el.querySelector('[data-rec]'); if (!rec) { return; }
+				rec.innerHTML = k && k.success ? '<small class="tp-note">· đã thêm vào “Video tập giảng của tôi”.</small>' : (k && k.data && k.data.code === 'login' ? '<small class="tp-note">· <a href="' + esc(k.data.login) + '">Đăng nhập</a> để trang này nhớ danh sách video của bạn.</small>' : '');
+			}).catch(function () {});
+		}
+	}
+	function loadMyVideos() {
+		var box = $('#tp-vids'); if (!box || !C.nonce) { return; }
+		var fd = new FormData(); fd.append('action', 'cvc_tp_videos'); fd.append('op', 'list'); fd.append('nonce', C.nonce);
+		fetch(C.ajax, { method: 'POST', body: fd, credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) {
+			if (!j || !j.success || !j.data || !j.data.length) { return; }
+			box.hidden = false;
+			box.innerHTML = '<div class="tp-hist"><b>Video tập giảng của tôi</b> <small class="tp-note">(nằm trong Google Drive của bạn, thư mục “' + esc(DRIVE_DIR) + '”)</small><ul>' + j.data.map(function (v) {
+				return '<li><a href="' + esc(v.web_link) + '" target="_blank" rel="noopener">' + esc(v.title) + '</a> · ' + esc((v.label ? v.label + ' ' + (v.grade || '') + ' · ' : '') + new Date(v.created_at.replace(' ', 'T')).toLocaleDateString('vi-VN')) + (v.duration_sec ? ' · ' + mmss(v.duration_sec).replace('+', '') : '') + ' <button type="button" class="tp-chip" data-vdel="' + v.id + '" title="Bỏ khỏi danh sách (file trên Drive vẫn còn)">Bỏ</button></li>';
+			}).join('') + '</ul></div>';
+			$$('[data-vdel]', box).forEach(function (b) { b.addEventListener('click', function () {
+				var f2 = new FormData(); f2.append('action', 'cvc_tp_videos'); f2.append('op', 'del'); f2.append('id', b.getAttribute('data-vdel')); f2.append('nonce', C.nonce);
+				fetch(C.ajax, { method: 'POST', body: f2, credentials: 'same-origin' }).then(function () { b.closest('li').remove(); });
+			}); });
+		}).catch(function () {});
 	}
 
 	renderSetup();

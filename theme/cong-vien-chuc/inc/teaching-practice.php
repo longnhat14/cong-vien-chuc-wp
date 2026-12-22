@@ -117,3 +117,47 @@ function cvc_tp_review(): void {
 	}
 	wp_send_json_success( (array) ( $res['data']['data'] ?? array() ) );
 }
+
+// 22/12/2026: "Video tập giảng của tôi" – video nằm trong Google Drive của người ôn (trình duyệt tải thẳng lên Drive, scope drive.file);
+// site chỉ ghi mã file + đường dẫn. Xoá ở đây không xoá file trên Drive.
+add_action( 'wp_ajax_cvc_tp_videos', 'cvc_tp_videos' );
+add_action( 'wp_ajax_nopriv_cvc_tp_videos', 'cvc_tp_videos' );
+function cvc_tp_videos(): void {
+	nocache_headers();
+	if ( ! check_ajax_referer( 'cvc_tp_review', 'nonce', false ) ) {
+		wp_send_json_error( array( 'message' => 'Phiên làm việc đã hết hạn – hãy tải lại trang.' ) );
+	}
+	$token = cvc_is_logged_in() ? cvc_auth_token() : null;
+	if ( ! $token ) {
+		wp_send_json_error( array( 'code' => 'login', 'message' => 'Đăng nhập để lưu danh sách video tập giảng.', 'login' => cvc_login_url( cvc_tp_url() ) ) );
+	}
+	$op  = sanitize_key( (string) ( $_POST['op'] ?? 'list' ) );
+	$api = new CVC_Api_Client( null, 15 );
+	if ( 'save' === $op ) {
+		$in    = json_decode( (string) wp_unslash( $_POST['payload'] ?? '' ), true );
+		$in    = is_array( $in ) ? $in : array();
+		$marks = array();
+		foreach ( array_slice( (array) ( $in['marks'] ?? array() ), 0, 40 ) as $m ) {
+			$marks[] = array( 't' => (float) ( $m['t'] ?? 0 ), 'label' => mb_substr( sanitize_text_field( (string) ( $m['label'] ?? '' ) ), 0, 200 ) );
+		}
+		$res = $api->post(
+			'/api/teaching-practice/videos',
+			array(
+				'drive_file_id' => preg_replace( '/[^A-Za-z0-9_-]/', '', (string) ( $in['drive_file_id'] ?? '' ) ),
+				'web_link'      => esc_url_raw( (string) ( $in['web_link'] ?? '' ) ),
+				'title'         => mb_substr( sanitize_text_field( (string) ( $in['title'] ?? '' ) ), 0, 160 ),
+				'subject'       => sanitize_title( (string) ( $in['subject'] ?? '' ) ),
+				'grade'         => absint( $in['grade'] ?? 0 ) ?: null,
+				'size_bytes'    => absint( $in['size_bytes'] ?? 0 ),
+				'duration_sec'  => absint( $in['duration_sec'] ?? 0 ),
+				'marks'         => $marks,
+			),
+			$token
+		);
+	} elseif ( 'del' === $op ) {
+		$res = $api->delete( '/api/teaching-practice/videos/' . absint( $_POST['id'] ?? 0 ), $token );
+	} else {
+		$res = $api->get( '/api/teaching-practice/videos', array(), $token );
+	}
+	empty( $res['ok'] ) ? wp_send_json_error( array( 'message' => cvc_api_error_message( $res ) ) ) : wp_send_json_success( $res['data']['data'] ?? array() );
+}

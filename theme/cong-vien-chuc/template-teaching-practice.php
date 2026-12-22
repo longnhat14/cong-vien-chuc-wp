@@ -93,6 +93,8 @@ cvc_tc_styles();
 .tp-q{margin:4px 0 0;padding-left:10px;border-left:3px solid #c9a05a;color:#3d4b5c;font-style:italic;font-size:14.5px}
 .tp-say{display:grid;gap:4px;padding:10px;border-radius:10px;background:#f7f9fc;font-size:14.5px;line-height:1.5}
 .tp-say s{color:#8a2a1c}.tp-say b{color:#1f5e42;font-weight:600}
+.tp-prog{height:8px;border-radius:999px;background:var(--tp-line);overflow:hidden;margin:6px 0}.tp-prog i{display:block;height:100%;width:0;background:var(--tp-ok);transition:width .3s}
+.tp-vids{margin-top:14px}.tp-vids li{margin:6px 0}
 .tp-score{display:grid;gap:12px}
 .tp-grp{border:1px solid var(--tp-line);border-radius:12px;padding:12px}
 .tp-grp h4{margin:0 0 6px;display:flex;justify-content:space-between;gap:8px;color:var(--tp-ink);font-size:16px}
@@ -134,7 +136,7 @@ cvc_tc_styles();
 			<noscript><p>Phòng tập cần bật JavaScript.</p></noscript>
 			<p class="tp-note">Đang tải phòng tập…</p>
 		</section>
-		<script>window.CVC_TP=<?php echo wp_json_encode( array( 'data' => $d, 'ky' => $ky, 'ajax' => admin_url( 'admin-ajax.php' ), 'lp' => cvc_lp_url(), 'tc' => cvc_tc_url(), 'gr' => cvc_gr_url(), 'nonce' => wp_create_nonce( 'cvc_tp_review' ) ) ); ?>;</script>
+		<script>window.CVC_TP=<?php echo wp_json_encode( array( 'data' => $d, 'ky' => $ky, 'ajax' => admin_url( 'admin-ajax.php' ), 'lp' => cvc_lp_url(), 'tc' => cvc_tc_url(), 'gr' => cvc_gr_url(), 'nonce' => wp_create_nonce( 'cvc_tp_review' ), 'gcid' => (string) cvc_google_client_id() ) ); ?>;</script>
 
 		<div class="tc-cols">
 			<section class="pds-box tp-sec">
