@@ -124,6 +124,9 @@ if ( function_exists( 'cvc_tc_styles' ) ) {
 							<?php foreach ( (array) ( $p['questions'] ?? array() ) as $q ) : ?>
 								<div class="es-q">
 									<p class="es-q-text"><b><?php echo esc_html( (string) $q['label'] . ' (' . cvc_essay_pts( $q['points'] ?? 0 ) . ').' ); ?></b> <?php echo nl2br( esc_html( cvc_essay_math( (string) $q['question'] ) ) ); ?></p>
+									<?php if ( function_exists( 'cvc_eg_url' ) && ! empty( $q['id'] ) ) : // 22/12/2026 PR2 ?>
+										<p class="es-write"><a class="pds-link" href="<?php echo esc_url( cvc_eg_url( 0, (string) ( $d['slug'] ?? $slug ), (int) $q['id'] ) ); ?>">✍ Viết bài câu này và nhận chấm theo hướng dẫn chấm (<?php echo (int) cvc_eg_minutes( (float) ( $q['points'] ?? 0 ) ); ?> phút)</a></p>
+									<?php endif; ?>
 									<details class="es-ans">
 										<summary>Xem dàn ý và biểu điểm gợi ý</summary>
 										<?php if ( ! empty( $q['basis'] ) ) : ?><p class="es-basis">Mục đề cương: <?php echo esc_html( (string) $q['basis'] ); ?></p><?php endif; ?>

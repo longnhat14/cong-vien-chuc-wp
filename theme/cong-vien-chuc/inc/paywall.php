@@ -10,7 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-const CVC_PAYWALL_FEATURES = array( 'exam_practice', 'pdf_learn', 'pdf_download', 'exam_review', 'ai_coach', 'bank_practice' );
+const CVC_PAYWALL_FEATURES = array( 'exam_practice', 'pdf_learn', 'pdf_download', 'exam_review', 'ai_coach', 'bank_practice', 'essay_grading' );
 
 function cvc_paywall_url( string $feature, string $back = '', int $tpl = 0, int $rid = 0 ): string {
 	return add_query_arg(

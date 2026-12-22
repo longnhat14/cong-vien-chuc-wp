@@ -44,7 +44,7 @@ add_action( 'wp_enqueue_scripts', 'cvc_pdf_sets_assets', 56 );
 
 function cvc_pdf_sets_assets(): void {
 	$page = (string) get_query_var( 'cvc_page' );
-	if ( in_array( $page, array( 'pdf-sets', 'pdf-set-detail', 'essay-set', 'teaching', 'answer-framework', 'grade-req' ), true ) || is_front_page() || in_array( $page, array( 'legal-document-detail', 'documents' ), true ) ) {
+	if ( in_array( $page, array( 'pdf-sets', 'pdf-set-detail', 'essay-set', 'teaching', 'answer-framework', 'grade-req', 'essay-grade' ), true ) || is_front_page() || in_array( $page, array( 'legal-document-detail', 'documents' ), true ) ) {
 		$css = get_theme_file_path( '/assets/css/pdf-sets.css' );
 		wp_enqueue_style( 'cvc-pdf-sets', get_theme_file_uri( '/assets/css/pdf-sets.css' ), array(), (string) @filemtime( $css ) );
 	}
