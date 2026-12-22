@@ -81,6 +81,18 @@ cvc_tc_styles();
 .tp-card b{display:block;font:800 13px Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#a33a2c}
 .tp-card p{font:20px/1.45 Georgia,serif;margin:8px 0 10px;color:#0f2a4a}
 .tp-card small{display:block;color:var(--tp-mute);font-size:14px;line-height:1.5;margin-bottom:12px}
+.tp-live{margin-top:10px;font:14px/1.45 Arial,sans-serif;opacity:.75;max-width:60ch;min-height:1.45em;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.tp-ai{margin-top:18px;border:1px solid var(--tp-line);border-radius:14px;padding:14px}
+.tp-ai h3{margin-top:0}
+.tp-ai-ph{display:grid;gap:4px;margin:10px 0}.tp-ai-ph span{font:700 14px Arial,sans-serif;color:var(--tp-ink)}
+.tp-ai-res{display:grid;gap:10px;margin-top:12px}
+.tp-ai-g{border-top:1px solid var(--tp-line);padding-top:10px}
+.tp-ai-g h4{margin:0 0 4px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:16px;color:var(--tp-ink)}
+.tp-lv{font:700 12.5px Arial,sans-serif;padding:3px 10px;border-radius:999px;white-space:nowrap}
+.tp-lv-tot{background:#e3f1e9;color:#1f5e42}.tp-lv-dat{background:#e8eef7;color:#14365a}.tp-lv-can_sua{background:#fbe7e3;color:#8a2a1c}.tp-lv-chua_ro{background:#f0f0f0;color:#555}
+.tp-q{margin:4px 0 0;padding-left:10px;border-left:3px solid #c9a05a;color:#3d4b5c;font-style:italic;font-size:14.5px}
+.tp-say{display:grid;gap:4px;padding:10px;border-radius:10px;background:#f7f9fc;font-size:14.5px;line-height:1.5}
+.tp-say s{color:#8a2a1c}.tp-say b{color:#1f5e42;font-weight:600}
 .tp-score{display:grid;gap:12px}
 .tp-grp{border:1px solid var(--tp-line);border-radius:12px;padding:12px}
 .tp-grp h4{margin:0 0 6px;display:flex;justify-content:space-between;gap:8px;color:var(--tp-ink);font-size:16px}
@@ -115,14 +127,14 @@ cvc_tc_styles();
 		<header class="tc-head">
 			<p class="pds-eyebrow">THI TUYỂN GIÁO VIÊN · VÒNG 2 THỰC HÀNH GIẢNG DẠY</p>
 			<h1>Phòng tập giảng 30 phút</h1>
-			<p>Tập đúng như thi thật: bốc thăm nội dung của lớp mình, 15 phút điền phiếu chuẩn bị, 30 phút giảng theo đồng hồ từng hoạt động, rồi tự chấm theo phiếu 100 điểm và biết ngay mình mất điểm ở đâu. Miễn phí, không cần đăng nhập, mọi thứ lưu trên máy bạn.</p>
+			<p>Tập đúng như thi thật: bốc thăm nội dung của lớp mình, 15 phút điền phiếu chuẩn bị, 30 phút giảng theo đồng hồ từng hoạt động, rồi tự chấm theo phiếu 100 điểm và biết ngay mình mất điểm ở đâu. Miễn phí, không cần đăng nhập, mọi thứ lưu trên máy bạn. Muốn AI nhận xét lời giảng và gợi ý câu nên nói lại, chỉ cần đăng nhập.</p>
 		</header>
 
 		<section class="tp-app" id="phong-tap" data-tp-app aria-live="polite">
 			<noscript><p>Phòng tập cần bật JavaScript.</p></noscript>
 			<p class="tp-note">Đang tải phòng tập…</p>
 		</section>
-		<script>window.CVC_TP=<?php echo wp_json_encode( array( 'data' => $d, 'ky' => $ky, 'ajax' => admin_url( 'admin-ajax.php' ), 'lp' => cvc_lp_url(), 'tc' => cvc_tc_url(), 'gr' => cvc_gr_url() ) ); ?>;</script>
+		<script>window.CVC_TP=<?php echo wp_json_encode( array( 'data' => $d, 'ky' => $ky, 'ajax' => admin_url( 'admin-ajax.php' ), 'lp' => cvc_lp_url(), 'tc' => cvc_tc_url(), 'gr' => cvc_gr_url(), 'nonce' => wp_create_nonce( 'cvc_tp_review' ) ) ); ?>;</script>
 
 		<div class="tc-cols">
 			<section class="pds-box tp-sec">

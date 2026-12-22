@@ -1,4 +1,5 @@
-/* Phòng tập giảng 30 phút (22/12/2026). Chạy hoàn toàn trên trình duyệt: không AI, không đăng nhập.
+/* Phòng tập giảng 30 phút (22/12/2026). Tập và tự chấm chạy hoàn toàn trên trình duyệt, không cần đăng nhập.
+ * Tuỳ chọn: ghi lời giảng thành chữ (Web Speech API) → sau khi giảng, người đã đăng nhập nhờ AI nhận xét (gửi chữ, không gửi âm thanh/video).
  * Màn hình: setup → draw → prep → teach (toàn màn hình) → score → result. Lịch sử + video lưu trên máy (localStorage / IndexedDB).
  * Nội dung bốc thăm: /api/teaching-practice/material (nội dung → yêu cầu cần đạt nguyên văn chương trình). */
 (function () {
@@ -33,13 +34,14 @@
 	S.preset = presets.filter(function (p) { return p.key === (C.ky || S.presetKey); })[0] || presets[0] || { key: 'tu-chon', label: 'Tự đặt', prep: 15, teach: 30 };
 	S.prep = S.presetKey === S.preset.key && S.prep ? S.prep : S.preset.prep || 15;
 	S.teach = S.presetKey === S.preset.key && S.teach ? S.teach : S.preset.teach || 30;
-	S.cards = S.cards !== false; S.video = !!S.video; S.xung = S.xung || 'cô';
+	S.cards = S.cards !== false; S.video = !!S.video; S.speech = S.speech !== false; S.xung = S.xung || 'cô';
+	var SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
 	var P = null; // phiếu của lượt hiện tại
 	var T = null; // dữ liệu lượt giảng
 
 	function level() { return S.grade >= 6 ? 'thcs' : 'th'; }
 	function subjLabel(slug, g) { var s = D.subjects.filter(function (x) { return x.slug === slug; })[0]; if (!s) { return ''; } var l = s.labels || {}; return (g >= 6 ? l.thcs : l.th) || l.th || l.thcs || slug; }
-	function saveSetup() { lsSet('cvc_tp_setup', { presetKey: S.preset.key, prep: S.prep, teach: S.teach, subject: S.subject, grade: S.grade, cards: S.cards, video: S.video, xung: S.xung }); }
+	function saveSetup() { lsSet('cvc_tp_setup', { presetKey: S.preset.key, prep: S.prep, teach: S.teach, subject: S.subject, grade: S.grade, cards: S.cards, video: S.video, speech: S.speech, xung: S.xung }); }
 
 	// Chia giờ giảng (30 phút: 1 / 4 / 12 / 8 / 3 / 2), co giãn theo số phút của kỳ thi.
 	function phases() {
@@ -108,7 +110,9 @@
 			+ '<label class="tp-f" style="width:120px"><span>Xưng hô</span><select class="tp-sel" id="tp-xung"><option' + (S.xung === 'cô' ? ' selected' : '') + '>cô</option><option' + (S.xung === 'thầy' ? ' selected' : '') + '>thầy</option></select></label></div>'
 			+ '<div class="tp-f" style="margin-top:10px"><span>Lớp</span><div class="tp-chips" id="tp-grades"></div></div>'
 			+ '<div class="tp-f" style="margin-top:12px"><label><input type="checkbox" id="tp-cards"' + (S.cards ? ' checked' : '') + '> Bật thẻ “học sinh giả định” giữa giờ (tập xử lý tình huống)</label>'
-			+ '<label><input type="checkbox" id="tp-video"' + (S.video ? ' checked' : '') + '> Quay video buổi tập để xem lại <small class="tp-note">(thử nghiệm – video chỉ lưu trên máy bạn)</small></label></div>'
+			+ '<label><input type="checkbox" id="tp-video"' + (S.video ? ' checked' : '') + '> Quay video buổi tập để xem lại <small class="tp-note">(thử nghiệm – video chỉ lưu trên máy bạn)</small></label>'
+			+ (SR ? '<label><input type="checkbox" id="tp-speech"' + (S.speech ? ' checked' : '') + '> Ghi lời giảng thành chữ để nhờ AI nhận xét sau khi giảng <small class="tp-note">(trình duyệt chuyển giọng nói thành chữ qua dịch vụ nhận dạng của Google/Apple; chữ chỉ gửi cho Công Viên Chức khi bạn bấm “Nhờ AI nhận xét”)</small></label>' : '<p class="tp-note" style="margin:4px 0 0">Trình duyệt này chưa ghi được lời giảng thành chữ. Sau khi giảng, bạn vẫn có thể gõ tóm tắt lời giảng để AI nhận xét.</p>')
+			+ '</div>' + pendingBox()
 			+ '<p style="margin-top:14px"><button type="button" class="tp-btn" id="tp-go" disabled>Bốc thăm nội dung →</button> <span class="tp-note" id="tp-msg"></span></p>'
 			+ (hist.length ? '<div class="tp-hist"><b>Các lượt đã tập trên máy này</b><ul>' + hist.slice(0, 5).map(function (h) { return '<li>' + esc(h.date) + ' · ' + esc(h.label) + ' · “' + esc(h.bai) + '” · ' + h.score + '/100 · lệch giờ ' + esc(h.dev) + '</li>'; }).join('') + '</ul></div>' : '');
 		function grades() {
@@ -122,9 +126,9 @@
 		$('#tp-xung').addEventListener('change', function () { S.xung = this.value; });
 		$('#tp-go').addEventListener('click', function () {
 			S.prep = Math.max(0, Math.min(60, +$('#tp-prep').value || 0)); S.teach = Math.max(5, Math.min(60, +$('#tp-teach').value || 30));
-			S.cards = $('#tp-cards').checked; S.video = $('#tp-video').checked; saveSetup(); ev('setup'); loadMaterial();
+			S.cards = $('#tp-cards').checked; S.video = $('#tp-video').checked; if ($('#tp-speech')) { S.speech = $('#tp-speech').checked; } saveSetup(); ev('setup'); loadMaterial();
 		});
-		grades(); check();
+		grades(); check(); bindPending();
 	}
 
 	// ---------- màn hình 2: bốc thăm ----------
@@ -244,21 +248,44 @@
 			setTimeout(finishBlob, 4000);
 		});
 	}
+	// Ghi lời giảng: nhận dạng liên tục, tự khởi động lại khi trình duyệt ngắt (im lặng / hết phiên); gắn chữ vào phần đang giảng.
+	function startSpeech(st) {
+		if (!S.speech || !SR) { return; }
+		var r; try { r = new SR(); } catch (e) { return; }
+		r.lang = 'vi-VN'; r.continuous = true; r.interimResults = true; T.srRestarts = 0;
+		var live = st.querySelector('#tp-s-live');
+		r.onresult = function (e) {
+			var interim = '';
+			for (var i = e.resultIndex; i < e.results.length; i++) {
+				var x = e.results[i], t = (x[0] && x[0].transcript || '').trim();
+				if (x.isFinal) { if (t) { T.speech[T.i] += (T.speech[T.i] ? ' ' : '') + t; } } else { interim += ' ' + t; }
+			}
+			if (live) { var tail = (T.speech[T.i] + interim).trim(); live.textContent = tail ? '🎙 …' + tail.slice(-140) : ''; }
+		};
+		r.onerror = function (e) {
+			if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { T.srStop = true; T.speechNote = 'Trình duyệt chưa cho dùng micro / nhận dạng giọng nói, nên lượt này chưa ghi được lời giảng.'; }
+			else if (e.error === 'audio-capture') { T.srStop = true; T.speechNote = 'Máy không cho vừa quay video vừa ghi lời giảng. Lần sau hãy tắt quay video nếu muốn AI nhận xét từ lời nói.'; }
+			else if (e.error === 'network') { T.speechNote = 'Mạng chập chờn nên có đoạn lời giảng chưa ghi được.'; }
+		};
+		r.onend = function () { if (T && T.running && !T.srStop && T.srRestarts < 300) { T.srRestarts++; setTimeout(function () { try { r.start(); } catch (e) { /* đang chạy */ } }, 250); } };
+		try { r.start(); T.sr = r; if (live) { live.textContent = '🎙 Đang ghi lời giảng…'; } } catch (e) { /* bỏ qua */ }
+	}
+	function stopSpeech() { if (T && T.sr) { T.srStop = true; try { T.sr.stop(); } catch (e) { /* bỏ qua */ } } }
 	function mark(label) { T.marks.push({ t: Math.max(0, (Date.now() - (T.recStart || T.start)) / 1000), label: label }); }
 
 	function startTeach() {
 		var ph = phases();
-		T = { phases: ph, i: 0, start: Date.now(), phaseStart: Date.now(), actual: ph.map(function () { return 0; }), cards: [], cardsDue: [], marks: [], running: true };
+		T = { phases: ph, i: 0, start: Date.now(), phaseStart: Date.now(), actual: ph.map(function () { return 0; }), speech: ph.map(function () { return ''; }), cards: [], cardsDue: [], marks: [], running: true };
 		if (S.cards) { // 1–2 thẻ trong Hình thành kiến thức / Luyện tập, ở 30–80% thời lượng hoạt động
 			var n = Math.random() < 0.5 ? 1 : 2, pool = CARDS.slice().sort(function () { return Math.random() - 0.5; });
 			for (var c = 0; c < n; c++) { var pi = c === 0 ? 2 : 3; T.cardsDue.push({ phase: pi, at: ph[pi].min * 60 * (0.3 + Math.random() * 0.5), card: pool[c], shown: false }); }
 		}
 		var st = document.createElement('div'); st.className = 'tp-stage'; st.setAttribute('role', 'dialog'); st.setAttribute('aria-label', 'Đang giảng');
 		st.innerHTML = '<div class="tp-s-top"><span id="tp-s-count"></span><span id="tp-s-total"></span></div><div class="tp-s-phase" id="tp-s-phase"></div><div class="tp-s-time" id="tp-s-time" aria-live="off"></div>'
-			+ '<div class="tp-s-hint" id="tp-s-hint"></div><div class="tp-s-steps" id="tp-s-steps"></div><div class="tp-s-acts"><button type="button" class="tp-s-next" id="tp-s-next">Sang phần tiếp →</button><button type="button" class="tp-s-end" id="tp-s-end">Kết thúc</button></div>';
+			+ '<div class="tp-s-hint" id="tp-s-hint"></div><div class="tp-s-steps" id="tp-s-steps"></div><div class="tp-live" id="tp-s-live" aria-hidden="true"></div><div class="tp-s-acts"><button type="button" class="tp-s-next" id="tp-s-next">Sang phần tiếp →</button><button type="button" class="tp-s-end" id="tp-s-end">Kết thúc</button></div>';
 		document.body.appendChild(st); document.documentElement.style.overflow = 'hidden'; T.stage = st;
 		keepAwake(); ev('teach_start');
-		startRecording(st).then(function () { mark(ph[0].name); if (rec) { $('#tp-s-count', st).innerHTML = '<span class="tp-rec">Đang quay</span> · ' + esc(P.bai); } });
+		startRecording(st).then(function () { startSpeech(st); mark(ph[0].name); if (rec) { $('#tp-s-count', st).innerHTML = '<span class="tp-rec">Đang quay</span> · ' + esc(P.bai); } });
 		function showPhase() {
 			var p = ph[T.i];
 			$('#tp-s-phase', st).textContent = (T.i + 1) + '/' + ph.length + ' · ' + p.name;
@@ -292,7 +319,7 @@
 			if (T.i < ph.length && T.actual[T.i] === 0) { T.actual[T.i] = (now - T.phaseStart) / 1000; }
 			T.total = (now - T.start) / 1000; T.completed = T.i === ph.length - 1;
 			try { if (wake) { wake.release(); } } catch (e) { /* bỏ qua */ }
-			ev('teach_done', T.total);
+			ev('teach_done', T.total); stopSpeech();
 			celebrate(st, ph);
 			stopRecording().then(function (blob) {
 				T.video = blob; if (blob) { saveVideo(blob); }
@@ -393,10 +420,11 @@
 			+ '<tr><td><b>Cả bài</b></td><td>' + mmss(S.teach * 60) + '</td><td>' + mmss(T.total) + '</td><td class="' + (Math.abs(A.totalDev) <= 60 ? 'tp-dev-ok' : 'tp-dev-bad') + '">' + (A.totalDev >= 0 ? '+' : '−') + mmss(Math.abs(A.totalDev)).replace('+', '') + '</td></tr></tbody></table></div>'
 			+ '<h3>Điểm theo nhóm</h3><ul>' + GROUPS.map(function (g) { return '<li>' + esc(g.name) + ': <b>' + (Math.round(by[g.k] * 2) / 2) + '</b>/' + g.max + '</li>'; }).join('') + '</ul>'
 			+ (T.cards.length ? '<p class="tp-note">Thẻ học sinh giả định lượt này: ' + T.cards.map(esc).join('; ') + '</p>' : '')
-			+ '<div class="tp-video" id="tp-video"></div>'
+			+ '<div class="tp-video" id="tp-video"></div><div class="tp-ai" id="tp-ai"></div>'
 			+ '<p style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button type="button" class="tp-btn" id="tp-redo">Tập lại bài này</button><button type="button" class="tp-btn is-ghost" id="tp-new">Bốc bài khác</button>'
 			+ '<a class="tp-btn is-ghost" href="' + esc(C.lp + (C.lp.indexOf('?') < 0 ? '?' : '&') + 'mon=' + encodeURIComponent(S.subject) + '&lop=' + S.grade) + '">Soạn đủ kế hoạch ở Xưởng (AI nhận xét)</a></p>';
 		if (T.video) { renderVideo(T.video, T.marks, $('#tp-video')); }
+		renderAi($('#tp-ai'));
 		$('#tp-redo').addEventListener('click', function () { P.acts = P.acts.map(function (a) { return { task: a.task, product: a.product }; }); startPrep(); });
 		$('#tp-new').addEventListener('click', function () { if (MAT) { draw(); } else { loadMaterial(); } });
 		app.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'start' });
@@ -417,6 +445,68 @@
 		var v = box.querySelector('video');
 		$$('[data-m]', box).forEach(function (b) { b.addEventListener('click', function () { v.currentTime = marks[+b.getAttribute('data-m')].t; v.play().catch(function () {}); }); });
 		box.querySelector('#tp-save').addEventListener('click', function () { shareVideo(blob); });
+	}
+
+	// ---------- AI nhận xét bài giảng (cần đăng nhập) ----------
+	function planText() {
+		var acts = T.phases.filter(function (p) { return /^a/.test(p.k); }), out = [];
+		if ((P.pcnl || '').trim()) { out.push('Phẩm chất, năng lực: ' + P.pcnl.trim()); }
+		acts.forEach(function (a, i) { var x = P.acts[i] || {}; if ((x.task || x.product || '').trim()) { out.push('Hoạt động ' + (i + 1) + ' (' + a.name + '): học sinh ' + (x.task || '…').trim() + (x.product ? '; sản phẩm: ' + x.product.trim() : '')); } });
+		if ((P.dodung || '').trim()) { out.push('Đồ dùng: ' + P.dodung.trim()); }
+		if ((P.nls || '').trim()) { out.push('Năng lực số: ' + P.nls.trim()); }
+		return out.join('\n');
+	}
+	function renderAi(box) {
+		if (!box) { return; }
+		var had = T.speech && T.speech.some(function (x) { return x.trim().length > 0; });
+		box.innerHTML = '<h3>AI nhận xét bài giảng</h3>'
+			+ (T.speechNote ? '<div class="tp-fix">' + esc(T.speechNote) + '</div>' : '')
+			+ '<p class="tp-note">' + (had ? 'Dưới đây là lời giảng máy ghi được (có thể sai chữ). Sửa những chỗ sai làm đổi ý, không cần sửa chính tả, rồi bấm nhờ AI nhận xét.' : 'Ghi lại ý chính bạn đã nói ở từng phần – càng sát lời nói thật càng tốt (ít nhất vài câu mỗi phần). AI nhận xét theo 7 nhóm của phiếu và chỉ ra câu nên nói lại.') + '</p>'
+			+ T.phases.map(function (p, i) { return '<label class="tp-ai-ph"><span>' + (i + 1) + '. ' + esc(p.name) + '</span><textarea class="tp-ta" data-sp="' + i + '" rows="' + (T.speech[i].length > 300 ? 5 : 3) + '" maxlength="8000">' + esc(T.speech[i]) + '</textarea></label>'; }).join('')
+			+ '<p style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button type="button" class="tp-btn is-gold" id="tp-ai-go">Nhờ AI nhận xét</button><span class="tp-note" id="tp-ai-count"></span></p>'
+			+ '<p class="tp-note">Cần đăng nhập (miễn phí) · tối đa 2 lượt mỗi ngày · Công Viên Chức chỉ lưu kết quả nhận xét, không lưu lời giảng, âm thanh hay video.</p><div id="tp-ai-out" aria-live="polite"></div>';
+		function count() { var n = $$('[data-sp]', box).reduce(function (s, t) { return s + t.value.trim().length; }, 0); box.querySelector('#tp-ai-count').textContent = n + ' ký tự' + (n < 300 ? ' (cần ít nhất 300)' : ''); return n; }
+		$$('[data-sp]', box).forEach(function (t) { t.addEventListener('input', count); }); count();
+		box.querySelector('#tp-ai-go').addEventListener('click', function () {
+			if (count() < 300) { box.querySelector('#tp-ai-out').innerHTML = '<p class="tp-fix">Lời giảng còn quá ngắn để nhận xét – cần ít nhất 300 ký tự (khoảng 1–2 phút nói).</p>'; return; }
+			var payload = { subject: S.subject, grade: S.grade, title: P.bai, teach_min: S.teach, yccd: P.yccd, plan: planText(), cards: T.cards,
+				source: had ? 'speech' : 'typed', phases: T.phases.map(function (p, i) { return { name: p.name, plan_sec: Math.round(p.min * 60), actual_sec: Math.round(T.actual[i]), text: box.querySelector('[data-sp="' + i + '"]').value.trim() }; }) };
+			sendReview(payload, box.querySelector('#tp-ai-out'), this);
+		});
+	}
+	function sendReview(payload, out, btn) {
+		btn.disabled = true; var label = btn.textContent; btn.textContent = 'AI đang đọc bài giảng… (khoảng 30–60 giây)';
+		out.innerHTML = '';
+		var fd = new FormData(); fd.append('action', 'cvc_tp_review'); fd.append('nonce', C.nonce || ''); fd.append('payload', JSON.stringify(payload));
+		fetch(C.ajax, { method: 'POST', body: fd, credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) {
+			btn.disabled = false; btn.textContent = label;
+			if (j && j.success) { try { localStorage.removeItem('cvc_tp_pending'); } catch (e) { /* bỏ qua */ } ev('ai_review'); renderReview(out, j.data); return; }
+			var d = (j && j.data) || {};
+			if (d.code === 'login') {
+				lsSet('cvc_tp_pending', { at: Date.now(), bai: payload.title, payload: payload });
+				out.innerHTML = '<div class="tp-fix">' + esc(d.message) + ' Lời giảng của bạn đã được giữ lại trên máy này – đăng nhập xong, quay lại trang này để gửi tiếp.<p style="margin:8px 0 0"><a class="tp-btn" href="' + esc(d.login) + '">Đăng nhập</a></p></div>';
+				return;
+			}
+			out.innerHTML = '<p class="tp-fix">' + esc(d.message || 'Chưa nhận xét được lúc này, hãy thử lại sau ít phút.') + '</p>';
+		}).catch(function () { btn.disabled = false; btn.textContent = label; out.innerHTML = '<p class="tp-fix">Mất kết nối – hãy thử lại (lời giảng vẫn còn trong ô).</p>'; });
+	}
+	function renderReview(out, d) {
+		var r = d.result || {};
+		out.innerHTML = '<div class="tp-ai-res">'
+			+ '<div class="tp-fix"><b>Tổng quan:</b> ' + esc(r.tong_quan) + '</div>'
+			+ ((r.diem_manh || []).length ? '<div><b>Điểm mạnh</b><ul>' + r.diem_manh.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>' : '')
+			+ ((r.uu_tien || []).length ? '<div><b>3 việc nên sửa cho lần tập sau</b><ol>' + r.uu_tien.map(function (u) { return '<li>' + esc(u.viec) + (u.phan ? ' <small class="tp-note">(' + esc(u.phan) + ')</small>' : '') + (u.vi_sao ? '<br><small class="tp-note">' + esc(u.vi_sao) + '</small>' : '') + '</li>'; }).join('') + '</ol></div>' : '')
+			+ (r.nhom || []).map(function (g) { return '<div class="tp-ai-g"><h4><span>' + esc(g.name) + '</span><span class="tp-lv tp-lv-' + esc(g.muc) + '">' + esc(g.muc_label) + '</span></h4><p style="margin:0">' + esc(g.nhan_xet) + '</p>' + (g.dan_chung || []).map(function (q) { return '<p class="tp-q">“' + esc(q) + '”</p>'; }).join('') + '</div>'; }).join('')
+			+ ((r.cau_noi || []).length ? '<div><b>Câu nên nói lại</b><div style="display:grid;gap:8px;margin-top:6px">' + r.cau_noi.map(function (c) { return '<div class="tp-say"><span>Bạn nói: <s>' + esc(c.goc) + '</s></span><span>Nên nói: <b>' + esc(c.nen) + '</b></span></div>'; }).join('') + '</div></div>' : '')
+			+ '<p class="tp-note">Nhận xét của AI theo phiếu tự luyện do Công Viên Chức đề xuất, để tham khảo – không phải đánh giá của Hội đồng thi. Câu trích dẫn đã được máy đối chiếu với lời giảng bạn gửi.' + (d.left_today != null ? ' Hôm nay còn ' + d.left_today + ' lượt nhận xét.' : '') + '</p></div>';
+	}
+	// Lượt chờ gửi (người chưa đăng nhập bấm nhận xét → đăng nhập → quay lại).
+	function pendingData() { var p = lsGet('cvc_tp_pending', null); return p && p.payload && Date.now() - p.at < 6 * 3600000 ? p : null; }
+	function pendingBox() { var p = pendingData(); return p ? '<div class="tp-ai" id="tp-pending"><b>Bạn có lượt giảng “' + esc(p.bai) + '” chưa nhận xét.</b><p style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 0"><button type="button" class="tp-btn is-gold" id="tp-pend-go">Nhờ AI nhận xét ngay</button><button type="button" class="tp-btn is-ghost" id="tp-pend-x">Bỏ lượt này</button></p><div id="tp-pend-out" aria-live="polite"></div></div>' : ''; }
+	function bindPending() {
+		var go = $('#tp-pend-go'); if (!go) { return; }
+		go.addEventListener('click', function () { var p = pendingData(); if (p) { sendReview(p.payload, $('#tp-pend-out'), go); } });
+		$('#tp-pend-x').addEventListener('click', function () { try { localStorage.removeItem('cvc_tp_pending'); } catch (e) { /* bỏ qua */ } $('#tp-pending').remove(); });
 	}
 
 	renderSetup();

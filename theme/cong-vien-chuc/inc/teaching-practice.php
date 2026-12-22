@@ -2,7 +2,8 @@
 /**
  * Phòng tập giảng 30 phút (22/12/2026) – thi thực hành giảng dạy vòng 2 (NĐ 93/2026 Điều 7).
  * Trang /phong-tap-giang/ (template-teaching-practice.php) + JS assets/js/teaching-practice.js.
- * Không dùng AI, không bắt đăng nhập; tiến độ lưu trên máy; sự kiện ẩn danh để đo.
+ * Tập + tự chấm không cần đăng nhập; tiến độ lưu trên máy; sự kiện ẩn danh để đo.
+ * AI nhận xét lời giảng (tuỳ chọn, cần đăng nhập): ajax cvc_tp_review → /api/teaching-practice/review.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -71,4 +72,48 @@ function cvc_tp_event(): void {
 	);
 	( new CVC_Api_Client( null, 5 ) )->post( '/api/teaching-practice/event', $body );
 	wp_send_json_success();
+}
+
+// 22/12/2026: AI nhận xét lượt tập giảng (cần đăng nhập – token riêng của site, nên đăng ký cả nopriv).
+add_action( 'wp_ajax_cvc_tp_review', 'cvc_tp_review' );
+add_action( 'wp_ajax_nopriv_cvc_tp_review', 'cvc_tp_review' );
+function cvc_tp_review(): void {
+	nocache_headers();
+	if ( ! check_ajax_referer( 'cvc_tp_review', 'nonce', false ) ) {
+		wp_send_json_error( array( 'message' => 'Phiên làm việc đã hết hạn – hãy tải lại trang rồi gửi lại (lời giảng bạn đã sửa sẽ mất, nên hãy sao chép trước).' ) );
+	}
+	$token = cvc_is_logged_in() ? cvc_auth_token() : null;
+	if ( ! $token ) {
+		wp_send_json_error( array( 'code' => 'login', 'message' => 'Đăng nhập (miễn phí) để nhờ AI nhận xét bài giảng.', 'login' => cvc_login_url( cvc_tp_url() ) ) );
+	}
+	$in = json_decode( (string) wp_unslash( $_POST['payload'] ?? '' ), true );
+	if ( ! is_array( $in ) ) {
+		wp_send_json_error( array( 'message' => 'Dữ liệu gửi lên chưa đúng.' ) );
+	}
+	$s      = static fn ( $v, int $max ) => mb_substr( sanitize_textarea_field( (string) $v ), 0, $max );
+	$phases = array();
+	foreach ( array_slice( (array) ( $in['phases'] ?? array() ), 0, 8 ) as $p ) {
+		$phases[] = array(
+			'name'       => $s( $p['name'] ?? '', 120 ),
+			'plan_sec'   => absint( $p['plan_sec'] ?? 0 ),
+			'actual_sec' => absint( $p['actual_sec'] ?? 0 ),
+			'text'       => $s( $p['text'] ?? '', 8000 ),
+		);
+	}
+	$body = array(
+		'subject'   => sanitize_title( (string) ( $in['subject'] ?? '' ) ),
+		'grade'     => absint( $in['grade'] ?? 0 ),
+		'title'     => $s( $in['title'] ?? '', 160 ),
+		'teach_min' => absint( $in['teach_min'] ?? 30 ),
+		'yccd'      => array_map( static fn ( $y ) => $s( $y, 600 ), array_slice( (array) ( $in['yccd'] ?? array() ), 0, 3 ) ),
+		'plan'      => $s( $in['plan'] ?? '', 4000 ),
+		'phases'    => $phases,
+		'cards'     => array_map( static fn ( $c ) => $s( $c, 200 ), array_slice( (array) ( $in['cards'] ?? array() ), 0, 3 ) ),
+		'source'    => 'speech' === ( $in['source'] ?? '' ) ? 'speech' : 'typed',
+	);
+	$res = ( new CVC_Api_Client( null, 170 ) )->post( '/api/teaching-practice/review', $body, $token );
+	if ( empty( $res['ok'] ) ) {
+		wp_send_json_error( array( 'message' => cvc_api_error_message( $res ) ) );
+	}
+	wp_send_json_success( (array) ( $res['data']['data'] ?? array() ) );
 }

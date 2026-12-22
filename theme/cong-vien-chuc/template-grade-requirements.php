@@ -183,6 +183,8 @@ cvc_tc_styles();
 						<?php foreach ( (array) $d['segments'] as $seg ) : ?>
 							<?php if ( ! empty( $seg['merged_until'] ) ) : ?>
 								<p class="gr-warn">Bản văn bản đang dùng bị mất tiêu đề các lớp tiếp theo, nên đoạn dưới đây có thể gồm cả nội dung đến lớp <?php echo (int) $seg['merged_until']; ?>. Hãy đối chiếu với <a href="<?php echo esc_url( cvc_legal_document_url( (string) $doc['slug'] ) ); ?>">toàn văn</a>.</p>
+							<?php elseif ( ! empty( $seg['split_from'] ) ) : ?>
+								<p class="gr-warn">Bản văn bản đang dùng bị mất tiêu đề "LỚP <?php echo (int) $grade; ?>". Đoạn dưới đây được tách ra từ phần sau tiêu đề lớp <?php echo (int) $seg['split_from']; ?>, theo chỗ các mạch hoạt động bắt đầu lặp lại (giữ nguyên chữ, chỉ cắt đoạn). Hãy đối chiếu với <a href="<?php echo esc_url( cvc_legal_document_url( (string) $doc['slug'] ) ); ?>">toàn văn</a>.</p>
 							<?php endif; ?>
 							<div class="gr-text" data-gr-text><?php echo $render( (string) $seg['text'] ); // phpcs:ignore WordPress.Security.EscapeOutput ?></div>
 							<?php if ( '' !== (string) ( $seg['article'] ?? '' ) ) : ?><p class="es-muted">Vị trí trong văn bản: <a href="<?php echo esc_url( cvc_legal_document_url( (string) $doc['slug'] ) . '#dieu-' . sanitize_title( (string) $seg['article'] ) ); ?>">xem đoạn này trong toàn văn</a></p><?php endif; ?>
