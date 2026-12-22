@@ -26,7 +26,7 @@ function cvc_tp_preset_for_recruitment( int $rid ): ?array {
 		return null;
 	}
 	foreach ( (array) ( cvc_tp_data()['presets'] ?? array() ) as $p ) {
-		if ( (int) ( $p['recruitment_id'] ?? 0 ) === $rid ) {
+		if ( (int) ( $p['recruitment_id'] ?? 0 ) === $rid && empty( $p['held'] ) ) { // 23/12/2026: kỳ đã thi không mời "thi thử" trên trang tin
 			return (array) $p;
 		}
 	}
@@ -53,6 +53,18 @@ function cvc_tp_material(): void {
 	}
 	$raw = cvc_ci_api( '/api/teaching-practice/material/' . $subj . '/' . $grade, array(), null, 15, 1800 );
 	! empty( $raw['ok'] ) ? wp_send_json_success( (array) ( $raw['data']['data'] ?? array() ) ) : wp_send_json_error( array( 'message' => 'Chưa tải được bài cho môn, lớp này.' ) );
+}
+
+// 23/12/2026 (B3): câu luyện phần kiến thức chuyên môn + tình huống sư phạm của 1 vị trí thi giảng.
+add_action( 'wp_ajax_cvc_tp_position', 'cvc_tp_position' );
+add_action( 'wp_ajax_nopriv_cvc_tp_position', 'cvc_tp_position' );
+function cvc_tp_position(): void {
+	$vt = absint( $_GET['vt'] ?? 0 ); // phpcs:ignore WordPress.Security.NonceVerification
+	if ( $vt < 1 ) {
+		wp_send_json_error( array( 'message' => 'Chọn vị trí.' ) );
+	}
+	$raw = cvc_ci_api( '/api/teaching-practice/position/' . $vt, array(), null, 15, 1800 );
+	! empty( $raw['ok'] ) ? wp_send_json_success( (array) ( $raw['data']['data'] ?? array() ) ) : wp_send_json_error( array( 'message' => 'Chưa tải được câu luyện.' ) );
 }
 
 add_action( 'wp_ajax_cvc_tp_event', 'cvc_tp_event' );
