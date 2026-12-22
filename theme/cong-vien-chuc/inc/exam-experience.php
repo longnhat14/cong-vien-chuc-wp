@@ -250,6 +250,16 @@ function cvc_rd_render_experiences( array $recruitment ): void {
 					</div>
 				<?php endforeach; ?>
 			<?php endif; ?>
+			<?php if ( ! empty( $d['essay_questions'] ) ) : // 22/12/2026 vòng thi viết ?>
+				<h3>Đề thi viết thí sinh nhớ lại</h3>
+				<p class="rd-small rd-muted">Tái dựng từ trí nhớ thí sinh, không phải nguyên văn đề thi.</p>
+				<?php foreach ( (array) $d['essay_questions'] as $q ) : ?>
+					<div class="cvc-xp-q">
+						<p><span class="cvc-xp-lbl">Tái dựng từ trí nhớ</span> <?php if ( ! empty( $q['part'] ) ) : ?><b><?php echo esc_html( (string) $q['part'] . ( ! empty( $q['points'] ) ? ' · ' . rtrim( rtrim( number_format( (float) $q['points'], 2, ',', '' ), '0' ), ',' ) . ' điểm' : '' ) ); ?>:</b> <?php endif; ?><?php echo esc_html( (string) $q['text'] ); ?></p>
+						<small>Chia sẻ bởi <?php echo esc_html( (string) $q['by'] ); ?><?php echo ! empty( $q['confidence'] ) ? ' · ' . esc_html( (string) $q['confidence'] ) : ''; ?></small>
+					</div>
+				<?php endforeach; ?>
+			<?php endif; ?>
 			<?php if ( ! empty( $d['advice'] ) ) : ?>
 				<h3>Lời khuyên cho người thi sau</h3>
 				<?php foreach ( (array) $d['advice'] as $a ) : ?>
@@ -303,6 +313,15 @@ function cvc_ajax_xp_submit(): void {
 			'answer'     => sanitize_text_field( (string) ( $p['q_answer'][ $i ] ?? '' ) ),
 			'confidence' => sanitize_key( (string) ( $p['q_conf'][ $i ] ?? 'kha' ) ),
 		);
+		// 22/12/2026: vòng thi viết - phần thi + điểm của câu.
+		$part = sanitize_key( (string) ( $p['q_part'][ $i ] ?? '' ) );
+		if ( in_array( $part, array( 'chuyen_mon', 'nghiep_vu', 'tinh_huong' ), true ) ) {
+			$questions[ count( $questions ) - 1 ]['part'] = $part;
+		}
+		$pts = (string) ( $p['q_points'][ $i ] ?? '' );
+		if ( '' !== $pts && is_numeric( str_replace( ',', '.', $pts ) ) ) {
+			$questions[ count( $questions ) - 1 ]['points'] = (float) str_replace( ',', '.', $pts );
+		}
 	}
 	$body = array_filter(
 		array(

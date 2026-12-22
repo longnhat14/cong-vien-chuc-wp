@@ -178,6 +178,22 @@ if ( function_exists( 'cvc_tc_styles' ) ) {
 				<?php if ( $quiz_doc && function_exists( 'cvc_tc_quiz' ) ) { cvc_tc_quiz( $quiz_doc, 'văn bản trong đề cương' ); } ?>
 			<aside class="es-side">
 				<?php if ( function_exists( 'cvc_essay_time_block' ) ) { cvc_essay_time_block( $minutes, $parts ); } // 22/12/2026 PR6 ?>
+				<?php if ( ! empty( $rec['id'] ) && function_exists( 'cvc_xp_api' ) ) : // 22/12/2026: đề thi viết thí sinh chia sẻ
+					$xp_es = (array) ( cvc_xp_api( '/api/recruitments/' . (int) $rec['id'] . '/experiences', array(), 600 )['essay_questions'] ?? array() );
+					$xp_go = add_query_arg( 'vong', 'viet', cvc_xp_url( (int) $rec['id'] ) ); ?>
+					<section class="pds-box es-xp">
+						<?php if ( $xp_es ) : ?>
+							<h2>Đề thi viết kỳ này – thí sinh chia sẻ</h2>
+							<p class="es-muted">Tái dựng từ trí nhớ thí sinh sau khi thi, không phải đề chính thức.</p>
+							<ul><?php foreach ( array_slice( $xp_es, 0, 8 ) as $xq ) : ?><li><?php if ( ! empty( $xq['part'] ) ) : ?><b><?php echo esc_html( (string) $xq['part'] . ( ! empty( $xq['points'] ) ? ' · ' . cvc_essay_pts( $xq['points'] ) : '' ) ); ?>:</b> <?php endif; ?><?php echo esc_html( wp_trim_words( (string) $xq['text'], 40, '…' ) ); ?> <small class="es-muted"><?php echo esc_html( trim( (string) $xq['confidence'] . ' · ' . (string) $xq['by'], ' ·' ) ); ?></small></li><?php endforeach; ?></ul>
+							<p><a class="pds-link" href="<?php echo esc_url( $xp_go ); ?>">Bạn cũng đã thi? Bổ sung câu bạn nhớ</a></p>
+						<?php else : ?>
+							<h2>Đã thi viết kỳ này?</h2>
+							<p>Ghi lại đề bạn nhớ trong 3 phút: tên bạn được ghi danh trên bảng tôn vinh người đóng góp, và người thi sau ôn đúng trọng tâm hơn.</p>
+							<p><a class="pds-link" href="<?php echo esc_url( $xp_go ); ?>">Chia sẻ đề thi viết đã ra</a></p>
+						<?php endif; ?>
+					</section>
+				<?php endif; ?>
 				<?php if ( function_exists( 'cvc_roadmap_url' ) ) : ?><section class="pds-box"><h2>Ôn có kế hoạch</h2><p><a class="pds-link" href="<?php echo esc_url( cvc_roadmap_url() ); ?>">Lộ trình 21 ngày ôn thi viết</a> · <a class="pds-link" href="<?php echo esc_url( cvc_em_url() ); ?>">Bài mẫu có chú giải</a></p></section><?php endif; ?>
 				<?php if ( $rec ) : ?>
 					<section class="pds-box">

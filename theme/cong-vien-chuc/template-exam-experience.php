@@ -43,6 +43,7 @@ cvc_honor_css();
 	.xp-chips{display:flex;flex-wrap:wrap;gap:6px}.xp-chip{display:inline-flex!important;grid-template-columns:none!important;align-items:center;gap:6px!important;border:1px solid #d8c89c;background:#fffaf0;border-radius:999px;padding:5px 10px;font-size:13.5px!important;cursor:pointer}.xp-chip input{margin:0}
 	.xp-radios{display:flex;flex-wrap:wrap;gap:8px 14px}.xp-radios label{display:inline-flex;align-items:center;gap:6px}
 	.xp-q{display:grid;gap:6px;border:1px dashed #d8c89c;border-radius:12px;padding:10px;background:#fffdf7}
+	.xp-form .xp-essay{display:none}.xp-form.is-essay .xp-essay{display:grid}.xp-form.is-essay p.xp-essay{display:block}.xp-form.is-essay .xp-mcq{display:none!important}
 	.xp-hint{font-size:13px;color:#5c6672;margin:0}.xp-rule{background:#fdf3e1;border:1px solid #edd5a3;border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.55}
 	.xp-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}.xp-list li{background:#fff;border:1px solid #e3e8ee;border-radius:12px;padding:10px 12px}
 	.xp-list small{display:block;color:#5c6672}
@@ -83,14 +84,15 @@ cvc_honor_css();
 			<fieldset><legend>Kỳ thi</legend>
 				<div class="xp-row">
 					<label>Vòng / phần thi
-						<select name="round"><?php foreach ( (array) ( $cvc_xp_opt['rounds'] ?? array() ) as $k => $l ) : ?><option value="<?php echo esc_attr( (string) $k ); ?>"><?php echo esc_html( (string) $l ); ?></option><?php endforeach; ?></select></label>
+						<?php $cvc_xp_vong = sanitize_key( (string) ( $_GET['vong'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification ?>
+						<select name="round" data-xp-round><?php foreach ( (array) ( $cvc_xp_opt['rounds'] ?? array() ) as $k => $l ) : ?><option value="<?php echo esc_attr( (string) $k ); ?>"<?php selected( (string) $k, $cvc_xp_vong ); ?>><?php echo esc_html( (string) $l ); ?></option><?php endforeach; ?></select></label>
 					<label>Ngày thi <input type="date" name="exam_date" max="<?php echo esc_attr( wp_date( 'Y-m-d' ) ); ?>" value="<?php echo esc_attr( $cvc_xp_pd ); ?>"></label>
 					<label class="xp-extra">Số câu <input type="number" name="question_count" min="1" max="500" placeholder="VD: 60"></label>
 					<label class="xp-extra">Thời gian (phút) <input type="number" name="duration_minutes" min="1" max="600" placeholder="VD: 60"></label>
 				</div>
-				<div class="xp-radios xp-extra" role="group" aria-label="Hình thức thi"><span class="xp-hint">Hình thức:</span><label><input type="radio" name="exam_mode" value="may"> Thi trên máy</label><label><input type="radio" name="exam_mode" value="giay"> Thi trên giấy</label></div>
+				<div class="xp-radios xp-extra xp-mcq" role="group" aria-label="Hình thức thi"><span class="xp-hint">Hình thức:</span><label><input type="radio" name="exam_mode" value="may"> Thi trên máy</label><label><input type="radio" name="exam_mode" value="giay"> Thi trên giấy</label></div>
 				<div class="xp-radios xp-extra" role="group" aria-label="Độ khó"><span class="xp-hint">Độ khó:</span><?php foreach ( (array) ( $cvc_xp_opt['difficulty'] ?? array() ) as $k => $l ) : ?><label><input type="radio" name="difficulty" value="<?php echo (int) $k; ?>"> <?php echo esc_html( (string) $l ); ?></label><?php endforeach; ?></div>
-				<label class="xp-extra">Đề thi giống đề ôn trên Công Viên Chức khoảng
+				<label class="xp-extra xp-mcq">Đề thi giống đề ôn trên Công Viên Chức khoảng
 					<select name="similarity"><option value="">— Không rõ —</option><option value="0">Gần như không giống</option><option value="25">Khoảng 25%</option><option value="50">Khoảng 50%</option><option value="75">Khoảng 75%</option><option value="100">Rất giống</option></select></label>
 			</fieldset>
 
@@ -107,12 +109,15 @@ cvc_honor_css();
 			</fieldset>
 
 			<fieldset class="xp-extra"><legend>Câu hỏi bạn nhớ (không bắt buộc)</legend>
-				<p class="xp-hint">Ghi ý chính của câu, không cần đúng từng chữ. Nhớ đáp án thì ghi kèm.</p>
+				<p class="xp-hint xp-mcq">Ghi ý chính của câu, không cần đúng từng chữ. Nhớ đáp án thì ghi kèm.</p>
+				<p class="xp-hint xp-essay">Ghi đề bài theo ý bạn nhớ (không cần đúng từng chữ), phần thi và số điểm của câu. Không cần ghi bài làm.</p>
 				<div data-xp-qs>
 					<?php for ( $i = 0; $i < 2; $i++ ) : ?>
 						<div class="xp-q">
 							<label>Câu hỏi <textarea name="q_text[]" rows="2" maxlength="1500" placeholder="VD: Viên chức được ký hợp đồng làm việc xác định thời hạn tối đa bao nhiêu tháng?"></textarea></label>
-							<div class="xp-row"><label>Đáp án bạn nhớ <input type="text" name="q_answer[]" maxlength="500"></label>
+							<div class="xp-row xp-essay"><label>Phần thi <select name="q_part[]"><option value="">— Chọn —</option><?php foreach ( (array) ( $cvc_xp_opt['essay_parts'] ?? array() ) as $k => $l ) : ?><option value="<?php echo esc_attr( (string) $k ); ?>"><?php echo esc_html( (string) $l ); ?></option><?php endforeach; ?></select></label>
+								<label>Số điểm <input type="text" inputmode="decimal" name="q_points[]" maxlength="5" placeholder="VD: 30"></label></div>
+							<div class="xp-row"><label class="xp-mcq">Đáp án bạn nhớ <input type="text" name="q_answer[]" maxlength="500"></label>
 								<label>Mức chắc chắn <select name="q_conf[]"><option value="chac">Nhớ chắc</option><option value="kha" selected>Nhớ khá</option><option value="mo">Nhớ mơ hồ</option></select></label></div>
 						</div>
 					<?php endfor; ?>
@@ -133,7 +138,8 @@ cvc_honor_css();
 		<script>
 		(function(){var f=document.querySelector('[data-xp-form]');if(!f)return;var m=f.querySelector('[data-xp-msg]'),b=f.querySelector('button[type=submit]'),box=f.querySelector('[data-xp-qs]');
 		var mo=f.querySelector('[data-xp-more]');if(mo)mo.addEventListener('click',function(){f.classList.add('xp-open');});
-		f.querySelector('[data-xp-add]').addEventListener('click',function(){if(box.children.length>=30)return;var c=box.children[0].cloneNode(true);c.querySelectorAll('textarea,input').forEach(function(x){x.value='';});c.querySelector('select').value='kha';box.appendChild(c);c.querySelector('textarea').focus();});
+		var rd=f.querySelector('[data-xp-round]');function ess(){var v=rd&&rd.value==='viet';f.classList.toggle('is-essay',v);if(v){f.classList.add('xp-open');}var t=f.querySelectorAll('textarea[name="q_text[]"]');t.forEach(function(x){x.placeholder=v?'VD: Trình bày mục tiêu và yêu cầu cần đạt của nội dung … trong Chương trình môn …; liên hệ thực tiễn dạy học':'VD: Viên chức được ký hợp đồng làm việc xác định thời hạn tối đa bao nhiêu tháng?';});}if(rd){rd.addEventListener('change',ess);ess();}
+		f.querySelector('[data-xp-add]').addEventListener('click',function(){if(box.children.length>=30)return;var c=box.children[0].cloneNode(true);c.querySelectorAll('textarea,input').forEach(function(x){x.value='';});c.querySelector('select[name="q_conf[]"]').value='kha';var ps=c.querySelector('select[name="q_part[]"]');if(ps)ps.value='';box.appendChild(c);c.querySelector('textarea').focus();});
 		f.addEventListener('submit',function(e){e.preventDefault();b.disabled=true;m.textContent='Đang gửi...';fetch(<?php echo wp_json_encode( admin_url( 'admin-ajax.php' ) ); ?>,{method:'POST',body:new FormData(f),credentials:'same-origin'}).then(function(r){return r.json();}).then(function(j){m.textContent=(j&&j.data&&j.data.message)||(j&&j.success?'Đã gửi.':'Gửi chưa được, thử lại sau.');if(j&&j.success){f.reset();m.scrollIntoView({block:'center'});}}).catch(function(){m.textContent='Lỗi mạng, thử lại sau.';}).finally(function(){b.disabled=false;});});})();
 		</script>
 		<?php endif; ?>
