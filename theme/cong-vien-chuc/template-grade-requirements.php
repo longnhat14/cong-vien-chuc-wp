@@ -187,6 +187,7 @@ cvc_tc_styles();
 							<div class="gr-text" data-gr-text><?php echo $render( (string) $seg['text'] ); // phpcs:ignore WordPress.Security.EscapeOutput ?></div>
 							<?php if ( '' !== (string) ( $seg['article'] ?? '' ) ) : ?><p class="es-muted">Vị trí trong văn bản: <a href="<?php echo esc_url( cvc_legal_document_url( (string) $doc['slug'] ) . '#dieu-' . sanitize_title( (string) $seg['article'] ) ); ?>">xem đoạn này trong toàn văn</a></p><?php endif; ?>
 						<?php endforeach; ?>
+						<?php if ( function_exists( 'cvc_lp_url' ) ) : ?><p><a class="pds-link" href="<?php echo esc_url( cvc_lp_url( $subj, $grade ) ); ?>">✎ Soạn kế hoạch bài dạy với các yêu cầu này và nhận nhận xét ›</a></p><?php endif; ?>
 						<div class="gr-copy"><button type="button" data-gr-copy>Sao chép yêu cầu cần đạt để soạn mục tiêu bài dạy</button> <span class="es-muted" data-gr-copied role="status"></span></div>
 					</section>
 					<section class="pds-box">

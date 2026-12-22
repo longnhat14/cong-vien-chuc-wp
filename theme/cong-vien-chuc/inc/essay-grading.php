@@ -174,3 +174,63 @@ function cvc_ee_status(): void {
 	$res = ( new CVC_Api_Client( null, 25 ) )->get( '/api/essay-exams/' . $id, array(), $token );
 	wp_send_json_success( array( 'status' => (string) ( $res['data']['data']['status'] ?? 'unknown' ) ) );
 }
+
+/* ---------- PR4 (22/12/2026): xưởng kế hoạch bài dạy ---------- */
+
+function cvc_lp_url( string $subject = '', int $grade = 0, int $id = 0 ): string {
+	if ( $id > 0 ) {
+		return home_url( '/xuong-ke-hoach-bai-day/' . $id . '/' );
+	}
+
+	return add_query_arg( array_filter( array( 'mon' => $subject ?: null, 'lop' => $grade ?: null ) ), home_url( '/xuong-ke-hoach-bai-day/' ) );
+}
+
+add_action( 'admin_post_cvc_lp_submit', 'cvc_lp_submit' );
+add_action( 'admin_post_nopriv_cvc_lp_submit', 'cvc_lp_submit' ); // đăng nhập của site là token riêng, không phải tài khoản WP
+
+function cvc_lp_submit(): void {
+	$subject = sanitize_title( wp_unslash( (string) ( $_POST['mon'] ?? '' ) ) );
+	$grade   = absint( $_POST['lop'] ?? 0 );
+	$back    = cvc_lp_url( $subject, $grade );
+	if ( ! check_admin_referer( 'cvc_lp_submit', 'cvc_lp_nonce' ) ) {
+		cvc_redirect_with_notice( $back, 'error', 'Phiên làm việc đã hết hạn – bản nháp vẫn lưu trên máy, hãy tải lại trang và gửi lại.', null );
+		return;
+	}
+	$token = cvc_is_logged_in() ? cvc_auth_token() : null;
+	if ( ! $token ) {
+		wp_safe_redirect( cvc_login_url( $back ) );
+		exit;
+	}
+	$sections = array();
+	foreach ( (array) ( $_POST['sec'] ?? array() ) as $k => $v ) { // phpcs:ignore WordPress.Security
+		$sections[ sanitize_key( (string) $k ) ] = (string) wp_unslash( $v );
+	}
+	$reqs = array_values( array_map( static fn ( $x ) => (string) wp_unslash( $x ), (array) ( $_POST['req'] ?? array() ) ) ); // phpcs:ignore WordPress.Security
+	$res  = ( new CVC_Api_Client( null, 20 ) )->post(
+		'/api/lesson-plans',
+		array( 'subject' => $subject, 'grade' => $grade, 'title' => (string) wp_unslash( $_POST['title'] ?? '' ), 'requirements' => $reqs, 'sections' => $sections ), // phpcs:ignore WordPress.Security
+		$token
+	);
+	cvc_verify_redirect_if_required( $res, $back );
+	$id = (int) ( $res['data']['data']['id'] ?? 0 );
+	if ( empty( $res['ok'] ) || $id <= 0 ) {
+		cvc_redirect_with_notice( $back, 'error', cvc_api_error_message( $res ), null );
+		return;
+	}
+	wp_safe_redirect( cvc_lp_url( '', 0, $id ) );
+	exit;
+}
+
+add_action( 'wp_ajax_cvc_lp_status', 'cvc_lp_status' );
+add_action( 'wp_ajax_nopriv_cvc_lp_status', 'cvc_lp_status' ); // đăng nhập của site là token riêng, không phải tài khoản WP
+
+function cvc_lp_status(): void {
+	nocache_headers();
+	$id    = absint( $_GET['id'] ?? 0 ); // phpcs:ignore WordPress.Security.NonceVerification
+	$token = cvc_is_logged_in() ? cvc_auth_token() : null;
+	if ( ! $token || $id < 1 ) {
+		wp_send_json_error( array(), 401 );
+	}
+	$res = ( new CVC_Api_Client( null, 25 ) )->get( '/api/lesson-plans/' . $id, array(), $token );
+	wp_send_json_success( array( 'status' => (string) ( $res['data']['data']['status'] ?? 'unknown' ) ) );
+}
