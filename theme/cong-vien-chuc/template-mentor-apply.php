@@ -151,6 +151,7 @@ get_header();
 							<select id="mt-kind" name="title_kind" data-req-role="thu_khoa">
 								<option value="thu_khoa" <?php selected( 'diem_cao_v1' !== ( $ach['kind'] ?? '' ) ); ?>>Thủ khoa – hạng 1–3 điểm vòng 2 trong vị trí việc làm</option>
 								<option value="diem_cao_v1" <?php selected( 'diem_cao_v1' === ( $ach['kind'] ?? '' ) ); ?>>Điểm cao vòng 1 – theo bảng điểm đơn vị công bố</option>
+								<option value="tieu_bieu" <?php selected( 'tieu_bieu' === ( $ach['kind'] ?? '' ) || ( null === $cvc_mt_me && 'tieu-bieu' === sanitize_key( (string) ( $_GET['moi'] ?? '' ) ) ) ); // phpcs:ignore WordPress.Security.NonceVerification ?>>Ứng viên tiêu biểu tháng (top 3 đã được trao – mời thẳng)</option>
 							</select>
 						</label>
 						<label for="mt-exam">Kỳ tuyển dụng <input id="mt-exam" type="text" name="exam_name" minlength="6" maxlength="255" placeholder="VD: Tuyển dụng viên chức giáo dục quận X năm 2026" value="<?php echo esc_attr( (string) ( $ach['exam'] ?? '' ) ); ?>" data-req-role="thu_khoa"></label>
@@ -185,7 +186,9 @@ get_header();
 				f.querySelectorAll('[data-role]').forEach(function(el){var on=el.getAttribute('data-role')===r;el.hidden=!on;el.querySelectorAll('input,select,textarea').forEach(function(i){i.disabled=!on;});});
 				f.querySelectorAll('[data-role-only]').forEach(function(el){el.hidden=el.getAttribute('data-role-only')!==r;});
 				f.querySelectorAll('[data-req-role]').forEach(function(i){i.required=i.getAttribute('data-req-role')===r;});
-				var needUrl=r==='thu_khoa'||lv.checked;u.hidden=!needUrl;u.querySelector('input').required=needUrl;}
+				var needUrl=r==='thu_khoa'||lv.checked;u.hidden=!needUrl;u.querySelector('input').required=needUrl;
+				var k=f.querySelector('#mt-kind'),tb=r==='thu_khoa'&&k&&k.value==='tieu_bieu';['mt-exam','mt-year','mt-pos'].forEach(function(id){var i=f.querySelector('#'+id);if(i){i.required=r==='thu_khoa'&&!tb;i.closest('label').hidden=tb;}});f.querySelector('#mt-ev').required=!tb;}
+			var kk=f.querySelector('#mt-kind');if(kk){kk.addEventListener('change',sync);}
 			f.querySelectorAll('input[name=role]').forEach(function(x){x.addEventListener('change',sync);});lv.addEventListener('change',sync);sync();
 			f.addEventListener('submit',function(e){e.preventDefault();b.disabled=true;m.textContent='Đang gửi…';fetch(<?php echo wp_json_encode( admin_url( 'admin-ajax.php' ) ); ?>,{method:'POST',body:new FormData(f),credentials:'same-origin'}).then(function(r){return r.json();}).then(function(j){m.textContent=(j&&j.data&&j.data.message)||'Chưa gửi được, thử lại sau.';}).catch(function(){m.textContent='Lỗi mạng, thử lại sau.';}).finally(function(){b.disabled=false;});});})();
 			</script>

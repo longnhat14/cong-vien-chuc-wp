@@ -43,6 +43,7 @@ get_header();
 		<p>Những thí sinh ôn đều nhất và thi thử điểm cao nhất trên Công Viên Chức. Top 1, 3, 10 nhận huy hiệu khi kỳ kết thúc.</p>
 	</header>
 	<?php if ( function_exists( 'cvc_honor_card' ) ) { echo cvc_honor_card( 'lg', 'fame' ); } // phpcs:ignore WordPress.Security.EscapeOutput -- 14/12/2026: người đóng góp đặt đầu tiên ?>
+	<?php echo function_exists( 'cvc_fm_strip' ) ? cvc_fm_strip() : ''; // phpcs:ignore WordPress.Security.EscapeOutput -- 23/12/2026 V1 ?>
 
 	<nav class="dz-chips" aria-label="Chọn kỳ">
 		<?php

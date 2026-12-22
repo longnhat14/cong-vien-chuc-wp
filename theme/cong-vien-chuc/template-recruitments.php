@@ -346,6 +346,7 @@ get_header();
 
 			<aside class="ci-right">
 				<?php echo function_exists( 'cvc_pr_card' ) ? cvc_pr_card() : ''; // phpcs:ignore WordPress.Security.EscapeOutput -- 23/12/2026 R1 ?>
+				<?php echo function_exists( 'cvc_fm_strip' ) ? cvc_fm_strip( 'side' ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput -- 23/12/2026 V1 ?>
 				<div id="ci-personal-wrap"><?php cvc_ci_render_personal( $me, $logged_in ); ?></div>
 				<section class="ci-promo">
 					<div class="ci-eyebrow"><i class="ci-pulse is-gold" aria-hidden="true"></i> Hồ sơ chinh phục</div>
