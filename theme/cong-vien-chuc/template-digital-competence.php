@@ -120,6 +120,7 @@ cvc_tc_styles();
 					<div><b>Chọn mức vượt lớp.</b> VD lớp 2 mà đòi học sinh tự chủ hoàn toàn, tự tìm kiếm trên mạng. <small>Lớp 1–3 là Cơ bản 1, "với sự hướng dẫn" – CV 3456, Phụ lục 1.</small></div>
 					<div><b>Biến tiết học thành tiết Tin học.</b> Dành phần lớn thời gian cho thao tác phần mềm, yêu cầu cần đạt của môn bị lép vế. <small>CV 3456: tích hợp không gây quá tải; môn Tin học giữ vai trò chủ đạo về năng lực số.</small></div>
 					<div><b>Bỏ qua an toàn số.</b> Cho học sinh nhỏ dùng tài khoản cá nhân, đăng ảnh có mặt học sinh lên mạng. <small>Năng lực 4.2 Bảo vệ dữ liệu cá nhân và quyền riêng tư – TT 02/2025.</small></div>
+					<div><b>Nhầm khung của học sinh với khung của giáo viên.</b> Ghi "năng lực 6.3 Sư phạm AI" cho hoạt động của học sinh. <small>Mã trong kế hoạch bài dạy lấy theo khung người học TT 02/2025; TT 18/2026 là khung của giáo viên.</small></div>
 					<div><b>Ghi mã năng lực không khớp hoạt động.</b> VD ghi 3.4 Lập trình cho hoạt động xem video. <small>Mã phải phản ánh đúng việc học sinh làm – đối chiếu khung TT 02/2025.</small></div>
 				</div>
 			</section>
@@ -146,6 +147,22 @@ cvc_tc_styles();
 				<p class="es-muted">Ví dụ theo môn đang được biên soạn.</p>
 			<?php endif; ?>
 		</section>
+
+		<?php $tch = (array) ( $d['teacher'] ?? array() ); if ( ! empty( $tch['domains'] ) ) : $tby = array(); foreach ( (array) $tch['components'] as $code => $name ) { $tby[ (int) $code ][ (string) $code ] = (string) $name; } ?>
+		<section class="pds-box" id="giao-vien">
+			<h2>Năng lực số của chính giáo viên – Thông tư 18/2026</h2>
+			<p><?php echo $dl( 'teacher', 'Thông tư 18/2026/TT-BGDĐT' ); // phpcs:ignore WordPress.Security.EscapeOutput ?> ban hành Khung năng lực số đối với giáo viên, cán bộ quản lý cơ sở giáo dục mầm non, phổ thông và giáo dục thường xuyên, có hiệu lực từ 12/5/2026 (Điều 4). Khung là cơ sở để giáo viên tự đánh giá và xác định nhu cầu bồi dưỡng (Điều 2). Cấu trúc: 6 miền năng lực, 20 năng lực thành phần, mỗi miền mô tả theo 3 cấp độ.</p>
+			<p class="es-muted">Phân biệt khi viết bài: khung TT 02/2025 ở trên là năng lực số của <b>học sinh</b> – cái bạn phát triển cho học sinh trong kế hoạch bài dạy; khung TT 18/2026 là năng lực số của <b>giáo viên</b> – cái bạn cần có để dạy.</p>
+			<div class="nls-dom"><?php foreach ( (array) $tch['domains'] as $n => $name ) : ?>
+				<section><h3><?php echo esc_html( 'Miền ' . (int) $n . '. ' . (string) $name ); ?></h3><ul>
+					<?php foreach ( (array) ( $tby[ (int) $n ] ?? array() ) as $code => $cname ) : ?><li><code><?php echo esc_html( $code ); ?></code><span><?php echo esc_html( $cname ); ?></span></li><?php endforeach; ?>
+				</ul></section>
+			<?php endforeach; ?></div>
+			<h3>3 cấp độ</h3>
+			<ul><?php foreach ( (array) $tch['levels'] as $lv => $def ) : ?><li><b><?php echo esc_html( (string) $lv ); ?>:</b> <?php echo esc_html( (string) $def ); ?></li><?php endforeach; ?></ul>
+			<p class="es-muted">Phụ lục của Thông tư có bảng mô tả chi tiết riêng cho giáo viên mầm non, giáo viên phổ thông và giáo dục thường xuyên, và cán bộ quản lý (khung cán bộ quản lý có năng lực thành phần riêng) – xem trong toàn văn.</p>
+		</section>
+		<?php endif; ?>
 
 		<div class="tc-cols">
 			<section class="pds-box">
