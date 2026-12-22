@@ -759,6 +759,21 @@ get_header();
 	if ( $gen_sets && function_exists( 'cvc_rd_render_general_sets' ) ) {
 		cvc_rd_render_general_sets( $gen_sets, (bool) $rd_has_official, 'expired' === $status );
 	}
+	// 22/12/2026: kỳ thi có vòng 2 thực hành giảng dạy đã cài sẵn trong Phòng tập giảng.
+	$rd_tp = function_exists( 'cvc_tp_preset_for_recruitment' ) ? cvc_tp_preset_for_recruitment( $rid ) : null;
+	if ( $rd_tp ) :
+		?>
+		<section class="rd-card" id="tap-giang" style="border-top:4px solid #c9a05a">
+			<h2>Vòng 2 thực hành giảng dạy – tập trước ở Phòng tập giảng</h2>
+			<ul>
+				<?php foreach ( (array) ( $rd_tp['facts'] ?? array() ) as $f ) : ?><li><?php echo esc_html( (string) $f['text'] ); ?> <small>(<?php echo esc_html( (string) $f['source'] ); ?>)</small></li><?php endforeach; ?>
+			</ul>
+			<?php if ( ! empty( $rd_tp['unknown'] ) ) : ?><p class="rd-small rd-muted"><?php echo esc_html( (string) $rd_tp['unknown'] ); ?></p><?php endif; ?>
+			<p>Bốc thăm nội dung đúng lớp, <?php echo (int) $rd_tp['prep']; ?> phút điền phiếu chuẩn bị, <?php echo (int) $rd_tp['teach']; ?> phút giảng theo đồng hồ từng hoạt động, tự chấm theo phiếu 100 điểm. Miễn phí, không cần đăng nhập.</p>
+			<p><a class="rd-btn is-gold" href="<?php echo esc_url( cvc_tp_url( (string) $rd_tp['key'] ) ); ?>">Vào phòng tập giảng – thi thử trọn <?php echo (int) $rd_tp['prep'] + (int) $rd_tp['teach']; ?> phút</a></p>
+		</section>
+		<?php
+	endif;
 	// 14/12/2026: kinh nghiệm kỳ thi do thí sinh chia sẻ + thẻ tôn vinh người đóng góp.
 	if ( function_exists( 'cvc_rd_render_experiences' ) ) {
 		cvc_rd_render_experiences( $recruitment );

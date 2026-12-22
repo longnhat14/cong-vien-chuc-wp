@@ -129,6 +129,7 @@ require_once __DIR__ . '/inc/sector-pages.php'; // Trang ngành Hải quan / Thu
 require_once __DIR__ . '/inc/recruitment-syllabus.php'; // Danh mục ôn tập chính thức + gửi tài liệu (11/12/2026)
 require_once __DIR__ . '/inc/essay-sets.php'; // Đề thi thử tự luận - mỗi đề một trang (22/12/2026)
 require_once __DIR__ . '/inc/essay-grading.php'; // Viết bài + AI chấm theo hướng dẫn chấm (22/12/2026)
+require_once __DIR__ . '/inc/teaching-practice.php'; // Phòng tập giảng 30 phút (22/12/2026)
 require_once __DIR__ . '/inc/guest-cache.php'; // Cache trang cho khách ở tầng LiteSpeed (11/12/2026)
 require_once __DIR__ . '/inc/routes.php';
 require_once __DIR__ . '/inc/dev-tools.php';
