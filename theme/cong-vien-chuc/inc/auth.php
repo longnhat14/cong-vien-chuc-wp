@@ -139,6 +139,11 @@ function cvc_api_error_message( array $result ): string {
 		case 422:
 			return cvc_extract_validation_message( $result );
 		case 429:
+			// 22/12/2026: 429 còn dùng cho giới hạn lượt/ngày (phòng thi viết, chấm bài) — giữ thông báo tiếng Việt của backend.
+			$m = (string) ( $result['data']['message'] ?? '' );
+			if ( '' !== $m && ! preg_match( '/too many|attempts/i', $m ) && preg_match( '/[à-ỹÀ-Ỹđ]/u', $m ) ) {
+				return $m;
+			}
 			return 'Bạn thao tác quá nhanh, vui lòng thử lại sau ít phút.';
 		case 0:
 			return 'Không thể kết nối tới máy chủ, vui lòng thử lại sau.';

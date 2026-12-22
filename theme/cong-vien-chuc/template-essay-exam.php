@@ -25,6 +25,28 @@ if ( '' !== $slug ) {
 	$r   = cvc_ci_api( '/api/essay-sets/' . $slug, array(), null, 15, 600 );
 	$set = ! empty( $r['ok'] ) && is_array( $r['data']['data'] ?? null ) ? (array) $r['data']['data'] : null;
 }
+// 22/12/2026: lượt vào phòng thi hôm nay — báo trước thay vì để thí sinh bấm rồi mới bị chặn.
+$ee_quota = null;
+if ( $exam_id <= 0 && $set && $token ) {
+	$r = ( new CVC_Api_Client( null, 15 ) )->get( '/api/essay-exams', array(), $token );
+	if ( ! empty( $r['ok'] ) ) {
+		$q        = (array) ( $r['data']['data'] ?? array() );
+		$resume   = null;
+		foreach ( (array) ( $q['items'] ?? array() ) as $it ) {
+			if ( 'in_progress' === ( $it['status'] ?? '' ) && $slug === (string) ( $it['set']['slug'] ?? '' ) ) {
+				$resume = (int) $it['id'];
+				break;
+			}
+		}
+		$ee_quota = array(
+			'per_day'   => (int) ( $q['per_day'] ?? 1 ),
+			'started'   => (int) ( $q['started_today'] ?? 0 ),
+			'unlimited' => ! empty( $q['unlimited'] ),
+			'can_start' => array_key_exists( 'can_start', $q ) ? ! empty( $q['can_start'] ) : ( (int) ( $q['started_today'] ?? 0 ) < (int) ( $q['per_day'] ?? 1 ) ),
+			'resume'    => $resume,
+		);
+	}
+}
 $self  = $exam_id > 0 ? cvc_ee_url( '', $exam_id ) : cvc_ee_url( $slug );
 $title = $ex ? ( 'in_progress' === $ex['status'] ? 'Phòng thi viết: ' : 'Kết quả thi viết: ' ) . (string) $ex['set']['title'] : ( $set ? 'Phòng thi viết: ' . (string) ( $set['seo_title'] ?? $set['title'] ) : 'Phòng thi viết' );
 cvc_seo_set_title( $title );
@@ -40,6 +62,7 @@ cvc_tc_styles();
 .ee-q textarea{width:100%;min-height:300px;padding:12px;border:1px solid #cfd9e3;border-radius:12px;font:16.5px/1.65 Georgia,serif;resize:vertical;box-sizing:border-box}
 .ee-q textarea:focus{outline:2px solid #c9a05a;border-color:#c9a05a}
 .ee-btn{padding:11px 18px;border-radius:10px;border:1px solid #14365a;background:#14365a;color:#fff;font:700 15px Arial,sans-serif;cursor:pointer;text-decoration:none;display:inline-block}
+.ee-quota{background:#fff6e5;border:1px solid #ecd3a0;color:#6b4a12;border-radius:10px;padding:10px 13px;margin:0 0 10px}
 .ee-btn.is-warn{background:#9b1c1c;border-color:#9b1c1c}
 .ee-btn:focus-visible{outline:2px solid #c9a05a;outline-offset:2px}
 .ee-total{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}.ee-total b{font-size:44px;color:#0f2a4a;font-variant-numeric:tabular-nums}
@@ -71,14 +94,22 @@ cvc_tc_styles();
 						<li>Đề gồm <?php echo (int) $n_q; ?> câu, <?php echo esc_html( cvc_essay_pts( $tot ) ); ?>: <?php echo esc_html( implode( '; ', array_map( static fn ( $p ) => 'Phần ' . $p['part'] . ' ' . mb_strtolower( (string) $p['name'] ) . ' ' . cvc_essay_pts( $p['points'] ), (array) $set['parts'] ) ) ); ?>.</li>
 						<li>Thời gian làm bài theo đề cương<?php echo ! empty( $set['blueprint']['minutes'] ) ? ' (' . (int) $set['blueprint']['minutes'] . ' phút)' : ' (thường 180 phút)'; ?>. Đồng hồ bắt đầu khi bấm "Vào phòng thi". Xem cách chia thời gian bên dưới.</li>
 						<li>Bài được lưu tự động; lỡ đóng trình duyệt vẫn quay lại làm tiếp được.</li>
-						<li>Câu bỏ trống hoặc quá ngắn được 0 điểm. Mỗi ngày vào phòng thi 1 lần.</li>
+						<li>Câu bỏ trống hoặc quá ngắn được 0 điểm. Mỗi ngày vào phòng thi <?php echo (int) ( $ee_quota['per_day'] ?? 1 ); ?> lần.</li>
 						<li>Không mở dàn ý trong lúc thi để kết quả phản ánh đúng sức mình.</li>
 					</ul>
 					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 						<input type="hidden" name="action" value="cvc_ee_start"><input type="hidden" name="de" value="<?php echo esc_attr( $slug ); ?>"><input type="hidden" name="set_id" value="<?php echo (int) $set['id']; ?>">
 						<?php wp_nonce_field( 'cvc_ee_start', 'cvc_ee_nonce' ); ?>
-						<button type="submit" class="ee-btn">Vào phòng thi – bắt đầu tính giờ</button>
-						<a class="pds-link" href="<?php echo esc_url( cvc_essay_set_url( $slug ) ); ?>">Quay lại đề</a>
+						<?php if ( $ee_quota && $ee_quota['resume'] ) : ?>
+							<a class="ee-btn" href="<?php echo esc_url( cvc_ee_url( '', (int) $ee_quota['resume'] ) ); ?>">Tiếp tục bài đang làm</a>
+						<?php elseif ( $ee_quota && ! $ee_quota['can_start'] ) : ?>
+							<p class="ee-quota" role="status"><b>Hôm nay bạn đã dùng <?php echo (int) $ee_quota['started']; ?>/<?php echo (int) $ee_quota['per_day']; ?> lượt vào phòng thi.</b> Lượt mới mở lúc 0h. Trong lúc chờ, hãy luyện từng câu của đề này — mỗi câu vẫn được chấm điểm và gợi ý viết lại.</p>
+							<a class="ee-btn" href="<?php echo esc_url( cvc_essay_set_url( $slug ) ); ?>">Luyện từng câu của đề</a>
+						<?php else : ?>
+							<button type="submit" class="ee-btn">Vào phòng thi – bắt đầu tính giờ</button>
+							<?php if ( $ee_quota && ! $ee_quota['unlimited'] ) : ?><span class="es-muted">Còn <?php echo max( 0, (int) $ee_quota['per_day'] - (int) $ee_quota['started'] ); ?>/<?php echo (int) $ee_quota['per_day']; ?> lượt hôm nay</span><?php endif; ?>
+							<a class="pds-link" href="<?php echo esc_url( cvc_essay_set_url( $slug ) ); ?>">Quay lại đề</a>
+						<?php endif; ?>
 					</form>
 				</section>
 				<?php cvc_essay_time_block( (int) ( $set['blueprint']['minutes'] ?? 0 ), (array) $set['parts'] ); // 22/12/2026 PR6 ?>
