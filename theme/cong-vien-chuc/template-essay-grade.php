@@ -53,6 +53,13 @@ cvc_tc_styles();
 .eg-q{padding:12px 14px;border-left:4px solid #c9a05a;background:#fbf7ee;border-radius:0 10px 10px 0;font-size:16.5px;line-height:1.6}
 .eg-form textarea{width:100%;min-height:420px;padding:14px;border:1px solid #cfd9e3;border-radius:12px;font:16.5px/1.65 Georgia,serif;resize:vertical;box-sizing:border-box}
 .eg-form textarea:focus{outline:2px solid #c9a05a;border-color:#c9a05a}
+.eg-ocr{margin:10px 0;padding:10px 12px;border:1px dashed #9fb2c8;border-radius:12px;background:#f7f9fc}
+.eg-ocr-btn{display:inline-block;cursor:pointer;font-weight:700;color:#14365a}
+.eg-ocr-btn:focus-within,.eg-ocr-btn:hover{text-decoration:underline}
+.eg-ocr p{margin:6px 0 0}
+.eg-ocr.is-busy .eg-ocr-btn{opacity:.5;pointer-events:none}
+.eg-ocr-prev pre{white-space:pre-wrap;max-height:260px;overflow:auto;padding:10px;background:#fff;border-radius:8px;font:15px/1.6 Georgia,serif}
+.eg-ocr .is-warn{color:#7a5a1e}
 .eg-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:8px 0}
 .eg-btn{padding:11px 18px;border-radius:10px;border:1px solid #14365a;background:#14365a;color:#fff;font:700 15px Arial,sans-serif;cursor:pointer;text-decoration:none;display:inline-block}
 .eg-btn.is-ghost{background:#fff;color:#14365a}
@@ -134,6 +141,16 @@ cvc_tc_styles();
 							<input type="hidden" name="set_id" value="<?php echo (int) ( $set['id'] ?? 0 ); ?>">
 							<?php wp_nonce_field( 'cvc_eg_submit', 'cvc_eg_nonce' ); ?>
 							<div class="eg-bar"><span>Thời gian gợi ý: <b><?php echo (int) $mins; ?> phút</b> (theo tỷ lệ điểm trên đề 180 phút)</span><span><button type="button" class="eg-btn is-ghost" data-eg-timer data-min="<?php echo (int) $mins; ?>">Bắt đầu tính giờ</button> <b data-eg-clock aria-live="off"></b></span></div>
+							<div class="eg-ocr" data-eg-ocr data-nonce="<?php echo esc_attr( wp_create_nonce( 'cvc_eg_ocr' ) ); ?>" data-ajax="<?php echo esc_url( admin_url( 'admin-ajax.php' ) ); ?>">
+								<?php if ( $token ) : ?>
+									<label class="eg-ocr-btn" for="eg-ocr-file">📷 Viết tay trên giấy? Chụp bài (1–4 trang) để chép vào ô bài làm <small>(thử nghiệm)</small></label>
+									<input type="file" id="eg-ocr-file" accept="image/*" multiple hidden data-eg-ocr-file>
+									<p class="es-muted" data-eg-ocr-msg role="status">Ảnh chỉ dùng để chép chữ, không được lưu lại. Bạn soát và sửa bản chép trước khi nộp – điểm chấm dựa trên chữ trong ô.</p>
+									<div class="eg-ocr-prev" data-eg-ocr-prev hidden><p><b>Bản chép từ ảnh</b> – ô bài làm đang có chữ, chọn cách đưa vào:</p><pre data-eg-ocr-text></pre><p><button type="button" class="eg-btn" data-eg-ocr-put="replace">Thay nội dung ô bài làm</button> <button type="button" class="eg-btn is-ghost" data-eg-ocr-put="append">Thêm vào cuối</button></p></div>
+								<?php else : ?>
+									<p class="es-muted">Viết tay trên giấy? <a href="<?php echo esc_url( cvc_login_url( $self ) ); ?>">Đăng nhập</a> để chụp ảnh bài và chép vào ô bài làm.</p>
+								<?php endif; ?>
+							</div>
 							<label for="eg-answer" class="screen-reader-text">Bài làm</label>
 							<textarea id="eg-answer" name="answer" required minlength="200" maxlength="15000" placeholder="Viết bài như trong phòng thi: mở bài nêu vấn đề, thân bài theo từng ý, có căn cứ văn bản, kết luận ngắn…" data-eg-key="<?php echo esc_attr( 'cvc_eg_' . $qid ); ?>"></textarea>
 							<div class="eg-bar"><span class="es-muted"><span data-eg-words>0</span> từ · bản nháp tự lưu trên máy này</span><button type="submit" class="eg-btn">Nộp bài và nhận chấm</button></div>
@@ -142,6 +159,17 @@ cvc_tc_styles();
 					</section>
 					<script>
 					(function(){var t=document.getElementById('eg-answer');if(!t)return;var k=t.getAttribute('data-eg-key'),w=document.querySelector('[data-eg-words]');function cnt(){var n=(t.value.trim().match(/\S+/g)||[]).length;w.textContent=n;}try{var v=localStorage.getItem(k);if(v&&!t.value){t.value=v;}}catch(e){}cnt();t.addEventListener('input',function(){cnt();try{localStorage.setItem(k,t.value);}catch(e){}});
+					(function(){var box=document.querySelector('[data-eg-ocr]'),inp=document.querySelector('[data-eg-ocr-file]'),t=document.getElementById('eg-answer');if(!box||!inp||!t)return;var msg=box.querySelector('[data-eg-ocr-msg]'),prev=box.querySelector('[data-eg-ocr-prev]'),pt=box.querySelector('[data-eg-ocr-text]'),last='';
+					function shrink(f){return new Promise(function(ok){var img=new Image(),u=URL.createObjectURL(f);img.onload=function(){var k=Math.min(1,1800/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(function(b){ok(b);},'image/jpeg',0.85);};img.onerror=function(){URL.revokeObjectURL(u);ok(null);};img.src=u;});}
+					function put(mode){t.value=mode==='append'&&t.value.trim()?t.value.replace(/\s+$/,'')+'\n\n'+last:last;t.dispatchEvent(new Event('input'));prev.hidden=true;t.focus();}
+					box.querySelectorAll('[data-eg-ocr-put]').forEach(function(b){b.addEventListener('click',function(){put(b.getAttribute('data-eg-ocr-put'));});});
+					inp.addEventListener('change',function(){var fs=Array.prototype.slice.call(inp.files||[],0,4);if(!fs.length)return;box.classList.add('is-busy');msg.className='es-muted';msg.textContent='Đang chép '+fs.length+' trang… thường mất 20–60 giây.';
+						Promise.all(fs.map(shrink)).then(function(bs){var fd=new FormData();fd.append('action','cvc_eg_transcribe');fd.append('nonce',box.getAttribute('data-nonce'));bs.forEach(function(b,i){if(b)fd.append('images[]',b,'trang-'+(i+1)+'.jpg');});
+							return fetch(box.getAttribute('data-ajax'),{method:'POST',body:fd,credentials:'same-origin'}).then(function(r){return r.json();});})
+						.then(function(r){box.classList.remove('is-busy');inp.value='';if(!r||!r.success){msg.className='es-muted is-warn';msg.textContent=(r&&r.data&&r.data.message)||'Chưa chép được ảnh, hãy thử lại.';return;}
+							last=r.data.text;msg.className='es-muted is-warn';msg.textContent='Đã chép '+r.data.pages+' trang'+(r.data.unclear?(', có '+r.data.unclear+' chỗ [?] chưa đọc được'):'')+'. Hãy soát lại từng câu và sửa chỗ sai trước khi nộp. Còn '+r.data.left_today+' lần chép hôm nay.';
+							if(t.value.trim()){pt.textContent=last;prev.hidden=false;}else{put('replace');}})
+						.catch(function(){box.classList.remove('is-busy');msg.className='es-muted is-warn';msg.textContent='Mạng chập chờn – chưa chép được, hãy thử lại.';});});})();
 					var b=document.querySelector('[data-eg-timer]'),c=document.querySelector('[data-eg-clock]'),h=null;if(b){b.addEventListener('click',function(){var end=Date.now()+parseInt(b.getAttribute('data-min'),10)*60000;b.hidden=true;clearInterval(h);h=setInterval(function(){var s=Math.max(0,Math.round((end-Date.now())/1000));c.textContent=Math.floor(s/60)+':'+('0'+s%60).slice(-2)+' còn lại';if(!s){clearInterval(h);c.textContent='Hết giờ – nộp bài để chấm';}},1000);});}})();
 					</script>
 				<?php endif; ?>

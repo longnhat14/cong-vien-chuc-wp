@@ -284,6 +284,30 @@ function cvc_lp_submit(): void {
 	exit;
 }
 
+// 22/12/2026: chép bài viết tay từ ảnh (chuyển tiếp ảnh lên API, không lưu ở WordPress).
+add_action( 'wp_ajax_cvc_eg_transcribe', 'cvc_eg_transcribe' );
+add_action( 'wp_ajax_nopriv_cvc_eg_transcribe', 'cvc_eg_transcribe' ); // đăng nhập của site là token riêng, không phải tài khoản WP
+
+function cvc_eg_transcribe(): void {
+	nocache_headers();
+	if ( ! check_ajax_referer( 'cvc_eg_ocr', 'nonce', false ) ) {
+		wp_send_json_error( array( 'message' => 'Phiên làm việc đã hết hạn – hãy tải lại trang (bản nháp vẫn được lưu).' ) );
+	}
+	$token = cvc_is_logged_in() ? cvc_auth_token() : null;
+	if ( ! $token ) {
+		wp_send_json_error( array( 'message' => 'Hãy đăng nhập để dùng chức năng chép ảnh.' ) );
+	}
+	$files = cvc_employer_files_from_request( 'images' );
+	if ( ! $files ) {
+		wp_send_json_error( array( 'message' => 'Chưa nhận được ảnh. Hãy chọn lại 1–4 ảnh.' ) );
+	}
+	$res = ( new CVC_Api_Client( null, 170 ) )->post_multipart( '/api/essay-transcribe', array(), array_slice( $files, 0, 4, true ), $token );
+	if ( empty( $res['ok'] ) ) {
+		wp_send_json_error( array( 'message' => cvc_api_error_message( $res ) ) );
+	}
+	wp_send_json_success( (array) ( $res['data']['data'] ?? array() ) );
+}
+
 // 22/12/2026: tham gia / dừng lộ trình 21 ngày qua email.
 add_action( 'admin_post_cvc_rm_join', 'cvc_rm_join' );
 add_action( 'admin_post_nopriv_cvc_rm_join', 'cvc_rm_join' ); // đăng nhập của site là token riêng, không phải tài khoản WP
