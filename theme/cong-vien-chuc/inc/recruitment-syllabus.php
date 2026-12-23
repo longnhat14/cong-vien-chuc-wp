@@ -123,7 +123,7 @@ function cvc_rd_render_essay_syllabus( array $plan, array $recruitment ): void {
 			<?php if ( $esets ) : ?>
 				<div class="rd-block rd-esets" id="de-tu-luan-mau">
 					<h3>Đề thi thử tự luận có dàn ý và biểu điểm (<?php echo (int) array_sum( array_map( 'count', $esets ) ); ?> đề)</h3>
-					<p class="rd-small rd-muted">Mỗi vị trí một đề, đúng cấu trúc của kỳ này<?php echo $parts ? ' (' . esc_html( implode( ' + ', array_map( static fn ( $p ) => (int) ( $p['points'] ?? 0 ) . 'đ', $parts ) ) ) . ')' : ''; ?> và chỉ hỏi trong phạm vi đề cương. Đề do AI soạn, đã qua một lượt kiểm tra độc lập – là đề luyện tập, không phải đề chính thức.</p>
+					<p class="rd-small rd-muted">Mỗi vị trí một đề, đúng cấu trúc của kỳ này<?php echo $parts ? ' (' . esc_html( implode( ' + ', array_map( static fn ( $p ) => (int) ( $p['points'] ?? 0 ) . 'đ', $parts ) ) ) . ')' : ''; ?> và chỉ hỏi trong phạm vi đề cương. Đề do Công Viên Chức biên soạn, đã qua kiểm tra – là đề luyện tập, không phải đề chính thức.</p>
 					<?php foreach ( $esets as $lv => $list ) : ?>
 						<p class="rd-esets-lv"><b><?php echo esc_html( $label[ $lv ] ?? 'Vị trí khác' ); ?></b></p>
 						<div class="rd-linkgrid">

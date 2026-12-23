@@ -114,7 +114,7 @@ if ( function_exists( 'cvc_tc_styles' ) ) {
 					<li><b><?php echo esc_html( cvc_essay_pts( $p['points'] ?? 0 ) ); ?></b><span>Phần <?php echo esc_html( (string) ( $p['part'] ?? '' ) ); ?>: <?php echo esc_html( (string) ( $p['name'] ?? '' ) ); ?></span></li>
 				<?php endforeach; ?>
 			</ul>
-			<p class="es-note"><b>Đây là đề luyện tập, không phải đề chính thức.</b> Đề do AI soạn theo đề cương ôn tập của kỳ thi và đã qua một lượt kiểm tra độc lập. Hãy tự viết bài trong <?php echo $minutes ? (int) $minutes . ' phút' : 'đúng thời gian thi'; ?> rồi mới mở dàn ý để tự chấm theo biểu điểm.</p>
+			<p class="es-note"><b>Đây là đề luyện tập, không phải đề chính thức.</b> Đề do Công Viên Chức biên soạn theo đề cương ôn tập của kỳ thi và đã qua kiểm tra. Hãy tự viết bài trong <?php echo $minutes ? (int) $minutes . ' phút' : 'đúng thời gian thi'; ?> rồi mới mở dàn ý để tự chấm theo biểu điểm.</p>
 		</header>
 
 		<div class="es-cols">

@@ -141,7 +141,7 @@ cvc_tc_styles();
 		<?php else : ?>
 			<div class="tc-cols">
 				<div>
-					<p class="es-muted">Hãy tự viết cách xử lý trong khoảng 30–35 phút (phần tình huống thường 20 điểm) rồi mới mở gợi ý để tự chấm. Gợi ý do AI soạn từ các Điều luật dẫn bên dưới và đã qua kiểm tra độc lập – là tài liệu tham khảo, không phải đáp án chính thức.</p>
+					<p class="es-muted">Hãy tự viết cách xử lý trong khoảng 30–35 phút (phần tình huống thường 20 điểm) rồi mới mở gợi ý để tự chấm. Gợi ý do Công Viên Chức biên soạn từ các Điều luật dẫn bên dưới và đã qua kiểm tra – là tài liệu tham khảo, không phải đáp án chính thức.</p>
 					<?php foreach ( (array) $d['cases'] as $i => $c ) : ?>
 						<article class="pds-box tc-case" id="tinh-huong-<?php echo (int) $c['id']; ?>">
 							<h2>Tình huống <?php echo (int) $i + 1; ?>: <?php echo esc_html( (string) $c['title'] ); ?></h2>

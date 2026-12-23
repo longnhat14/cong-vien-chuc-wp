@@ -190,7 +190,7 @@
     var base = (window.location.origin || '') + '/';
     if (d.legal_reference && d.legal_reference.slug) h += '<p>Căn cứ: <a href="' + base + 'van-ban-phap-luat/' + encodeURIComponent(d.legal_reference.slug) + '/" target="_blank" rel="noopener">' + esc((d.legal_reference.document_number ? d.legal_reference.document_number + ' — ' : '') + (d.legal_reference.title || '')) + '</a></p>';
     if (d.knowledge_item && d.knowledge_item.slug) h += '<p>Học tiếp: <a href="' + base + 'kien-thuc/' + encodeURIComponent(d.knowledge_item.slug) + '/" target="_blank" rel="noopener">' + esc(d.knowledge_item.title) + '</a></p>';
-    h += '<p class="ai-src">' + (d.source === 'ai' ? 'Phần diễn giải do AI viết dựa trên đáp án chuẩn; căn cứ theo văn bản gốc.' : 'Giải thích có sẵn trong ngân hàng câu hỏi.') + '</p>';
+    h += '<p class="ai-src">' + (d.source === 'ai' ? 'Phần diễn giải do Công Viên Chức biên soạn dựa trên đáp án chuẩn; căn cứ theo văn bản gốc.' : 'Giải thích có sẵn trong ngân hàng câu hỏi.') + '</p>';
     return h;
   }
   function ask(btn) {

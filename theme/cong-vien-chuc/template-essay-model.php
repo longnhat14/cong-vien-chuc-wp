@@ -104,7 +104,7 @@ cvc_tc_styles();
 				<h1>So sánh bài tốt và bài yếu cùng một câu</h1>
 			</header>
 			<section class="pds-box"><h2>Câu hỏi</h2><p class="em-q"><?php echo nl2br( esc_html( (string) $q['text'] ) ); ?></p>
-				<p class="em-note">Bài tốt do Công Viên Chức biên soạn bằng AI theo dàn ý của câu, chỉ đăng khi chấm đạt từ 80% và không sai căn cứ. Bài yếu là bài tốt bị cắt còn khoảng một nửa, thêm câu sáo rỗng ở cuối – lỗi thí sinh hay mắc nhất. Chú giải là kết quả chấm thật theo hướng dẫn chấm, không viết tay.</p>
+				<p class="em-note">Bài tốt do Công Viên Chức biên soạn theo dàn ý của câu, chỉ đăng khi chấm đạt từ 80% và không sai căn cứ. Bài yếu là bài tốt bị cắt còn khoảng một nửa, thêm câu sáo rỗng ở cuối – lỗi thí sinh hay mắc nhất. Chú giải là kết quả chấm thật theo hướng dẫn chấm, không viết tay.</p>
 				<?php if ( ! empty( $q['set_slug'] ) ) : ?><p><a class="pds-link" href="<?php echo esc_url( cvc_eg_url( 0, (string) $q['set_slug'], $qid ) ); ?>">✍ Tự viết bài câu này và nhận chấm như trên</a> · <a class="pds-link" href="<?php echo esc_url( cvc_essay_set_url( (string) $q['set_slug'] ) ); ?>">Xem cả đề</a></p><?php endif; ?>
 			</section>
 			<div class="em-two">
@@ -123,7 +123,7 @@ cvc_tc_styles();
 				<p>Mỗi câu có một bài tốt và một bài yếu, chấm theo từng tiêu chí của hướng dẫn chấm: được bao nhiêu điểm, bài viết có câu nào làm bằng chứng, thiếu ý gì và sửa thế nào.</p>
 			</header>
 			<section class="pds-box">
-				<p class="em-note">Bài do Công Viên Chức biên soạn bằng AI và chấm bằng công cụ chấm của CVC – dùng để học cách được điểm, không phải đáp án chính thức.</p>
+				<p class="em-note">Bài do Công Viên Chức biên soạn và chấm bằng công cụ chấm của CVC – dùng để học cách được điểm, không phải đáp án chính thức.</p>
 				<?php if ( $d ) : ?>
 					<ul class="em-list"><?php foreach ( $d as $r ) : ?>
 						<li><a href="<?php echo esc_url( cvc_em_url( (int) $r['id'] ) ); ?>"><span><small><?php echo esc_html( ( $kind[ $r['part_kind'] ] ?? '' ) . ' · ' . ( $lvn[ $r['level'] ] ?? '' ) ); ?></small><?php echo esc_html( wp_trim_words( (string) $r['question'], 28, '…' ) ); ?></span><span class="sc">Tốt <?php echo esc_html( $pt( $r['good'] ) ); ?> · Yếu <?php echo esc_html( $pt( $r['weak'] ) ); ?> / <?php echo esc_html( $pt( $r['max'] ) ); ?></span></a></li>

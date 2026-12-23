@@ -96,7 +96,7 @@ $cmp = is_array( $c['compare'] ?? null ) ? $c['compare'] : null;
 					</section>
 				<?php endif; ?>
 				<?php cvc_tc_quiz( (int) ( $d['quiz_document_id'] ?? 0 ), (string) ( $d['documents'][0]['number'] ?? 'văn bản' ) ); ?>
-				<p class="es-muted">Nội dung do AI soạn từ văn bản gốc trong thư viện Công Viên Chức và đã qua kiểm tra độc lập. Khi làm bài, hãy đối chiếu văn bản gốc.</p>
+				<p class="es-muted">Nội dung do Công Viên Chức biên soạn từ văn bản gốc trong thư viện và đã qua kiểm tra. Khi làm bài, hãy đối chiếu văn bản gốc.</p>
 			</div>
 			<aside class="tc-side">
 				<?php if ( ! empty( $d['documents'] ) ) : ?><section class="pds-box"><h2>Văn bản gốc</h2><ul><?php foreach ( (array) $d['documents'] as $x ) : ?><li><?php if ( ! empty( $x['slug'] ) ) : ?><a href="<?php echo esc_url( cvc_legal_document_url( (string) $x['slug'] ) ); ?>"><?php echo esc_html( (string) $x['number'] ); ?></a><?php else : ?><?php echo esc_html( (string) $x['number'] ); ?><?php endif; ?><br><small><?php echo esc_html( mb_strimwidth( (string) $x['title'], 0, 110, '…' ) ); ?></small></li><?php endforeach; ?></ul></section><?php endif; ?>

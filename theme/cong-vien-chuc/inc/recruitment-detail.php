@@ -354,7 +354,7 @@ function cvc_rd_render_personal_exams( array $groups, string $focus_position = '
 	<section class="rd-card" id="de-rieng" aria-labelledby="rd-pe-h">
 		<div class="rd-card-head"><h2 id="rd-pe-h"><span class="rd-ico" aria-hidden="true">✎</span>Đề tham khảo theo tin tuyển dụng</h2></div>
 		<div class="rd-card-body">
-			<p class="rd-kindline"><span class="rd-kind is-ref">Tham khảo – chưa phải danh mục ôn tập chính thức</span> AI/hệ thống biên soạn theo thông tin tuyển dụng; không phải đề của Hội đồng tuyển dụng.</p>
+			<p class="rd-kindline"><span class="rd-kind is-ref">Tham khảo – chưa phải danh mục ôn tập chính thức</span> Công Viên Chức biên soạn theo thông tin tuyển dụng; không phải đề của Hội đồng tuyển dụng.</p>
 			<?php if ( $predicted ) : ?>
 				<p class="rd-callout is-plain"><span aria-hidden="true">ⓘ</span><span>Các đề này được dựng từ căn cứ của thông báo, trước khi Hội đồng công bố danh mục ôn tập<?php echo isset( $predicted['pct'] ) && null !== $predicted['pct'] ? esc_html( ' (khớp ' . (int) $predicted['pct'] . '% danh mục)' ) : ''; ?>. Nên ưu tiên <a href="#danh-muc-on-tap">đề bám sát danh mục chính thức</a> ở trên.</span></p>
 			<?php endif; ?>

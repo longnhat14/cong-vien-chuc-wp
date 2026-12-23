@@ -129,7 +129,7 @@ cvc_tc_styles();
 		<section class="pds-box" id="vi-du">
 			<h2>Ví dụ tích hợp theo môn</h2>
 			<?php if ( $cards ) : ?>
-				<p class="nls-note">Ví dụ do Công Viên Chức biên soạn bằng AI, bám nguyên văn yêu cầu cần đạt của chương trình và được một mô hình khác kiểm tra độc lập; không phải hướng dẫn của Bộ GDĐT. Hãy điều chỉnh theo điều kiện lớp bạn.</p>
+				<p class="nls-note">Ví dụ do Công Viên Chức biên soạn, bám nguyên văn yêu cầu cần đạt của chương trình và đã qua kiểm tra; không phải hướng dẫn của Bộ GDĐT. Hãy điều chỉnh theo điều kiện lớp bạn.</p>
 				<p class="nls-filter"><label for="nls-sel">Chọn môn</label> <select id="nls-sel" data-nls-sel><option value="">Tất cả môn (<?php echo (int) array_sum( array_map( static fn ( $c ) => count( (array) $c['cards'] ), $cards ) ); ?> ví dụ)</option><?php foreach ( array( 'th' => 'Tiểu học', 'thcs' => 'THCS' ) as $lv => $lvn ) : ?><optgroup label="<?php echo esc_attr( $lvn ); ?>"><?php foreach ( $cards as $c ) : if ( $c['level'] !== $lv ) { continue; } ?><option value="<?php echo esc_attr( $c['subject'] . '-' . $c['level'] ); ?>"><?php echo esc_html( (string) $c['label'] . ' (' . count( (array) $c['cards'] ) . ')' ); ?></option><?php endforeach; ?></optgroup><?php endforeach; ?></select></p>
 				<div class="nls-cards"><?php foreach ( $cards as $c ) : foreach ( (array) $c['cards'] as $k ) : ?>
 					<article class="nls-card" data-nls-g="<?php echo esc_attr( $c['subject'] . '-' . $c['level'] ); ?>">

@@ -472,7 +472,7 @@
       if (d.knowledge_item && d.knowledge_item.slug) more.push('<a href="' + base + 'kien-thuc/' + encodeURIComponent(d.knowledge_item.slug) + '/" target="_blank" rel="noopener">Kiến thức: ' + esc(d.knowledge_item.title) + '</a>');
       if (d.topic && d.topic.slug) more.push('<a href="' + base + 'chu-de/' + encodeURIComponent(d.topic.slug) + '/" target="_blank" rel="noopener">Ôn chủ đề: ' + esc(d.topic.name) + '</a>');
       if (more.length) html += '<div class="sx-citation"><strong>Học tiếp</strong><p>' + more.join('<br>') + '</p></div>';
-      html += '<p class="sx-source">' + (d.source === 'ai' ? 'Phần diễn giải do AI viết dựa trên đáp án chuẩn; căn cứ theo văn bản gốc.' : 'Giải thích có sẵn trong ngân hàng câu hỏi.') + '</p>';
+      html += '<p class="sx-source">' + (d.source === 'ai' ? 'Phần diễn giải do Công Viên Chức biên soạn dựa trên đáp án chuẩn; căn cứ theo văn bản gốc.' : 'Giải thích có sẵn trong ngân hàng câu hỏi.') + '</p>';
       box.innerHTML = html;
     }).catch(function () { box.innerHTML = '<p>Lỗi kết nối, vui lòng thử lại.</p>'; });
   }
