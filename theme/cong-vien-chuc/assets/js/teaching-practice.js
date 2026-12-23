@@ -157,6 +157,7 @@
 		return { strand: '', topic: '', reqs: r.slice(st, st + n) };
 	}
 	function draw(ctOnly) {
+		S.lesson = null;
 		if (!ctOnly && MAT && (MAT.lessons || []).length && !(MAT.topics || []).length && !(MAT.requirements || []).length) { drawBook(); return; }
 		var d = pick(); ev('draw');
 		if (!d) { app.innerHTML = '<p>Môn, lớp này chưa có dữ liệu yêu cầu cần đạt.</p><p><button type="button" class="tp-btn is-ghost" id="tp-back">← Chọn lại</button></p>'; $('#tp-back').addEventListener('click', renderSetup); return; }
@@ -197,6 +198,7 @@
 	}
 	function drawLesson(L, heading, poolText, again, bookMode) {
 		ev('draw');
+		S.lesson = L; // 23/12/2026: bài đã bốc -> câu chuyên môn / tình huống theo đúng bài ở màn kết quả
 		var name = (L.label ? L.label + (L.title ? ': ' + L.title : '') : L.title) + (L.volume ? ' (' + L.volume + ')' : '');
 		var unit = (L.unit_title ? (L.unit ? L.unit + ' ' : '') + L.unit_title : (L.unit || '')).replace(/\s+/g, ' ').trim();
 		if (unit.replace(/[^\p{L}\p{N}]/gu, '').toLowerCase() === ((L.label || '') + (L.title || '')).replace(/[^\p{L}\p{N}]/gu, '').toLowerCase()) { unit = ''; }
@@ -499,28 +501,47 @@
 		app.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'start' });
 	}
 	// 23/12/2026 (B3): các phần còn lại của bài thi theo hướng dẫn của Hội đồng (kiến thức chuyên môn, tình huống sư phạm).
+	// 23/12/2026 (VIỆC 3): chạy cả chế độ tự chọn; ưu tiên câu theo đúng bài đã bốc (Công Viên Chức biên soạn theo YCCĐ),
+	// không có thì dùng kho đề thi viết như trước. Chưa biết cấu trúc điểm (tự chọn) thì hiện cả hai phần, không ghi điểm.
 	function renderParts(box, total) {
-		var po = POS(); if (!box || !po || !(po.parts || []).length) { return; }
-		var tp = po.parts.filter(function (x) { return /giảng dạy/i.test(x.name); })[0];
-		var cm = po.parts.filter(function (x) { return /chuyên môn/i.test(x.name); })[0];
-		var th = po.parts.filter(function (x) { return /tình huống/i.test(x.name); })[0];
-		box.innerHTML = '<div class="tp-facts" style="margin-top:14px"><b>Bài thi của vị trí: ' + esc(po.parts.map(function (x) { return x.name + ' ' + x.points; }).join(' + ')) + ' điểm.</b>'
+		if (!box) { return; }
+		var po = POS(), L = S.lesson || null, parts = po && (po.parts || []).length ? po.parts : null;
+		var tp = null, cm = null, th = null;
+		if (parts) {
+			tp = parts.filter(function (x) { return /giảng dạy/i.test(x.name); })[0];
+			cm = parts.filter(function (x) { return /chuyên môn/i.test(x.name); })[0];
+			th = parts.filter(function (x) { return /tình huống/i.test(x.name); })[0];
+		} else if (S.subject && S.grade) {
+			cm = { name: 'Kiểm tra kiến thức chuyên môn' }; th = { name: 'Giải quyết tình huống sư phạm' };
+		}
+		var head = parts ? '<b>Bài thi của vị trí: ' + esc(parts.map(function (x) { return x.name + ' ' + x.points; }).join(' + ')) + ' điểm.</b>'
 			+ (tp ? '<p style="margin:6px 0 0">Phần giảng vừa tập: ' + total + '/100 → quy đổi ≈ <b>' + (Math.round(total * tp.points / 100 * 2) / 2) + '/' + tp.points + '</b> điểm (tự chấm, tham khảo).</p>' : '')
-			+ ((cm || th) ? '<div id="tp-pq"><p class="tp-note">Đang lấy câu luyện…</p></div>' : '') + '</div>';
-		if (!cm && !th) { return; }
-		fetch(C.ajax + '?action=cvc_tp_position&vt=' + po.id, { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) {
-			var d = j && j.success ? j.data : {}, out = $('#tp-pq'); if (!out) { return; }
-			function one(list, part, key) {
-				if (!part) { return ''; }
-				if (!list || !list.length) { return '<div class="tp-act"><h4>' + esc(part.name) + ' · ' + part.points + ' điểm</h4><p class="tp-note">Chưa có câu luyện đúng môn trong kho – ôn mục tiêu, yêu cầu cần đạt và phương pháp dạy học của môn.</p></div>'; }
-				var q = list[Math.floor(Math.random() * list.length)];
-				return '<div class="tp-act" data-pk="' + key + '"><h4>' + esc(part.name) + ' · ' + part.points + ' điểm</h4><p style="white-space:pre-line">' + esc(q.text) + '</p>'
-					+ '<p style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 0"><a class="tp-btn is-gold" href="' + esc(C.eg + (C.eg.indexOf('?') < 0 ? '?' : '&') + 'de=' + encodeURIComponent(q.set) + '&cau=' + q.id) + '">Viết câu trả lời – AI chấm theo hướng dẫn chấm</a><button type="button" class="tp-btn is-ghost" data-swap="' + key + '">Đổi câu</button></p>'
-					+ '<p class="tp-note">Câu luyện từ kho đề thi viết của Công Viên Chức (cùng cấp học' + (key === 'cm' ? ', cùng môn' : '') + '), không phải câu của Hội đồng.</p></div>';
+			: '<b>Các phần thi thường đi kèm phần giảng</b><p style="margin:6px 0 0" class="tp-note">Mỗi kỳ thi có cấu trúc điểm riêng (xem hướng dẫn của Hội đồng nơi bạn thi). Nhiều kỳ thi giảng tiểu học, THCS có thêm phần kiểm tra kiến thức chuyên môn và giải quyết tình huống sư phạm – tập luôn cả hai:</p>';
+		if (!cm && !th) { if (parts) { box.innerHTML = '<div class="tp-facts" style="margin-top:14px">' + head + '</div>'; } return; }
+		box.innerHTML = '<div class="tp-facts" style="margin-top:14px">' + head + '<div id="tp-pq"><p class="tp-note">Đang lấy câu luyện…</p></div></div>';
+		function get(url) { return fetch(url, { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) { return j && j.success ? j.data : null; }).catch(function () { return null; }); }
+		var q1 = (L && L.key) || (S.subject && S.grade) ? get(C.ajax + '?action=cvc_tp_lesson&bai=' + encodeURIComponent((L && L.key) || '') + '&lop=' + (S.grade || '') + '&mon=' + encodeURIComponent(S.subject || '')) : Promise.resolve(null);
+		var q2 = po ? get(C.ajax + '?action=cvc_tp_position&vt=' + po.id) : Promise.resolve(null);
+		Promise.all([q1, q2]).then(function (r) {
+			var ld = r[0] || {}, pd = r[1] || {}, own = ld.lesson || {}, bank = ld.bank || {}, out = $('#tp-pq'); if (!out) { return; }
+			function pickList(k) {
+				if ((own[k] || []).length) { return { list: own[k], lesson: true }; }
+				if (po && (pd[k] || []).length) { return { list: pd[k], lesson: false }; }
+				return { list: bank[k] || [], lesson: false };
 			}
-			function paint() { out.innerHTML = one(d.cm, cm, 'cm') + one(d.th, th, 'th'); $$('[data-swap]', out).forEach(function (b) { b.addEventListener('click', paint); }); }
+			function one(part, key) {
+				if (!part) { return ''; }
+				var src = pickList(key), pts = part.points ? ' · ' + part.points + ' điểm' : '';
+				if (!src.list.length) { return '<div class="tp-act"><h4>' + esc(part.name) + pts + '</h4><p class="tp-note">Chưa có câu luyện đúng bài, đúng môn trong kho – ôn mục tiêu, yêu cầu cần đạt và phương pháp dạy học của bài.</p></div>'; }
+				var q = src.list[Math.floor(Math.random() * src.list.length)];
+				var url = C.eg + (C.eg.indexOf('?') < 0 ? '?' : '&') + (src.lesson || !q.set ? '' : 'de=' + encodeURIComponent(q.set) + '&') + 'cau=' + q.id;
+				return '<div class="tp-act" data-pk="' + key + '"><h4>' + esc(part.name) + pts + (src.lesson ? ' <small class="tp-note">· theo bài vừa bốc</small>' : '') + '</h4><p style="white-space:pre-line;overflow-wrap:anywhere">' + esc(q.text) + '</p>'
+					+ '<p style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 0"><a class="tp-btn is-gold" href="' + esc(url) + '">Viết câu trả lời – AI chấm</a>' + (src.list.length > 1 ? '<button type="button" class="tp-btn is-ghost" data-swap="' + key + '">Đổi câu</button>' : '') + '</p>'
+					+ '<p class="tp-note">' + (src.lesson ? esc(ld.label || 'Câu luyện do Công Viên Chức biên soạn theo yêu cầu cần đạt, không phải đề của Hội đồng.') : 'Câu luyện từ kho đề thi viết của Công Viên Chức (cùng cấp học' + (key === 'cm' ? ', cùng môn' : '') + '), không phải câu của Hội đồng.') + '</p></div>';
+			}
+			function paint() { out.innerHTML = one(cm, 'cm') + one(th, 'th'); $$('[data-swap]', out).forEach(function (b) { b.addEventListener('click', paint); }); }
 			paint();
-		}).catch(function () { var out = $('#tp-pq'); if (out) { out.innerHTML = ''; } });
+		});
 	}
 	function sizeText(blob) { return blob.size >= 1048576 ? Math.round(blob.size / 1048576) + ' MB' : Math.max(1, Math.round(blob.size / 1024)) + ' KB'; }
 	function shareVideo(blob) {

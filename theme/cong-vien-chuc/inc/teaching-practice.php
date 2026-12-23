@@ -67,6 +67,23 @@ function cvc_tp_position(): void {
 	! empty( $raw['ok'] ) ? wp_send_json_success( (array) ( $raw['data']['data'] ?? array() ) ) : wp_send_json_error( array( 'message' => 'Chưa tải được câu luyện.' ) );
 }
 
+// 23/12/2026 (VIỆC 3): câu chuyên môn + tình huống theo đúng bài đã bốc (khoá bài mục lục SGK); thiếu thì kho đề viết cùng cấp / môn.
+add_action( 'wp_ajax_cvc_tp_lesson', 'cvc_tp_lesson' );
+add_action( 'wp_ajax_nopriv_cvc_tp_lesson', 'cvc_tp_lesson' );
+function cvc_tp_lesson(): void {
+	$key   = preg_replace( '/[^0-9-]/', '', wp_unslash( (string) ( $_GET['bai'] ?? '' ) ) ); // phpcs:ignore WordPress.Security.NonceVerification
+	$grade = absint( $_GET['lop'] ?? 0 ); // phpcs:ignore WordPress.Security.NonceVerification
+	$subj  = sanitize_title( wp_unslash( (string) ( $_GET['mon'] ?? '' ) ) ); // phpcs:ignore WordPress.Security.NonceVerification
+	if ( ! preg_match( '/^\d{1,8}(-\d{1,4}){1,2}$/', (string) $key ) ) {
+		$key = '';
+	}
+	if ( '' === $key && ( $grade < 1 || '' === $subj ) ) {
+		wp_send_json_error( array( 'message' => 'Chưa có bài.' ) );
+	}
+	$raw = cvc_ci_api( '/api/teaching-practice/lesson', array_filter( array( 'key' => $key, 'grade' => $grade ?: null, 'subject' => $subj ) ), null, 15, 600 );
+	! empty( $raw['ok'] ) ? wp_send_json_success( (array) ( $raw['data']['data'] ?? array() ) ) : wp_send_json_error( array( 'message' => 'Chưa tải được câu luyện.' ) );
+}
+
 add_action( 'wp_ajax_cvc_tp_event', 'cvc_tp_event' );
 add_action( 'wp_ajax_nopriv_cvc_tp_event', 'cvc_tp_event' );
 function cvc_tp_event(): void {
