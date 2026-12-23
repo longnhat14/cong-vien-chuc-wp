@@ -230,6 +230,12 @@ function cvc_render_round2_info( array $info ): void {
 	echo '</div>';
 }
 
+/** So sánh bỏ dấu câu / khoảng trắng (ẩn dòng chủ đề trùng tên bài). */
+function cvc_round2_same( string $a, string $b ): bool {
+	$k = static fn ( string $s ): string => (string) preg_replace( '/[^\p{L}\p{N}]+/u', '', mb_strtolower( $s ) );
+	return $k( $a ) === $k( $b );
+}
+
 function cvc_render_round2_lessons( array $sec, array $info ): void {
 	$p     = is_array( $info['practice'] ?? null ) ? $info['practice'] : array();
 	$lv    = cvc_round2_level( (string) ( $sec['code'] ?? '' ) );
@@ -251,8 +257,15 @@ function cvc_render_round2_lessons( array $sec, array $info ): void {
 			if ( preg_match( '/^sách giáo khoa/iu', $note ) ) {
 				$note = '';
 			}
-			echo '<li class="px-4 py-2 text-sm text-ink"><b>' . esc_html( (string) ( $l['label'] ?? '' ) ) . '</b>' . ( '' !== (string) ( $l['title'] ?? '' ) ? ': ' . esc_html( (string) $l['title'] ) : '' );
+			$ttl  = '' !== (string) ( $l['title'] ?? '' ) ? (string) $l['title'] : (string) ( $l['toc_title'] ?? '' );
+			$unit = trim( (string) ( $l['unit'] ?? '' ) );
+			if ( '' !== $unit && cvc_round2_same( $unit, (string) ( $l['label'] ?? '' ) . ' ' . $ttl ) ) {
+				$unit = '';
+			}
+			echo '<li class="px-4 py-2 text-sm text-ink"><b>' . esc_html( (string) ( $l['label'] ?? '' ) ) . '</b>' . ( '' !== $ttl ? ': ' . esc_html( $ttl ) : '' );
 			echo ! empty( $l['volume'] ) ? ' <span class="text-[11px] text-ink-muted">(' . esc_html( (string) $l['volume'] ) . ')</span>' : '';
+			echo ! empty( $l['page'] ) ? ' <span class="text-[11px] text-ink-muted">· trang ' . esc_html( (string) $l['page'] ) . '</span>' : '';
+			echo '' !== $unit ? '<span class="block text-[11px] text-ink-muted mt-0.5">' . esc_html( $unit ) . '</span>' : '';
 			echo '' !== $note ? '<span class="block text-[11px] text-ink-muted mt-0.5">' . esc_html( $note ) . '</span>' : '';
 			echo '</li>';
 		}
