@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // Tăng số này khi thêm/sửa rewrite rule để buộc flush lại đúng 1 lần.
-const CVC_REWRITE_VERSION = '59'; // 23/12/2026: /ung-vien-tieu-bieu/; /tuyen-dung/cong-tac-vien-cong-vien-chuc/; /dang-ky-giao-vien-gop-y/. /dang-ky-giao-vien-gop-y/. 22/12/2026: /phong-tap-giang/, /the-on-yeu-cau-can-dat/, /bai-mau-cham/, /lo-trinh-on-thi-viet/, /nang-luc-so/, /tinh-huong-su-pham/..., /khung-tra-loi-nghiep-vu/{slug}/, /yeu-cau-can-dat/
+const CVC_REWRITE_VERSION = '60'; // 23/12/2026: /de-thi-thu-tu-luan/ (danh sách đề); /ung-vien-tieu-bieu/; /tuyen-dung/cong-tac-vien-cong-vien-chuc/; /dang-ky-giao-vien-gop-y/. /dang-ky-giao-vien-gop-y/. 22/12/2026: /phong-tap-giang/, /the-on-yeu-cau-can-dat/, /bai-mau-cham/, /lo-trinh-on-thi-viet/, /nang-luc-so/, /tinh-huong-su-pham/..., /khung-tra-loi-nghiep-vu/{slug}/, /yeu-cau-can-dat/
 
 /**
  * Section hợp lệ của /tai-khoan/{section}/ (Phase 10) - map slug tiếng
@@ -102,6 +102,7 @@ function cvc_register_rewrite_rules(): void {
 	add_rewrite_rule( '^bo-de-pdf/page/([0-9]+)/?$', 'index.php?cvc_page=pdf-sets&cvc_paged=$matches[1]', 'top' );
 	add_rewrite_rule( '^bo-de-pdf/([a-z0-9-]+)/?$', 'index.php?cvc_page=pdf-set-detail&cvc_pdf_slug=$matches[1]', 'top' );
 	add_rewrite_rule( '^bo-de-pdf/?$', 'index.php?cvc_page=pdf-sets', 'top' );
+	add_rewrite_rule( '^de-thi-thu-tu-luan/?$', 'index.php?cvc_page=essay-sets', 'top' ); // 23/12/2026 danh sách đề tự luận
 	add_rewrite_rule( '^de-thi-thu-tu-luan/([a-z0-9-]+)/?$', 'index.php?cvc_page=essay-set&cvc_essay_slug=$matches[1]', 'top' ); // 22/12/2026 đề tự luận mẫu
 	add_rewrite_rule( '^sitemap-de-thi-tu-luan\.xml$', 'index.php?cvc_sitemap=de-thi-tu-luan', 'top' );
 	add_rewrite_rule( '^tinh-huong-su-pham/?$', 'index.php?cvc_page=teaching', 'top' ); // 22/12/2026 kho tình huống sư phạm
@@ -630,6 +631,7 @@ function cvc_template_include( string $template ): string {
 		'saved-questions'       => 'template-saved-questions.php',
 		'pdf-sets'              => 'template-pdf-sets.php',
 		'pdf-set-detail'        => 'template-pdf-set-detail.php',
+		'essay-sets'            => 'template-essay-sets.php',
 		'essay-set'             => 'template-essay-set.php',
 		'teaching'              => 'template-teaching.php',
 		'answer-framework'      => 'template-answer-framework.php',

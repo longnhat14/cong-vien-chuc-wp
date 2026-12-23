@@ -60,7 +60,7 @@ $desc     = 'Đề thi thử tự luận ' . $label . ( '' !== $prov ? ' ' . $pr
 
 $crumbs = array(
 	array( 'label' => 'Trang chủ', 'url' => home_url( '/' ) ),
-	array( 'label' => 'Tuyển dụng', 'url' => home_url( '/tuyen-dung/' ) ),
+	array( 'label' => 'Đề thi thử tự luận', 'url' => home_url( '/de-thi-thu-tu-luan/' ) ),
 );
 if ( '' !== $rec_url ) {
 	$crumbs[] = array( 'label' => mb_strimwidth( (string) ( $rec['title'] ?? '' ), 0, 60, '…' ), 'url' => $rec_url );

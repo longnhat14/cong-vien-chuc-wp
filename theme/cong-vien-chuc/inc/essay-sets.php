@@ -48,6 +48,7 @@ function cvc_essay_sitemap_render(): void {
 	header( 'Content-Type: application/xml; charset=utf-8' );
 	header( 'X-Robots-Tag: noindex, follow' );
 	echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
+	echo "\t<url><loc>" . esc_url( home_url( '/de-thi-thu-tu-luan/' ) ) . "</loc></url>\n"; // 23/12/2026 trang danh sách
 	foreach ( $rows as $r ) {
 		$slug = (string) ( $r['slug'] ?? '' );
 		if ( '' === $slug ) {
