@@ -80,7 +80,7 @@ get_header();
 			<p class="esl-lead"><?php echo esc_html( $desc ); ?></p>
 			<?php if ( $total ) : ?>
 				<ul class="esl-facts">
-					<li><b><?php echo (int) $total; ?></b><span>đề</span></li>
+					<li><b><?php echo (int) $total + (int) ( $data['exam_only'] ?? 0 ); ?></b><span>đề</span></li>
 					<li><b><?php echo (int) $n_pos; ?></b><span>vị trí</span></li>
 					<li><b><?php echo (int) count( $groups ); ?></b><span>kỳ thi</span></li>
 				</ul>
@@ -145,6 +145,9 @@ get_header();
 										<?php foreach ( $sets as $j => $s ) : ?>
 											<a class="esl-set" href="<?php echo esc_url( cvc_essay_set_url( (string) $s['slug'] ) ); ?>" title="<?php echo esc_attr( (string) ( $s['seo_title'] ?? '' ) ); ?>">Đề số <?php echo (int) ( $s['variant'] ?? ( $j + 1 ) ); ?></a>
 										<?php endforeach; ?>
+										<?php if ( ! empty( $pos['more'] ) && ! empty( $sets[0]['slug'] ) ) : ?>
+											<a class="esl-set esl-more-set" href="<?php echo esc_url( cvc_ee_url( (string) $sets[0]['slug'] ) ); ?>">+<?php echo (int) $pos['more']; ?> đề trong phòng thi</a>
+										<?php endif; ?>
 									</div>
 								</li>
 							<?php endforeach; ?>
@@ -197,6 +200,7 @@ get_header();
 .esl-pname span{color:#55657a;font-size:14px}
 .esl-sets{display:flex;flex-wrap:wrap;gap:6px}
 .esl-set{display:inline-block;padding:7px 12px;border-radius:8px;border:1px solid #c9a05a;background:#fbf7ee;color:#14365a;font-weight:700;font-size:14.5px;text-decoration:none;white-space:nowrap}
+.esl-more-set{background:#14365a;border-color:#14365a;color:#fff}
 .esl-set:hover,.esl-set:focus-visible{background:#14365a;border-color:#14365a;color:#fff;outline:none}
 .esl-more ul{margin:0;padding-left:18px}
 .esl-more li{margin:6px 0}

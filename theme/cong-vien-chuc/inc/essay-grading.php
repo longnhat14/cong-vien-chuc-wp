@@ -169,8 +169,13 @@ function cvc_ee_start(): void {
 		wp_safe_redirect( cvc_login_url( $back ) );
 		exit;
 	}
-	$res = ( new CVC_Api_Client( null, 15 ) )->post( '/api/essay-exams', array( 'essay_set_id' => absint( $_POST['set_id'] ?? 0 ) ), $token );
+	$res = ( new CVC_Api_Client( null, 15 ) )->post( '/api/essay-exams', array( 'essay_set_id' => absint( $_POST['set_id'] ?? 0 ), 'exact' => ! empty( $_POST['exact'] ) ), $token );
 	cvc_verify_redirect_if_required( $res, $back );
+	// 23/12/2026: thu phí 'essay_exam' - hết số đề miễn phí -> trang gói ôn thi.
+	if ( 402 === (int) ( $res['status'] ?? 0 ) && function_exists( 'cvc_paywall_url' ) ) {
+		cvc_redirect_with_notice( cvc_paywall_url( 'essay_exam', $back ), 'info', (string) ( $res['data']['message'] ?? 'Bạn đã làm hết số đề miễn phí trong phòng thi.' ), null );
+		return;
+	}
 	$id = (int) ( $res['data']['data']['id'] ?? 0 );
 	if ( empty( $res['ok'] ) || $id <= 0 ) {
 		cvc_redirect_with_notice( $back, 'error', cvc_api_error_message( $res ), null );

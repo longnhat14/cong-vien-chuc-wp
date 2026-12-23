@@ -26,30 +26,28 @@ if ( '' !== $slug ) {
 	$set = ! empty( $r['ok'] ) && is_array( $r['data']['data'] ?? null ) ? (array) $r['data']['data'] : null;
 }
 // 22/12/2026: lượt vào phòng thi hôm nay — báo trước thay vì để thí sinh bấm rồi mới bị chặn.
+// 23/12/2026: lưới "Đề số 1…N" của vị trí (trạng thái từng đề với người dùng + khóa thu phí essay_exam).
 $ee_quota = null;
+$ee_pos   = null;
 if ( $exam_id <= 0 && $set && $token ) {
-	$r = ( new CVC_Api_Client( null, 15 ) )->get( '/api/essay-exams', array(), $token );
-	if ( ! empty( $r['ok'] ) ) {
-		$q        = (array) ( $r['data']['data'] ?? array() );
-		$resume   = null;
-		$done     = null;
-		foreach ( (array) ( $q['items'] ?? array() ) as $it ) {
-			if ( $slug !== (string) ( $it['set']['slug'] ?? '' ) ) {
-				continue;
-			}
-			if ( 'in_progress' === ( $it['status'] ?? '' ) ) {
-				$resume = $resume ?? (int) $it['id'];
-			} elseif ( null === $done ) {
-				$done = $it; // mới nhất trước
+	$r = ( new CVC_Api_Client( null, 15 ) )->get( '/api/essay-exams/position/' . (int) $set['id'], array(), $token );
+	if ( ! empty( $r['ok'] ) && is_array( $r['data']['data'] ?? null ) ) {
+		$ee_pos = (array) $r['data']['data'];
+		$cur    = array();
+		foreach ( (array) ( $ee_pos['items'] ?? array() ) as $it ) {
+			if ( (int) ( $it['id'] ?? 0 ) === (int) $set['id'] ) {
+				$cur = (array) $it;
 			}
 		}
+		$q        = (array) ( $ee_pos['quota'] ?? array() );
 		$ee_quota = array(
 			'per_day'   => (int) ( $q['per_day'] ?? 1 ),
 			'started'   => (int) ( $q['started_today'] ?? 0 ),
 			'unlimited' => ! empty( $q['unlimited'] ),
-			'can_start' => array_key_exists( 'can_start', $q ) ? ! empty( $q['can_start'] ) : ( (int) ( $q['started_today'] ?? 0 ) < (int) ( $q['per_day'] ?? 1 ) ),
-			'resume'    => $resume,
-			'done'      => $done,
+			'can_start' => ! empty( $q['can_start'] ),
+			'resume'    => ! empty( $cur['resume'] ) ? (int) $cur['resume'] : null,
+			'done'      => ! empty( $cur['best'] ) ? array( 'score' => $cur['best']['score'], 'max' => $cur['best']['max'] ) : ( 'done' === ( $cur['state'] ?? '' ) ? array( 'score' => null, 'max' => null ) : null ),
+			'locked'    => ! empty( $cur['locked'] ),
 		);
 	}
 }
@@ -95,6 +93,49 @@ cvc_tc_styles();
 				<section class="pds-box"><h2>Không tìm thấy đề</h2><p><a href="<?php echo esc_url( cvc_tc_url() ); ?>">Xem kho ôn thi viết</a></p></section>
 			<?php else : ?>
 				<?php $n_q = array_sum( array_map( static fn ( $p ) => count( (array) ( $p['questions'] ?? array() ) ), (array) $set['parts'] ) ); $tot = array_sum( array_map( static fn ( $p ) => (float) ( $p['points'] ?? 0 ), (array) $set['parts'] ) ); ?>
+				<?php if ( $ee_pos && count( (array) ( $ee_pos['items'] ?? array() ) ) > 1 ) : ?>
+					<?php $pw = (array) ( $ee_pos['paywall'] ?? array() ); ?>
+					<section class="pds-box ee-pick" aria-labelledby="ee-pick-h">
+						<h2 id="ee-pick-h">Chọn đề – <?php echo esc_html( (string) ( $ee_pos['position']['label'] ?? '' ) ); ?></h2>
+						<p class="es-muted"><?php echo (int) count( (array) $ee_pos['items'] ); ?> đề cùng cấu trúc kỳ thi, mỗi đề một bộ câu khác nhau. Làm lần lượt để phủ hết đề cương.
+							<?php if ( ! empty( $pw['active'] ) && empty( $pw['unlocked'] ) ) : ?>
+								Bạn được làm miễn phí <b><?php echo (int) $pw['free']; ?> đề</b> (đã dùng <?php echo (int) min( (int) $pw['used'], (int) $pw['free'] ); ?>); đề đã làm luôn làm lại được.
+							<?php endif; ?>
+						</p>
+						<ol class="ee-grid">
+							<?php foreach ( (array) $ee_pos['items'] as $it ) : ?>
+								<?php
+								$is_cur = (int) $it['id'] === (int) $set['id'];
+								$st     = (string) ( $it['state'] ?? 'new' );
+								if ( ! empty( $it['locked'] ) ) {
+									$txt = '🔒 Cần gói';
+									$cls = 'is-locked';
+								} elseif ( 'in_progress' === $st ) {
+									$txt = 'Đang làm';
+									$cls = 'is-open';
+								} elseif ( 'done' === $st ) {
+									$txt = ! empty( $it['best'] ) ? 'Đã làm · ' . rtrim( rtrim( number_format( (float) $it['best']['score'], 2, ',', '' ), '0' ), ',' ) . '/' . (int) $it['best']['max'] : 'Đã làm';
+									$cls = 'is-done';
+								} else {
+									$txt = 'Chưa làm';
+									$cls = 'is-new';
+								}
+								?>
+								<li><a class="ee-cell <?php echo esc_attr( $cls . ( $is_cur ? ' is-cur' : '' ) ); ?>" href="<?php echo esc_url( cvc_ee_url( (string) $it['slug'] ) ); ?>"<?php echo $is_cur ? ' aria-current="page"' : ''; ?>><b>Đề số <?php echo (int) $it['number']; ?></b><span><?php echo esc_html( $txt ); ?></span></a></li>
+							<?php endforeach; ?>
+						</ol>
+					</section>
+					<style>
+					.ee-grid{list-style:none;margin:10px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+					.ee-cell{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border:1px solid #d8dfe8;border-radius:10px;background:#fff;color:#14365a;text-decoration:none;min-height:56px}
+					.ee-cell b{font-size:15.5px}.ee-cell span{font-size:13.5px;color:#55657a;font-variant-numeric:tabular-nums}
+					.ee-cell.is-done{background:#eef7f0;border-color:#b9dcc2}.ee-cell.is-done span{color:#1e6b34}
+					.ee-cell.is-open{background:#fff6e5;border-color:#ecd3a0}.ee-cell.is-open span{color:#6b4a12}
+					.ee-cell.is-locked{background:#f4f5f7;color:#6b7686}
+					.ee-cell.is-cur{outline:2px solid #c9a05a;outline-offset:1px;border-color:#c9a05a}
+					.ee-cell:hover,.ee-cell:focus-visible{border-color:#14365a;outline:2px solid #c9a05a;outline-offset:1px}
+					</style>
+				<?php endif; ?>
 				<section class="pds-box">
 					<h2>Trước khi vào phòng thi</h2>
 					<ul>
@@ -106,13 +147,16 @@ cvc_tc_styles();
 						<li>Không mở dàn ý trong lúc thi để kết quả phản ánh đúng sức mình.</li>
 					</ul>
 					<?php if ( $ee_quota && $ee_quota['done'] && ! $ee_quota['resume'] ) : ?>
-						<p class="ee-quota" role="status"><b>Bạn đã làm đề này<?php echo ! empty( $ee_quota['done']['started_at'] ) ? ' ngày ' . esc_html( wp_date( 'd/m/Y', strtotime( (string) $ee_quota['done']['started_at'] ) ) ) : ''; ?><?php echo null !== ( $ee_quota['done']['score'] ?? null ) ? esc_html( ' (' . cvc_essay_pts( $ee_quota['done']['score'] ) . '/' . cvc_essay_pts( $ee_quota['done']['max'] ) . ')' ) : ''; ?>.</b> Lần này hệ thống ưu tiên đề khác cùng vị trí mà bạn chưa làm; nếu chưa có đề khác, Phần I, II giống lần trước và Phần III đổi sang tình huống mới — khi đó điểm được ghi là <b>làm lại</b> — vẫn xem được nhận xét nhưng không tính là bài tốt nhất trong lộ trình, vì bạn đã biết trước một phần đề.</p>
+						<p class="ee-quota" role="status"><b>Bạn đã làm đề này<?php echo null !== ( $ee_quota['done']['score'] ?? null ) ? esc_html( ' (tốt nhất ' . cvc_essay_pts( $ee_quota['done']['score'] ) . '/' . cvc_essay_pts( $ee_quota['done']['max'] ) . ')' ) : ''; ?>.</b> Nên chọn một đề chưa làm ở trên. Nếu làm lại đề này, Phần I, II giống lần trước, Phần III đổi sang tình huống mới và điểm được ghi là <b>làm lại</b> (không tính là bài tốt nhất trong lộ trình, vì bạn đã biết trước một phần đề).</p>
 					<?php endif; ?>
 					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
-						<input type="hidden" name="action" value="cvc_ee_start"><input type="hidden" name="de" value="<?php echo esc_attr( $slug ); ?>"><input type="hidden" name="set_id" value="<?php echo (int) $set['id']; ?>">
+						<input type="hidden" name="action" value="cvc_ee_start"><input type="hidden" name="de" value="<?php echo esc_attr( $slug ); ?>"><input type="hidden" name="set_id" value="<?php echo (int) $set['id']; ?>"><input type="hidden" name="exact" value="1">
 						<?php wp_nonce_field( 'cvc_ee_start', 'cvc_ee_nonce' ); ?>
 						<?php if ( $ee_quota && $ee_quota['resume'] ) : ?>
 							<a class="ee-btn" href="<?php echo esc_url( cvc_ee_url( '', (int) $ee_quota['resume'] ) ); ?>">Tiếp tục bài đang làm</a>
+						<?php elseif ( $ee_quota && ! empty( $ee_quota['locked'] ) ) : ?>
+							<p class="ee-quota" role="status"><b>Bạn đã làm hết số đề miễn phí trong phòng thi.</b> Mua gói tháng để làm tiếp đề này và các đề còn lại; đề đã làm vẫn làm lại được miễn phí, trang đề có dàn ý vẫn xem miễn phí.</p>
+							<a class="ee-btn" href="<?php echo esc_url( function_exists( 'cvc_paywall_url' ) ? cvc_paywall_url( 'essay_exam', $self ) : home_url( '/goi-on-thi/' ) ); ?>">Xem gói ôn thi</a>
 						<?php elseif ( $ee_quota && ! $ee_quota['can_start'] ) : ?>
 							<p class="ee-quota" role="status"><b>Hôm nay bạn đã dùng <?php echo (int) $ee_quota['started']; ?>/<?php echo (int) $ee_quota['per_day']; ?> lượt vào phòng thi.</b> Lượt mới mở lúc 0h. Trong lúc chờ, hãy luyện từng câu của đề này — mỗi câu vẫn được chấm điểm và gợi ý viết lại.</p>
 							<a class="ee-btn" href="<?php echo esc_url( cvc_essay_set_url( $slug ) ); ?>">Luyện từng câu của đề</a>
