@@ -33,6 +33,25 @@ if ( 0 === $sub_id && '' !== $slug ) {
 		}
 	}
 }
+// 23/12/2026 (VIỆC 3): mở thẳng 1 câu (?cau=) không cần đề – câu theo bài SGK của phòng tập giảng.
+if ( 0 === $sub_id && null === $q && $qid > 0 ) {
+	$r = cvc_ci_api( '/api/essay-questions/' . $qid, array(), null, 15, 600 );
+	$x = ! empty( $r['ok'] ) && is_array( $r['data']['data'] ?? null ) ? (array) $r['data']['data'] : null;
+	if ( $x ) {
+		$lsn = is_array( $x['lesson'] ?? null ) ? $x['lesson'] : null;
+		$q   = array(
+			'id'        => (int) $x['id'],
+			'label'     => 'Câu hỏi',
+			'points'    => (float) $x['points'],
+			'question'  => (string) $x['question'],
+			'part_name' => $kinds[ (string) ( $x['part_kind'] ?? '' ) ] ?? 'Câu tự luận',
+			'context'   => $lsn ? trim( (string) ( $x['subject'] ?? '' ) . ' lớp ' . (int) $lsn['grade'] . ' · ' . (string) $lsn['title'] . ( '' !== (string) $lsn['book'] ? ' (' . (string) $lsn['book'] . ')' : '' ) ) : '',
+			'note'      => (string) ( $x['label'] ?? '' ),
+			'lesson'    => (bool) $lsn,
+		);
+		$slug = '';
+	}
+}
 $sub  = null;
 $hist = array();
 if ( $token ) {
@@ -130,9 +149,10 @@ cvc_tc_styles();
 					<section class="pds-box"><h2>Chọn câu hỏi để viết</h2><p>Mở một <a href="<?php echo esc_url( cvc_tc_url() ); ?>">đề thi thử tự luận</a> hoặc đề theo vị trí của bạn, rồi bấm "Viết bài và nhận chấm" dưới câu hỏi.</p></section>
 
 				<?php else : ?>
-					<?php $mins = cvc_eg_minutes( (float) $q['points'] ); ?>
+					<?php $mins = ! empty( $q['lesson'] ) ? 7 : cvc_eg_minutes( (float) $q['points'] ); ?>
 					<section class="pds-box">
-						<p class="es-muted"><?php echo esc_html( (string) ( $set['seo_title'] ?? $set['title'] ?? '' ) ); ?> · <?php echo esc_html( (string) $q['part_name'] ); ?></p>
+						<p class="es-muted"><?php echo esc_html( (string) ( $set['seo_title'] ?? $set['title'] ?? ( $q['context'] ?? '' ) ) ); ?> · <?php echo esc_html( (string) $q['part_name'] ); ?></p>
+						<?php if ( '' !== (string) ( $q['note'] ?? '' ) ) : ?><p class="es-muted"><b><?php echo esc_html( (string) $q['note'] ); ?></b></p><?php endif; ?>
 						<p class="eg-q"><b><?php echo esc_html( (string) $q['label'] . ' (' . cvc_essay_pts( $q['points'] ) . ').' ); ?></b> <?php echo nl2br( esc_html( cvc_essay_math( (string) $q['question'] ) ) ); ?></p>
 						<form class="eg-form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 							<input type="hidden" name="action" value="cvc_eg_submit">
@@ -140,7 +160,7 @@ cvc_tc_styles();
 							<input type="hidden" name="cau" value="<?php echo (int) $qid; ?>">
 							<input type="hidden" name="set_id" value="<?php echo (int) ( $set['id'] ?? 0 ); ?>">
 							<?php wp_nonce_field( 'cvc_eg_submit', 'cvc_eg_nonce' ); ?>
-							<div class="eg-bar"><span>Thời gian gợi ý: <b><?php echo (int) $mins; ?> phút</b> (theo tỷ lệ điểm trên đề 180 phút)</span><span><button type="button" class="eg-btn is-ghost" data-eg-timer data-min="<?php echo (int) $mins; ?>">Bắt đầu tính giờ</button> <b data-eg-clock aria-live="off"></b></span></div>
+							<div class="eg-bar"><span>Thời gian gợi ý: <b><?php echo (int) $mins; ?> phút</b> <?php echo esc_html( ! empty( $q['lesson'] ) ? '(trả lời trong 5–7 phút như phần hỏi sau khi giảng)' : '(theo tỷ lệ điểm trên đề 180 phút)' ); ?></span><span><button type="button" class="eg-btn is-ghost" data-eg-timer data-min="<?php echo (int) $mins; ?>">Bắt đầu tính giờ</button> <b data-eg-clock aria-live="off"></b></span></div>
 							<div class="eg-ocr" data-eg-ocr data-nonce="<?php echo esc_attr( wp_create_nonce( 'cvc_eg_ocr' ) ); ?>" data-ajax="<?php echo esc_url( admin_url( 'admin-ajax.php' ) ); ?>">
 								<?php if ( $token ) : ?>
 									<label class="eg-ocr-btn" for="eg-ocr-file">📷 Viết tay trên giấy? Chụp bài (1–4 trang) để chép vào ô bài làm <small>(thử nghiệm)</small></label>

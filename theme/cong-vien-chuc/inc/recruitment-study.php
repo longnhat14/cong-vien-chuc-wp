@@ -267,6 +267,17 @@ function cvc_render_round2_lessons( array $sec, array $info ): void {
 			echo ! empty( $l['page'] ) ? ' <span class="text-[11px] text-ink-muted">· trang ' . esc_html( (string) $l['page'] ) . '</span>' : '';
 			echo '' !== $unit ? '<span class="block text-[11px] text-ink-muted mt-0.5">' . esc_html( $unit ) . '</span>' : '';
 			echo '' !== $note ? '<span class="block text-[11px] text-ink-muted mt-0.5">' . esc_html( $note ) . '</span>' : '';
+			// 23/12/2026 (VIỆC 3): câu chuyên môn & tình huống theo bài (Công Viên Chức biên soạn theo YCCĐ) -> trang viết + AI chấm.
+			$lq = is_array( $l['lq'] ?? null ) ? $l['lq'] : array();
+			if ( function_exists( 'cvc_eg_url' ) && ( ! empty( $lq['cm'] ) || ! empty( $lq['th'] ) ) ) {
+				$links = array();
+				foreach ( array( 'cm' => 'chuyên môn', 'th' => 'tình huống' ) as $k => $name ) {
+					if ( ! empty( $lq[ $k ] ) ) {
+						$links[] = '<a class="font-bold text-acc hover:underline" href="' . esc_url( cvc_eg_url( 0, '', (int) $lq[ $k ] ) ) . '" rel="nofollow">' . esc_html( $name ) . '</a>';
+					}
+				}
+				echo '<span class="block text-[11px] text-ink-muted mt-1" title="Câu luyện do Công Viên Chức biên soạn theo yêu cầu cần đạt, không phải đề của Hội đồng">✎ Câu chuyên môn &amp; tình huống của bài này: ' . implode( ' · ', $links ) . ' <span class="text-ink-muted">(câu luyện do Công Viên Chức biên soạn, không phải đề của Hội đồng)</span></span>';
+			}
 			echo '</li>';
 		}
 		echo '</ol></div>';
