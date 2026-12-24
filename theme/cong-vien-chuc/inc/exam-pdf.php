@@ -94,7 +94,7 @@ add_action( 'wp_ajax_nopriv_cvc_pdf_link', 'cvc_pdf_ajax_link' );
 /** @return array{0: string, 1: int, 2: string, 3: string} */
 function cvc_pdf_ajax_input(): array {
 	check_ajax_referer( 'cvc_pdf', 'nonce' );
-	$kind    = 'recruitment' === ( $_POST['kind'] ?? '' ) ? 'recruitment' : 'exam';
+	$kind    = in_array( $_POST['kind'] ?? '', array( 'recruitment', 'essay' ), true ) ? (string) $_POST['kind'] : 'exam'; // 24/12/2026: essay = đề thi thử tự luận
 	$id      = absint( $_POST['id'] ?? 0 );
 	$group   = preg_replace( '/[^a-z0-9_-]/', '', strtolower( (string) wp_unslash( $_POST['group'] ?? '' ) ) );
 	$variant = 'dap-an' === ( $_POST['variant'] ?? '' ) ? 'dap-an' : 'de';
@@ -107,6 +107,9 @@ function cvc_pdf_ajax_input(): array {
 
 function cvc_pdf_ajax_preview(): void {
 	[ $kind, $id, $group, $variant ] = cvc_pdf_ajax_input();
+	if ( 'essay' === $kind ) {
+		wp_send_json_error( array( 'message' => 'Đề tự luận xem trước ngay trên trang đề.' ), 422 );
+	}
 	$path   = '/api/' . ( 'recruitment' === $kind ? 'recruitments' : 'exams' ) . '/' . $id . '/pdf/preview';
 	$query  = array_filter( array( 'variant' => $variant, 'group' => $group ) );
 	$result = ( new CVC_Api_Client( null, 20 ) )->get( $path, $query, cvc_auth_token() );
@@ -122,12 +125,19 @@ function cvc_pdf_ajax_link(): void {
 	if ( null === $token ) {
 		wp_send_json_error( array( 'message' => 'Vui lòng đăng nhập để tải file.', 'login' => true ), 401 );
 	}
-	$path   = '/api/' . ( 'recruitment' === $kind ? 'recruitments' : 'exams' ) . '/' . $id . '/pdf/link';
-	$result = ( new CVC_Api_Client( null, 20 ) )->post( $path, array_filter( array( 'variant' => $variant, 'group' => $group ) ), $token );
+	if ( 'essay' === $kind ) {
+		$result = ( new CVC_Api_Client( null, 20 ) )->post( '/api/essay-sets/' . $id . '/pdf/link', array( 'kind' => 'dap-an' === $variant ? 'hdc' : 'de' ), $token );
+	} else {
+		$path   = '/api/' . ( 'recruitment' === $kind ? 'recruitments' : 'exams' ) . '/' . $id . '/pdf/link';
+		$result = ( new CVC_Api_Client( null, 20 ) )->post( $path, array_filter( array( 'variant' => $variant, 'group' => $group ) ), $token );
+	}
 	if ( ! $result['ok'] ) {
 		$status = (int) ( $result['status'] ?? 0 ) ?: 500;
 		if ( ! empty( $result['data']['verify_required'] ) ) {
 			wp_send_json_error( array( 'message' => (string) ( $result['data']['message'] ?? 'Vui lòng xác minh email trước khi tải đề PDF.' ), 'verify' => cvc_verify_email_url( (string) wp_parse_url( wp_get_referer() ?: home_url( '/' ), PHP_URL_PATH ) ) ), 403 );
+		}
+		if ( 402 === $status && function_exists( 'cvc_paywall_url' ) ) {
+			wp_send_json_error( array( 'message' => cvc_api_error_message( $result ), 'paywall' => cvc_paywall_url( 'essay' === $kind ? 'essay_exam' : 'pdf_download', (string) wp_parse_url( wp_get_referer() ?: home_url( '/' ), PHP_URL_PATH ) ) ), 402 );
 		}
 		wp_send_json_error( array( 'message' => cvc_api_error_message( $result ), 'login' => 401 === $status ), $status );
 	}

@@ -184,6 +184,8 @@ function cvc_essay_paper_css(): string {
 .cvp-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:calc(8px + env(safe-area-inset-top,0px)) 12px 8px;background:#0f2a4a;color:#fff}
 .cvp-bar b{font:700 15px Arial,sans-serif}
 .cvp-acts{display:flex;flex-wrap:wrap;gap:6px}
+.cvp-msg{flex-basis:100%;font:13px Arial,sans-serif;color:#f3d9a4}.cvp-msg:empty{display:none}
+.cvp-btn{font-family:Arial,sans-serif!important;line-height:1.2!important}
 .cvp-btn{display:inline-flex;align-items:center;gap:4px;padding:8px 12px;border-radius:8px;border:1px solid #c9a05a;background:#c9a05a;color:#0f2a4a;font:700 14px Arial,sans-serif;text-decoration:none;cursor:pointer}
 .cvp-btn.is-ghost{background:transparent;color:#fff;border-color:#ffffff66}
 .cvp-btn[aria-pressed="true"]{background:#fff;color:#0f2a4a;border-color:#fff}
@@ -209,17 +211,27 @@ function cvc_essay_paper_viewer( array $d, string $exam_url, bool $hdc = true, ?
 	if ( $thumb ) {
 		$html .= '<button type="button" class="cvp-thumb" data-cvp-open aria-label="Xem đề như đề thật (trang A4)">' . $de . '</button>';
 	}
-	$html .= '<div class="cvp-ov" id="cvp-ov" hidden role="dialog" aria-modal="true" aria-label="Xem trước đề thi">';
+	// 24/12/2026: tải PDF (tờ đề / hướng dẫn chấm theo tab đang xem) qua luồng tải PDF chung (inc/exam-pdf.php, kind=essay).
+	$pdf = null === $questions && ! empty( $d['id'] ) && function_exists( 'cvc_pdf_ajax_link' );
+	$cfg = '';
+	if ( $pdf ) {
+		$here = home_url( add_query_arg( array() ) );
+		$cfg  = ' data-ajax="' . esc_url( admin_url( 'admin-ajax.php' ) ) . '" data-nonce="' . esc_attr( wp_create_nonce( 'cvc_pdf' ) ) . '" data-id="' . (int) $d['id'] . '" data-login="' . esc_url( cvc_login_url( strtok( $here, '#' ) . '#xem-de' ) ) . '"';
+	}
+	$html .= '<div class="cvp-ov" id="cvp-ov" hidden role="dialog" aria-modal="true" aria-label="Xem trước đề thi"' . $cfg . '>';
 	$html .= '<div class="cvp-bar"><b>Đề thi thử số ' . (int) ( $d['variant'] ?? 1 ) . '</b><div class="cvp-acts">';
 	if ( $hdc ) {
 		$html .= '<button type="button" class="cvp-btn is-ghost" data-cvp-tab="de" aria-pressed="true">Đề thi</button><button type="button" class="cvp-btn is-ghost" data-cvp-tab="hdc" aria-pressed="false">Hướng dẫn chấm</button>';
 	}
 	$html .= '<button type="button" class="cvp-btn is-ghost" data-cvp-z="-1" aria-label="Thu nhỏ">−</button><button type="button" class="cvp-btn is-ghost" data-cvp-z="1" aria-label="Phóng to">+</button>';
 	$html .= '<button type="button" class="cvp-btn is-ghost" data-cvp-print>In</button>';
+	if ( $pdf ) {
+		$html .= '<button type="button" class="cvp-btn is-ghost" data-cvp-pdf title="File PDF có logo, mã QR làm bài trực tuyến">⬇ Tải PDF</button>';
+	}
 	if ( '' !== $exam_url ) {
 		$html .= '<a class="cvp-btn" href="' . esc_url( $exam_url ) . '">⏱ Làm đề này</a>';
 	}
-	$html .= '<button type="button" class="cvp-btn is-ghost" data-cvp-close aria-label="Đóng">✕</button></div></div>';
+	$html .= '<button type="button" class="cvp-btn is-ghost" data-cvp-close aria-label="Đóng">✕</button></div><span class="cvp-msg" data-cvp-msg role="status" aria-live="polite"></span></div>';
 	$html .= '<div class="cvp-scroll"><div class="cvp-zoom"><div class="cvp-sheet" data-cvp-sheet="de">' . $de . '</div>';
 	if ( $hdc ) {
 		$html .= '<div class="cvp-sheet" data-cvp-sheet="hdc" hidden>' . cvc_essay_paper( $d, 'hdc' ) . '</div>';
@@ -233,6 +245,10 @@ function cvc_essay_paper_viewer( array $d, string $exam_url, bool $hdc = true, ?
 		. 'document.querySelectorAll("[data-cvp-open]").forEach(function(b){b.addEventListener("click",function(){open(b.getAttribute("data-cvp-open")||"de");});});'
 		. 'ov.addEventListener("click",function(e){var t=e.target.closest("button");if(!t)return;if(t.hasAttribute("data-cvp-close"))close();else if(t.hasAttribute("data-cvp-tab"))tab(t.getAttribute("data-cvp-tab"));else if(t.hasAttribute("data-cvp-z")){z=Math.max(.5,Math.min(1.6,z+0.15*(+t.getAttribute("data-cvp-z"))));zoom.style.transform="scale("+z+")";}else if(t.hasAttribute("data-cvp-print"))window.print();});'
 		. 'document.addEventListener("keydown",function(e){if(!ov.hidden&&e.key==="Escape")close();});'
+		. 'var pb=ov.querySelector("[data-cvp-pdf]"),msg=ov.querySelector("[data-cvp-msg]");if(pb)pb.addEventListener("click",function(){var c=ov.querySelector("[data-cvp-tab][aria-pressed=true]"),v=c&&c.getAttribute("data-cvp-tab")==="hdc"?"dap-an":"de",fd=new FormData();'
+		. 'fd.append("action","cvc_pdf_link");fd.append("nonce",ov.dataset.nonce);fd.append("kind","essay");fd.append("id",ov.dataset.id);fd.append("variant",v);pb.disabled=true;msg.textContent="Đang tạo file "+(v==="de"?"đề":"hướng dẫn chấm")+"…";'
+		. 'fetch(ov.dataset.ajax,{method:"POST",body:fd,credentials:"same-origin"}).then(function(r){return r.json();}).then(function(j){pb.disabled=false;if(j&&j.success&&j.data&&j.data.url){msg.textContent="Đang tải về…";location.href=j.data.url;return;}var d=(j&&j.data)||{};'
+		. 'if(d.login){location.href=ov.dataset.login;return;}if(d.verify){location.href=d.verify;return;}if(d.paywall){location.href=d.paywall;return;}msg.textContent=d.message||"Không tạo được file, vui lòng thử lại sau.";}).catch(function(){pb.disabled=false;msg.textContent="Lỗi mạng, vui lòng thử lại.";});});'
 		. 'if(location.hash==="#xem-de")open("de");})();</script>';
 
 	return $html;
