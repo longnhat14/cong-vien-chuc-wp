@@ -59,6 +59,7 @@ function cvc_ui_tabs( string $cur ): void {
 		'goi-y'     => array( 'Gợi ý & cảnh báo', cvc_admin_url( 'nguoi-dung', null, array( 'xem' => 'goi-y' ) ) ),
 		'anh'       => array( 'Ảnh đại diện', cvc_admin_url( 'nguoi-dung', null, array( 'xem' => 'anh' ) ) ),
 		'gioi-thieu' => array( 'Mời bạn bè & lan tỏa', cvc_admin_url( 'nguoi-dung', null, array( 'xem' => 'gioi-thieu' ) ) ),
+		'dung-chung' => array( 'Nghi dùng chung', cvc_admin_url( 'nguoi-dung', null, array( 'xem' => 'dung-chung' ) ) ),
 	);
 	echo '<nav class="flex flex-wrap gap-2 text-sm" aria-label="Người dùng">';
 	foreach ( $tabs as $k => $t ) {
@@ -195,6 +196,10 @@ function cvc_admin_render_user_insights( string $item_param ): void {
 	}
 	if ( 'gioi-thieu' === $xem ) {
 		cvc_ui_render_referrals();
+		return;
+	}
+	if ( 'dung-chung' === $xem ) {
+		cvc_ui_render_device_suspects();
 		return;
 	}
 	cvc_ui_render_overview();
@@ -926,4 +931,34 @@ function cvc_ui_handle_ref(): void {
 	$token = cvc_admin_require_staff();
 	$r     = ( new CVC_Api_Client( null, 30 ) )->post( '/api/admin/referrals/' . absint( $_POST['id'] ?? 0 ), array( 'op' => 'reject' === ( $_POST['op'] ?? '' ) ? 'reject' : 'approve' ), $token );
 	cvc_admin_redirect( cvc_admin_url( 'nguoi-dung', null, array( 'xem' => 'gioi-thieu' ) ), $r['ok'] ? 'success' : 'error', (string) ( $r['data']['message'] ?? cvc_admin_error_message( $r ) ) );
+}
+
+/** 24/12/2026: tài khoản trả phí nghi dùng chung (chỉ xem, không tự khóa). */
+function cvc_ui_render_device_suspects(): void {
+	$days = absint( $_GET['ngay'] ?? 30 ); // phpcs:ignore WordPress.Security.NonceVerification
+	$days = in_array( $days, array( 7, 14, 30 ), true ) ? $days : 30;
+	$res  = cvc_admin_api_get( '/api/admin/device-suspects', array( 'days' => $days ) );
+	$d    = $res['ok'] ? (array) ( $res['data']['data'] ?? array() ) : array();
+	cvc_ui_tabs( 'dung-chung' );
+	?>
+	<section class="space-y-3">
+		<div class="flex flex-wrap items-end justify-between gap-2">
+			<div><h1 class="text-xl font-black text-ink">Tài khoản trả phí nghi dùng chung</h1><p class="text-sm text-ink-muted"><?php echo esc_html( (string) ( $d['note'] ?? '' ) ); ?> Điểm = 3 × thiết bị mới + 2 × (số mạng IP − 2) + 2 × (số hệ điều hành − 2).</p></div>
+			<p class="text-xs"><?php foreach ( array( 7, 14, 30 ) as $n ) : ?><a class="px-2 py-1 rounded-lg <?php echo $n === $days ? 'bg-acc text-white font-bold' : 'text-acc'; ?>" href="<?php echo esc_url( add_query_arg( array( 'xem' => 'dung-chung', 'ngay' => $n ), cvc_admin_url( 'nguoi-dung' ) ) ); ?>"><?php echo (int) $n; ?> ngày</a> <?php endforeach; ?></p>
+		</div>
+		<?php if ( ! $res['ok'] ) : ?><p class="text-sm text-red-700"><?php echo esc_html( cvc_admin_error_message( $res ) ); ?></p><?php return; endif; ?>
+		<p class="text-sm text-ink-2"><?php echo (int) ( $d['paid_users'] ?? 0 ); ?> tài khoản trả phí trong <?php echo (int) $days; ?> ngày · <?php echo count( (array) $d['rows'] ); ?> có dấu hiệu.</p>
+		<?php if ( empty( $d['rows'] ) ) : ?><p class="text-sm text-ink-2">Chưa có tài khoản nào có dấu hiệu.</p><?php else : ?>
+		<div class="overflow-x-auto border border-slate-300 rounded-xl bg-white"><table class="w-full text-sm tabular-nums">
+			<thead class="bg-slate-50 text-xs text-ink-muted"><tr><th class="text-left p-2">Tài khoản</th><th class="p-2">Mức</th><th class="p-2 text-right">Điểm</th><th class="p-2 text-right">Thiết bị mới</th><th class="p-2 text-right">Thiết bị dùng</th><th class="p-2 text-right">Đăng xuất từ xa</th><th class="p-2 text-right">Hệ điều hành</th><th class="p-2 text-right">Mạng IP</th><th class="p-2 text-right">Tỉnh (ước tính)</th><th class="p-2 text-right">Lần đăng nhập</th></tr></thead>
+			<tbody>
+			<?php foreach ( (array) $d['rows'] as $r ) : ?>
+				<tr class="border-t border-slate-200"><td class="p-2"><a class="text-acc font-bold" href="<?php echo esc_url( cvc_admin_url( 'nguoi-dung', (int) $r['user_id'] ) ); ?>"><?php echo esc_html( (string) $r['name'] ?: (string) $r['email'] ); ?></a><small class="block text-ink-muted"><?php echo esc_html( (string) $r['email'] ); ?></small></td>
+					<td class="p-2 text-center"><span class="px-2 py-0.5 rounded-full text-xs font-bold <?php echo 'cao' === $r['level'] ? 'bg-red-100 text-red-800' : ( 'vừa' === $r['level'] ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-700' ); ?>"><?php echo esc_html( (string) $r['level'] ); ?></span></td>
+					<td class="p-2 text-right font-bold"><?php echo (int) $r['score']; ?></td><td class="p-2 text-right"><?php echo (int) $r['new_devices']; ?></td><td class="p-2 text-right"><?php echo (int) $r['devices_seen']; ?></td><td class="p-2 text-right"><?php echo (int) $r['revoked']; ?></td><td class="p-2 text-right"><?php echo (int) $r['oses']; ?></td><td class="p-2 text-right"><?php echo (int) $r['ip_nets']; ?></td><td class="p-2 text-right"><?php echo (int) $r['provinces']; ?></td><td class="p-2 text-right"><?php echo (int) $r['logins']; ?></td></tr>
+			<?php endforeach; ?>
+			</tbody></table></div>
+		<?php endif; ?>
+	</section>
+	<?php
 }

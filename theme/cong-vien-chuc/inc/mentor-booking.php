@@ -287,13 +287,15 @@ function cvc_mb_css(): void {
 	<?php
 }
 
-add_action( 'admin_post_cvc_mb_rate', static function (): void {
-	check_admin_referer( 'cvc_mb_rate' );
-	$token = cvc_auth_token();
-	$back  = cvc_account_url( 'my-documents' ) . '#lich-chuyen-gia';
-	$res   = $token ? ( new CVC_Api_Client( null, 10 ) )->post( '/api/me/mentor-bookings/' . absint( $_POST['id'] ?? 0 ) . '/rate', array( 'stars' => absint( $_POST['stars'] ?? 0 ) ), $token ) : array( 'ok' => false );
-	cvc_redirect_with_notice( $back, $res['ok'] ? 'success' : 'error', $res['ok'] ? 'Cảm ơn bạn đã chấm sao.' : cvc_api_error_message( $res ), null );
-} );
+foreach ( array( 'admin_post_cvc_mb_rate', 'admin_post_nopriv_cvc_mb_rate' ) as $cvc_hook ) { // đăng nhập site là token riêng, không phải tài khoản WP
+	add_action( $cvc_hook, static function (): void {
+		check_admin_referer( 'cvc_mb_rate' );
+		$token = cvc_auth_token();
+		$back  = cvc_account_url( 'my-documents' ) . '#lich-chuyen-gia';
+		$res   = $token ? ( new CVC_Api_Client( null, 10 ) )->post( '/api/me/mentor-bookings/' . absint( $_POST['id'] ?? 0 ) . '/rate', array( 'stars' => absint( $_POST['stars'] ?? 0 ) ), $token ) : array( 'ok' => false );
+		cvc_redirect_with_notice( $back, $res['ok'] ? 'success' : 'error', $res['ok'] ? 'Cảm ơn bạn đã chấm sao.' : cvc_api_error_message( $res ), null );
+	} );
+}
 
 /* ---------------------------------------------------------------- cộng tác viên: việc được giao */
 function cvc_mb_jobs_box(): void {
@@ -306,6 +308,13 @@ function cvc_mb_jobs_box(): void {
 	?>
 	<section id="viec-duoc-giao" class="mt-box" aria-labelledby="mb-jobs-h">
 		<h2 id="mb-jobs-h" class="text-xl font-black">Việc được giao</h2>
+		<?php
+		$er = ( new CVC_Api_Client( null, 8 ) )->get( '/api/me/mentor-earnings', array(), $token );
+		$earn = $er['ok'] ? (array) ( $er['data']['data'] ?? array() ) : array();
+		if ( $earn ) :
+			?>
+			<p class="mt-hint"><b>Thu nhập</b> (tính theo lượt hoàn thành, chi ngày 15 tháng sau): <?php echo esc_html( implode( ' · ', array_map( static fn ( $e ) => 'tháng ' . substr( (string) $e['month'], 5, 2 ) . '/' . substr( (string) $e['month'], 0, 4 ) . ': ' . (int) $e['items'] . ' lượt, ' . cvc_mb_money( $e['amount'] ) . ( $e['paid'] ? ' (đã chi)' : '' ), $earn ) ) ); ?></p>
+		<?php endif; ?>
 		<?php if ( ! $rows ) : ?>
 			<p class="mt-hint">Chưa có lượt nào. Khi người ôn thi đặt và thanh toán lượt phù hợp với hạng, môn của bạn, hệ thống giao cho người đang ít việc nhất và gửi email cho bạn.</p>
 		<?php endif; ?>
@@ -341,13 +350,15 @@ function cvc_mb_jobs_box(): void {
 	cvc_mb_css();
 }
 
-add_action( 'admin_post_cvc_mb_job', static function (): void {
-	check_admin_referer( 'cvc_mb_job' );
-	$token = cvc_auth_token();
-	$back  = home_url( '/dang-ky-giao-vien-gop-y/#viec-duoc-giao' );
-	$id    = absint( $_POST['id'] ?? 0 );
-	$op    = 'schedule' === ( $_POST['op'] ?? '' ) ? 'schedule' : 'done';
-	$body  = 'schedule' === $op ? array( 'slot' => absint( $_POST['slot'] ?? 0 ) ) : array( 'feedback' => sanitize_textarea_field( wp_unslash( (string) ( $_POST['feedback'] ?? '' ) ) ) );
-	$res   = $token ? ( new CVC_Api_Client( null, 15 ) )->post( '/api/me/mentor-jobs/' . $id . '/' . $op, $body, $token ) : array( 'ok' => false );
-	cvc_redirect_with_notice( $back, $res['ok'] ? 'success' : 'error', $res['ok'] ? (string) ( $res['data']['message'] ?? 'Đã lưu.' ) : cvc_api_error_message( $res ), null );
-} );
+foreach ( array( 'admin_post_cvc_mb_job', 'admin_post_nopriv_cvc_mb_job' ) as $cvc_hook ) { // đăng nhập site là token riêng, không phải tài khoản WP
+	add_action( $cvc_hook, static function (): void {
+		check_admin_referer( 'cvc_mb_job' );
+		$token = cvc_auth_token();
+		$back  = home_url( '/dang-ky-giao-vien-gop-y/#viec-duoc-giao' );
+		$id    = absint( $_POST['id'] ?? 0 );
+		$op    = 'schedule' === ( $_POST['op'] ?? '' ) ? 'schedule' : 'done';
+		$body  = 'schedule' === $op ? array( 'slot' => absint( $_POST['slot'] ?? 0 ) ) : array( 'feedback' => sanitize_textarea_field( wp_unslash( (string) ( $_POST['feedback'] ?? '' ) ) ) );
+		$res   = $token ? ( new CVC_Api_Client( null, 15 ) )->post( '/api/me/mentor-jobs/' . $id . '/' . $op, $body, $token ) : array( 'ok' => false );
+		cvc_redirect_with_notice( $back, $res['ok'] ? 'success' : 'error', $res['ok'] ? (string) ( $res['data']['message'] ?? 'Đã lưu.' ) : cvc_api_error_message( $res ), null );
+	} );
+}

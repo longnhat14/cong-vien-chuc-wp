@@ -10,6 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 add_action( 'wp_ajax_cvc_qp_order', 'cvc_qp_ajax_order' );
+add_action( 'wp_ajax_nopriv_cvc_qp_order', 'cvc_qp_ajax_order' ); // đăng nhập site là token riêng (cookie), không phải tài khoản WP
 
 /* 24/12/2026: đếm sự kiện phễu thu phí (mở trang Gói ôn thi, mở hộp QR) – gửi bằng sendBeacon, không chặn trang. */
 add_action( 'wp_ajax_cvc_pw_event', 'cvc_pw_ajax_event' );

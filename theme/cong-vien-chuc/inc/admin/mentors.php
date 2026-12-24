@@ -115,6 +115,7 @@ function cvc_admin_render_mentors(): void {
 	<?php endforeach; ?>
 	<?php
 	cvc_admin_render_mentor_bookings(); // 24/12/2026 M2
+	cvc_admin_render_mentor_payouts(); // 24/12/2026 M5
 }
 
 /** 24/12/2026 (M2): lượt đặt dịch vụ chuyên gia đã thanh toán + xếp lại khi thiếu người. */
@@ -133,10 +134,18 @@ function cvc_admin_render_mentor_bookings(): void {
 				<p><b>#<?php echo (int) $b['id']; ?> <?php echo esc_html( (string) $b['title'] ); ?></b> · <?php echo esc_html( number_format( (int) $b['price'], 0, ',', '.' ) ); ?> ₫ · <span class="font-bold"><?php echo esc_html( (string) $b['status_label'] ); ?></span></p>
 				<p class="text-ink-2">Người đặt: <?php echo esc_html( (string) $b['account_email'] ); ?> · trả lúc <?php echo esc_html( (string) $b['paid_at'] ); ?> · cộng tác viên: <?php echo esc_html( implode( ', ', array_map( static fn ( $m ) => $m['name'] . ( 'lead' === $m['role'] ? ' (chính)' : '' ) . ( $m['done'] ? ' ✓' : '' ), (array) ( $b['mentors'] ?? array() ) ) ) ?: '— chưa xếp' ); ?> · thù lao <?php echo esc_html( number_format( (int) $b['payout_total'], 0, ',', '.' ) ); ?> ₫</p>
 				<p class="text-ink-2"><?php echo ! empty( $b['scheduled_at'] ) ? 'Lịch: ' . esc_html( (string) $b['scheduled_at'] ) . ' · ' : ''; ?>Yêu cầu: <?php echo esc_html( wp_trim_words( (string) $b['note'], 30 ) ); ?></p>
-				<?php if ( 'paid' === $b['status'] ) : ?>
-					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
-						<?php wp_nonce_field( 'cvc_admin_mb_assign' ); ?><input type="hidden" name="action" value="cvc_admin_mb_assign"><input type="hidden" name="id" value="<?php echo (int) $b['id']; ?>">
-						<button class="px-3 py-1.5 rounded-xl font-bold bg-emerald-600 text-white">Xếp người lại</button>
+				<?php if ( 'cancelled' === $b['status'] ) : ?>
+					<p class="text-ink-2">Đã hủy <?php echo esc_html( (string) $b['cancelled_at'] ); ?> · hoàn <?php echo esc_html( number_format( (int) $b['refund_amount'], 0, ',', '.' ) ); ?> ₫<?php echo ! empty( $b['admin_note'] ) ? ' · ' . esc_html( (string) $b['admin_note'] ) : ''; ?></p>
+				<?php elseif ( 'done' !== $b['status'] ) : ?>
+					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="flex flex-wrap items-center gap-2 pt-1">
+						<?php wp_nonce_field( 'cvc_admin_mb_act' ); ?><input type="hidden" name="action" value="cvc_admin_mb_act"><input type="hidden" name="id" value="<?php echo (int) $b['id']; ?>">
+						<input type="text" name="note" placeholder="Ghi chú (gửi người đặt)" class="border border-slate-300 rounded-lg px-2 py-1" style="max-width:240px">
+						<button name="op" value="reassign" class="px-3 py-1.5 rounded-xl font-bold bg-emerald-600 text-white"><?php echo 'paid' === $b['status'] ? 'Xếp người' : 'Giao lại'; ?></button>
+						<?php if ( 'async' !== $b['kind'] && in_array( $b['status'], array( 'assigned', 'scheduled' ), true ) ) : ?>
+							<input type="datetime-local" name="at" class="border border-slate-300 rounded-lg px-2 py-1" aria-label="Giờ mới"><button name="op" value="reschedule" class="px-3 py-1.5 rounded-xl font-bold border border-slate-400">Đổi giờ</button>
+						<?php endif; ?>
+						<input type="number" name="refund_amount" min="0" max="<?php echo (int) $b['price']; ?>" value="<?php echo (int) $b['price']; ?>" class="border border-slate-300 rounded-lg px-2 py-1" style="width:120px" aria-label="Số tiền hoàn (₫)">
+						<button name="op" value="cancel" class="px-3 py-1.5 rounded-xl font-bold border border-red-300 text-red-700" onclick="return confirm('Hủy lượt #<?php echo (int) $b['id']; ?> và ghi số tiền hoàn? Bạn tự chuyển khoản hoàn cho khách.')">Hủy &amp; ghi hoàn tiền</button>
 					</form>
 				<?php endif; ?>
 			</article>
@@ -145,13 +154,102 @@ function cvc_admin_render_mentor_bookings(): void {
 	<?php
 }
 
-add_action( 'admin_post_cvc_admin_mb_assign', static function (): void {
-	check_admin_referer( 'cvc_admin_mb_assign' );
-	$token = cvc_admin_require_staff();
-	$back  = cvc_amt_url() . '#luot-chuyen-gia';
-	$res   = ( new CVC_Api_Client( null, 20 ) )->post( '/api/admin/mentor-bookings/' . absint( $_POST['id'] ?? 0 ) . '/assign', array(), $token );
-	$res['ok'] ? cvc_admin_redirect( $back, 'success', (string) ( $res['data']['message'] ?? 'Đã xếp người.' ) ) : cvc_admin_redirect( $back, 'error', cvc_admin_error_message( $res ) );
-} );
+foreach ( array( 'admin_post_cvc_admin_mb_act', 'admin_post_nopriv_cvc_admin_mb_act' ) as $cvc_hook ) { // đăng nhập site là token riêng, không phải tài khoản WP
+	add_action( $cvc_hook, static function (): void {
+		check_admin_referer( 'cvc_admin_mb_act' );
+		$token = cvc_admin_require_staff();
+		$back  = cvc_amt_url() . '#luot-chuyen-gia';
+		$p     = wp_unslash( $_POST ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+		$body  = array_filter(
+			array(
+				'op'            => sanitize_key( (string) ( $p['op'] ?? '' ) ),
+				'note'          => sanitize_text_field( (string) ( $p['note'] ?? '' ) ),
+				'at'            => str_replace( 'T', ' ', sanitize_text_field( (string) ( $p['at'] ?? '' ) ) ),
+				'refund_amount' => 'cancel' === ( $p['op'] ?? '' ) ? absint( $p['refund_amount'] ?? 0 ) : null,
+			),
+			static fn ( $v ) => null !== $v && '' !== $v
+		);
+		$res = ( new CVC_Api_Client( null, 20 ) )->post( '/api/admin/mentor-bookings/' . absint( $p['id'] ?? 0 ) . '/action', $body, $token );
+		$res['ok'] ? cvc_admin_redirect( $back, 'success', (string) ( $res['data']['message'] ?? 'Đã xử lý.' ) ) : cvc_admin_redirect( $back, 'error', cvc_admin_error_message( $res ) );
+	} );
+}
+
+/** 24/12/2026 (M5): đối soát chi trả thù lao cộng tác viên theo tháng + xuất CSV. */
+function cvc_admin_render_mentor_payouts(): void {
+	if ( ! cvc_admin_can( 'order.view' ) ) {
+		return;
+	}
+	$month = preg_match( '/^\d{4}-\d{2}$/', (string) ( $_GET['thang'] ?? '' ) ) ? (string) $_GET['thang'] : wp_date( 'Y-m', strtotime( 'first day of last month' ) ); // phpcs:ignore WordPress.Security.NonceVerification
+	$res   = cvc_admin_api_get( '/api/admin/mentor-payouts', array( 'month' => $month ) );
+	$d     = $res['ok'] ? (array) ( $res['data']['data'] ?? array() ) : array();
+	$rows  = (array) ( $d['rows'] ?? array() );
+	$m     = static fn ( $n ) => number_format( (float) $n, 0, ',', '.' );
+	?>
+	<section class="dz-card space-y-3" id="chi-tra">
+		<div class="flex flex-wrap items-end justify-between gap-2">
+			<div><h2 class="text-base font-black text-ink">Chi trả thù lao cộng tác viên – tháng <?php echo esc_html( $month ); ?></h2><p class="text-xs text-ink-muted">Tính theo lượt hoàn thành trong tháng (giờ Việt Nam). Chi ngày 15 tháng sau; bấm "Đã chi" sau khi chuyển khoản để ghi nhật ký và báo cộng tác viên.</p></div>
+			<form method="get" class="flex items-center gap-2 text-sm"><input type="hidden" name="xem" value="giao-vien-gop-y"><input type="month" name="thang" value="<?php echo esc_attr( $month ); ?>" class="border border-slate-300 rounded-lg px-2 py-1"><button class="px-3 py-1 rounded-lg border border-slate-300">Xem</button>
+				<?php if ( $rows ) : ?><a class="px-3 py-1 rounded-lg bg-acc text-white font-bold" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=cvc_admin_mb_csv&thang=' . $month ), 'cvc_admin_mb_csv' ) ); ?>">Tải CSV</a><?php endif; ?>
+			</form>
+		</div>
+		<?php if ( ! $res['ok'] ) : ?><p class="text-sm text-red-700"><?php echo esc_html( cvc_admin_error_message( $res ) ); ?></p><?php endif; ?>
+		<?php if ( $res['ok'] && ! $rows ) : ?><p class="text-sm text-ink-2">Không có lượt hoàn thành trong tháng này.</p><?php endif; ?>
+		<?php if ( $rows ) : ?>
+			<table class="w-full text-sm tabular-nums"><thead class="text-xs text-ink-muted"><tr><th class="text-left p-2">Cộng tác viên</th><th class="p-2 text-right">Lượt</th><th class="p-2 text-right">Thù lao</th><th class="p-2">Trạng thái</th></tr></thead><tbody>
+			<?php foreach ( $rows as $r ) : ?>
+				<tr class="border-t border-slate-200"><td class="p-2"><?php echo esc_html( (string) $r['name'] ); ?><small class="block text-ink-muted"><?php echo esc_html( (string) $r['email'] . ' · ' . ( 'thu_khoa' === $r['role'] ? 'thủ khoa' : 'giáo viên' ) ); ?></small></td><td class="p-2 text-right"><?php echo (int) $r['items']; ?></td><td class="p-2 text-right font-bold"><?php echo esc_html( $m( $r['amount'] ) ); ?> ₫</td>
+					<td class="p-2"><?php if ( $r['paid'] ) : ?>Đã chi <?php echo esc_html( (string) $r['paid_at'] ); ?><?php echo $r['changed'] ? ' <b class="text-red-700">(số đã đổi: đã chi ' . esc_html( $m( $r['paid_amount'] ) ) . ' ₫)</b>' : ''; ?><?php else : ?>
+						<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="flex gap-2"><?php wp_nonce_field( 'cvc_admin_mb_paid' ); ?><input type="hidden" name="action" value="cvc_admin_mb_paid"><input type="hidden" name="mentor_id" value="<?php echo (int) $r['mentor_id']; ?>"><input type="hidden" name="thang" value="<?php echo esc_attr( $month ); ?>"><input type="text" name="note" placeholder="Mã giao dịch / ghi chú" class="border border-slate-300 rounded-lg px-2 py-1" style="max-width:180px"><button class="px-3 py-1 rounded-lg bg-emerald-600 text-white font-bold" onclick="return confirm('Xác nhận đã chuyển <?php echo esc_attr( $m( $r['amount'] ) ); ?> ₫?')">Đã chi</button></form>
+					<?php endif; ?></td></tr>
+			<?php endforeach; ?>
+			<tr class="border-t-2 border-slate-300 font-bold"><td class="p-2">Tổng</td><td></td><td class="p-2 text-right"><?php echo esc_html( $m( $d['total'] ?? 0 ) ); ?> ₫</td><td></td></tr>
+			</tbody></table>
+		<?php endif; ?>
+	</section>
+	<?php
+}
+
+foreach ( array( 'admin_post_cvc_admin_mb_paid', 'admin_post_nopriv_cvc_admin_mb_paid' ) as $cvc_hook ) { // đăng nhập site là token riêng, không phải tài khoản WP
+	add_action( $cvc_hook, static function (): void {
+		check_admin_referer( 'cvc_admin_mb_paid' );
+		$token = cvc_admin_require_staff();
+		$month = preg_replace( '/[^0-9-]/', '', (string) ( $_POST['thang'] ?? '' ) );
+		$back  = add_query_arg( 'thang', $month, cvc_amt_url() ) . '#chi-tra';
+		$res   = ( new CVC_Api_Client( null, 20 ) )->post( '/api/admin/mentor-payouts/mark', array( 'mentor_id' => absint( $_POST['mentor_id'] ?? 0 ), 'month' => $month, 'note' => sanitize_text_field( wp_unslash( (string) ( $_POST['note'] ?? '' ) ) ) ), $token );
+		$res['ok'] ? cvc_admin_redirect( $back, 'success', 'Đã ghi nhận chi thù lao.' ) : cvc_admin_redirect( $back, 'error', cvc_admin_error_message( $res ) );
+	} );
+}
+
+foreach ( array( 'admin_post_cvc_admin_mb_csv', 'admin_post_nopriv_cvc_admin_mb_csv' ) as $cvc_hook ) { // đăng nhập site là token riêng, không phải tài khoản WP
+	add_action( $cvc_hook, static function (): void {
+		check_admin_referer( 'cvc_admin_mb_csv' );
+		cvc_admin_require_staff();
+		$month = preg_replace( '/[^0-9-]/', '', (string) ( $_GET['thang'] ?? '' ) );
+		$res   = cvc_admin_api_get( '/api/admin/mentor-payouts', array( 'month' => $month ) );
+		$rows  = $res['ok'] ? (array) ( $res['data']['data']['rows'] ?? array() ) : array();
+		nocache_headers();
+		header( 'Content-Type: text/csv; charset=utf-8' );
+		header( 'Content-Disposition: attachment; filename="thu-lao-cong-tac-vien-' . $month . '.csv"' );
+		$out = fopen( 'php://output', 'w' );
+		fwrite( $out, "\xEF\xBB\xBF" );
+		fputcsv( $out, array( 'Tháng', 'Mã CTV', 'Họ tên', 'Email', 'Vai trò', 'Số lượt', 'Thù lao (VND)', 'Đã chi', 'Ngày chi', 'Ghi chú' ) );
+		foreach ( $rows as $r ) {
+			fputcsv( $out, array( $month, $r['mentor_id'], $r['name'], $r['email'], 'thu_khoa' === $r['role'] ? 'Thủ khoa' : 'Giáo viên', $r['items'], $r['amount'], $r['paid'] ? 'Có' : 'Chưa', (string) $r['paid_at'], (string) $r['note'] ) );
+		}
+		fclose( $out );
+		exit;
+	} );
+}
+
+foreach ( array( 'admin_post_cvc_admin_mb_assign', 'admin_post_nopriv_cvc_admin_mb_assign' ) as $cvc_hook ) { // đăng nhập site là token riêng, không phải tài khoản WP
+	add_action( $cvc_hook, static function (): void {
+		check_admin_referer( 'cvc_admin_mb_assign' );
+		$token = cvc_admin_require_staff();
+		$back  = cvc_amt_url() . '#luot-chuyen-gia';
+		$res   = ( new CVC_Api_Client( null, 20 ) )->post( '/api/admin/mentor-bookings/' . absint( $_POST['id'] ?? 0 ) . '/assign', array(), $token );
+		$res['ok'] ? cvc_admin_redirect( $back, 'success', (string) ( $res['data']['message'] ?? 'Đã xếp người.' ) ) : cvc_admin_redirect( $back, 'error', cvc_admin_error_message( $res ) );
+	} );
+}
 
 add_action( 'admin_post_cvc_admin_mt', 'cvc_admin_handle_mt' );
 add_action( 'admin_post_nopriv_cvc_admin_mt', 'cvc_admin_handle_mt' );
