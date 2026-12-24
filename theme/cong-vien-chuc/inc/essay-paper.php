@@ -146,8 +146,8 @@ function cvc_essay_paper_css(): string {
 	return '<style>
 .cvp-paper{position:relative;box-sizing:border-box;width:210mm;max-width:100%;margin:0 auto;padding:18mm 18mm 16mm 22mm;background:#fff;color:#000;font:14pt/1.45 "Times New Roman",Tinos,"Liberation Serif",Times,serif;box-shadow:0 2px 14px rgba(15,42,74,.18);text-align:justify;overflow:hidden}
 .cvp-paper p{margin:0 0 6pt}
-.cvp-wm{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:0}
-.cvp-wm span{transform:rotate(-30deg);font:700 34pt/1 Arial,sans-serif;color:rgba(20,54,90,.06);white-space:nowrap}
+.cvp-wm{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:0;background:url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%27300%27%20height=%27190%27%3E%3Cg%20transform=%27rotate(-28%20150%2095)%27%20font-family=%27Arial,sans-serif%27%20font-weight=%27700%27%20fill=%27%2314365a%27%20fill-opacity=%270.15%27%20text-anchor=%27middle%27%3E%3Ctext%20x=%27150%27%20y=%2788%27%20font-size=%2719%27%3Econgvienchuc.com%3C/text%3E%3Ctext%20x=%27150%27%20y=%27112%27%20font-size=%2712%27%3E%C2%A9%20C%C3%B4ng%20Vi%C3%AAn%20Ch%E1%BB%A9c%20%E2%80%93%20%C4%91%E1%BB%81%20luy%E1%BB%87n%20t%E1%BA%ADp%3C/text%3E%3C/g%3E%3C/svg%3E") repeat;background-size:300px 190px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.cvp-wm span{transform:rotate(-30deg);font:700 40pt/1 Arial,sans-serif;color:rgba(20,54,90,.11);white-space:nowrap}
 .cvp-paper>:not(.cvp-wm){position:relative;z-index:1}
 .cvp-head{width:100%;border-collapse:collapse;margin:0 0 12pt;text-align:center}
 .cvp-head td{vertical-align:top;padding:0 4pt;font-size:13pt;line-height:1.35}
@@ -176,7 +176,7 @@ function cvc_essay_paper_css(): string {
 .cvp-hdc-sub{margin:4pt 0 2pt!important}
 .cvp-ol{margin:0 0 6pt;padding-left:22pt}
 .cvp-ol li{margin:2pt 0}
-@media (max-width:820px){.cvp-paper{padding:7% 6%;font-size:12pt}.cvp-head td{font-size:11pt}.cvp-wm span{font-size:22pt}}
+@media (max-width:820px){.cvp-paper{padding:7% 6%;font-size:12pt}.cvp-head td{font-size:11pt}.cvp-wm span{font-size:26pt}.cvp-wm{background-size:240px 152px}}
 @media (max-width:480px){.cvp-head,.cvp-head tbody,.cvp-head tr,.cvp-head td{display:block;width:100%}.cvp-hl{margin-bottom:8pt}}
 /* Lớp phủ xem trước */
 .cvp-ov{position:fixed;inset:0;z-index:9999;background:#5b6573;display:flex;flex-direction:column}
