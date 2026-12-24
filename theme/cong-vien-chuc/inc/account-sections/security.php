@@ -33,7 +33,7 @@ $fmt = static function ( ?string $iso ): string {
 			<div><dt>Hoạt động gần nhất</dt><dd><?php echo esc_html( $fmt( $session['last_used_at'] ?? null ) ); ?></dd></div>
 			<div><dt>Hết hạn</dt><dd><?php echo empty( $session['expires_at'] ) ? 'Không tự hết hạn - đến khi bạn đăng xuất' : esc_html( $fmt( $session['expires_at'] ) ); ?></dd></div>
 		</dl>
-		<p class="cvc-form__hint">Mỗi tài khoản chỉ có 1 phiên đăng nhập: khi bạn đăng nhập ở thiết bị khác, phiên ở thiết bị cũ tự kết thúc. Nếu nghi ngờ ai đó dùng tài khoản của bạn, hãy đổi mật khẩu ngay - mọi phiên sẽ bị đăng xuất.</p>
+		<p class="cvc-form__hint">Tài khoản miễn phí có 1 phiên đăng nhập (tài khoản có gói / Vé: 2 thiết bị): đăng nhập thêm thiết bị thì phiên cũ nhất tự kết thúc. Nếu nghi ngờ ai đó dùng tài khoản của bạn, hãy đổi mật khẩu ngay - mọi phiên sẽ bị đăng xuất.</p>
 		<p><a class="cvc-btn cvc-btn--secondary" href="<?php echo esc_url( cvc_logout_url() ); ?>">Đăng xuất khỏi thiết bị này</a></p>
 	<?php endif; ?>
 </section>
@@ -63,3 +63,41 @@ $fmt = static function ( ?string $iso ): string {
 		<button type="submit" class="cvc-btn cvc-btn--primary">Đổi mật khẩu</button>
 	</form>
 </section>
+
+<?php
+// 24/12/2026: Thiết bị của tôi (tài khoản trả phí tối đa 2 thiết bị cùng đăng nhập; miễn phí 1 phiên).
+$dev_res = ( new CVC_Api_Client( null, 10 ) )->get( '/api/me/devices', array(), $token );
+$devs    = ! empty( $dev_res['ok'] ) ? (array) ( $dev_res['data']['data'] ?? array() ) : array();
+?>
+<?php if ( ! empty( $devs['items'] ) ) : ?>
+<section class="cvc-account-section">
+	<h2>Thiết bị của tôi</h2>
+	<p class="cvc-form__hint">
+		<?php if ( ! empty( $devs['paid'] ) ) : ?>
+			Tài khoản có gói / Vé: tối đa <b><?php echo (int) $devs['max_sessions']; ?> thiết bị</b> đăng nhập cùng lúc (ví dụ điện thoại + máy tính). Ôn ở đâu cũng được – đổi wifi, 4G, phường, tỉnh không tính là thiết bị mới. Thêm thiết bị mới: <?php echo (int) $devs['new_30d']; ?>/<?php echo (int) $devs['new_limit']; ?> trong 30 ngày.
+		<?php else : ?>
+			Mỗi tài khoản miễn phí có 1 phiên đăng nhập: đăng nhập ở thiết bị khác thì thiết bị cũ tự đăng xuất.
+		<?php endif; ?>
+	</p>
+	<ul class="cvc-dev-list">
+		<?php foreach ( (array) $devs['items'] as $dv ) : ?>
+			<li class="cvc-dev<?php echo ! empty( $dv['current'] ) ? ' is-cur' : ''; ?>">
+				<div>
+					<b><?php echo esc_html( (string) $dv['label'] ); ?></b><?php if ( ! empty( $dv['current'] ) ) : ?> <span class="cvc-dev-tag">Thiết bị này</span><?php endif; ?>
+					<small><?php echo esc_html( trim( ( $dv['province'] ? $dv['province'] . ' · ' : '' ) . 'dùng gần nhất ' . $fmt( $dv['last_seen_at'] ?? null ) ) ); ?><?php echo empty( $dv['signed_in'] ) ? ' · đã đăng xuất' : ''; ?></small>
+				</div>
+				<?php if ( ! empty( $dv['signed_in'] ) ) : ?>
+					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+						<?php wp_nonce_field( 'cvc_device_logout' ); ?>
+						<input type="hidden" name="action" value="cvc_device_logout"><input type="hidden" name="device_id" value="<?php echo (int) $dv['id']; ?>">
+						<?php if ( ! empty( $dv['current'] ) ) : ?><input type="hidden" name="current" value="1"><?php endif; ?>
+						<button type="submit" class="cvc-btn cvc-btn--secondary">Đăng xuất</button>
+					</form>
+				<?php endif; ?>
+			</li>
+		<?php endforeach; ?>
+	</ul>
+	<p class="cvc-form__hint">Thấy thiết bị lạ? Bấm "Đăng xuất" ở thiết bị đó rồi đổi mật khẩu. Gói / Vé dùng cho 1 người – không chia sẻ tài khoản.</p>
+	<style>.cvc-dev-list{list-style:none;margin:8px 0;padding:0;display:grid;gap:8px}.cvc-dev{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px;border:1px solid #e3e7ec;border-radius:10px;background:#fff}.cvc-dev.is-cur{border-color:#9fc9ae;background:#f3faf5}.cvc-dev b{font-size:14px}.cvc-dev small{display:block;color:#667085;font-size:12.5px;margin-top:2px}.cvc-dev-tag{padding:1px 7px;border-radius:10px;background:#23845a;color:#fff;font-size:11px;font-weight:700}.cvc-dev form{margin:0;flex:0 0 auto}</style>
+</section>
+<?php endif; ?>

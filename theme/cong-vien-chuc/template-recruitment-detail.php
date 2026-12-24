@@ -1040,6 +1040,10 @@ get_header();
 		echo '</div>';
 	}
 
+	// 24/12/2026: chỉ ôn phần chênh lệch (người đã đăng nhập) + gợi ý Vé thêm / nâng cấp.
+	if ( $study_plan && function_exists( 'cvc_study_diff_box' ) ) {
+		cvc_study_diff_box( $rid );
+	}
 	// 11/12/2026: Vòng 1 đã nằm ở khối "Danh mục ôn tập chính thức"; khối cũ chỉ còn cho Vòng 2 theo vị trí.
 	if ( $study_plan && ( ! $rd_has_official || ! empty( $study_plan['round_2'] ) ) ) {
 		echo '<div class="rd-legacy">';
