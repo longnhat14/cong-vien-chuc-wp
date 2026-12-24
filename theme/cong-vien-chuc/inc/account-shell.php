@@ -78,7 +78,7 @@ function cvc_account_banner(): void {
 	$tier  = cvc_account_tier( $plans );
 	$name  = (string) ( $user['name'] ?? '' ) ?: (string) ( $user['email'] ?? 'Học viên' );
 	$words = preg_split( '/\s+/u', trim( $name ) ) ?: array( 'U' );
-	$init  = mb_strtoupper( mb_substr( (string) end( $words ), 0, 1 ) . ( count( $words ) > 1 ? mb_substr( (string) $words[0], 0, 1 ) : '' ) );
+	$init  = mb_strtoupper( mb_substr( (string) $words[0], 0, 1 ) . ( count( $words ) > 1 ? mb_substr( (string) end( $words ), 0, 1 ) : '' ) );
 	$days  = ( $plans && ! empty( $plans['pass_expires_at'] ) ) ? max( 0, (int) ceil( ( strtotime( (string) $plans['pass_expires_at'] ) - time() ) / DAY_IN_SECONDS ) ) : null;
 	?>
 	<section class="ax-banner" aria-label="Thông tin hội viên">

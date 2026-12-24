@@ -89,7 +89,7 @@
 .ax-sep{height:1px;margin:22px 0;background:linear-gradient(90deg,transparent,#c99c4355,transparent);border:0}
 
 /* ===== Quyền đã mua (thẻ hội viên) ===== */
-.ad .cvb-rights{grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.ad .cvb-rights{grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:12px}
 .ad .cvb-rights li{position:relative;overflow:hidden;min-height:104px;padding:16px;border-radius:16px;align-items:flex-start;flex-direction:column;gap:10px;
 	background:linear-gradient(150deg,#f7fafb,#e9f0f3);border:1px solid #dbe5ea;transition:transform .25s,box-shadow .25s}
 .ad .cvb-rights li:hover{transform:translateY(-3px);box-shadow:0 14px 26px #0b22381c}
@@ -131,8 +131,9 @@
 }
 @media (max-width:1100px){.ad .ad-shell{grid-template-columns:230px minmax(0,1fr)}}
 @media (max-width:780px){
-	.ad .ad-shell{grid-template-columns:1fr}
-	.ax-banner{grid-template-columns:1fr;padding:18px;gap:14px;border-radius:18px}
+	.ad .ad-shell{grid-template-columns:minmax(0,1fr)}
+	.ax-side,.ad-content{min-width:0}
+	.ax-banner{grid-template-columns:minmax(0,1fr);padding:18px;gap:14px;border-radius:18px}
 	.ax-banner-act{grid-template-columns:1fr 1fr}
 	.ax-banner-kpi{gap:6px}
 	.ax-kpi{flex-direction:column;align-items:flex-start;gap:6px;padding:9px}
@@ -150,7 +151,7 @@
 @media (prefers-reduced-motion:reduce){.ax-tier.is-gold:after,.ax-head-ico{animation:none}}
 
 /* ===== Tài liệu PDF đã mua ===== */
-.ax-docgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.ax-docgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr));gap:12px}
 .ax-doc{display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:16px;background:#fff;border:1px solid var(--line);transition:transform .25s,box-shadow .25s,border-color .25s}
 .ax-doc:hover{transform:translateY(-3px);border-color:#d9c38f;box-shadow:0 14px 26px #0b22381a}
 .ax-doc-top{display:flex;gap:11px;align-items:flex-start}
