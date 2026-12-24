@@ -83,13 +83,16 @@ add_action(
 
 			<?php if ( ! $res['ok'] ) : ?>
 				<p class="pw-note is-warn">Không tải được thông tin gói, vui lòng thử lại sau.</p>
-			<?php elseif ( ! empty( $o['unlocked'] ) ) : ?>
+			<?php elseif ( ! empty( $o['unlocked'] ) && empty( $o['payment_ready'] ) ) : ?>
 				<div class="pw-ok">
 					<b><i class="fa-solid fa-circle-check" aria-hidden="true"></i> <?php echo esc_html( empty( $o['active'] ) ? 'Tính năng này đang miễn phí' : 'Bạn đã mở khóa tính năng này' ); ?></b>
 					<?php if ( ! empty( $o['pass_expires_at'] ) ) : ?><p>Gói tháng còn hạn đến <?php echo esc_html( wp_date( 'd/m/Y', strtotime( (string) $o['pass_expires_at'] ) ) ); ?>.</p><?php endif; ?>
 					<a class="pw-btn is-primary" href="<?php echo esc_url( $back ); ?>">Quay lại học tiếp</a>
 				</div>
 			<?php else : ?>
+				<?php if ( ! empty( $o['unlocked'] ) ) : // 24/12/2026: đã mở / đang miễn phí nhưng vẫn cho mua gói, Vé, lượt AI chấm ?>
+					<p class="pw-note"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> <?php echo esc_html( empty( $o['active'] ) ? 'Tính năng này hiện đang miễn phí.' : 'Bạn đã mở khóa tính năng này.' ); ?><?php echo ! empty( $o['pass_expires_at'] ) ? esc_html( ' Gói còn hạn đến ' . wp_date( 'd/m/Y', strtotime( (string) $o['pass_expires_at'] ) ) . '.' ) : ''; ?> Bạn vẫn có thể mua thêm gói, Vé kỳ thi hoặc lượt AI chấm bên dưới.</p>
+				<?php endif; ?>
 				<?php
 				// 24/12/2026: Vé kỳ thi (theo vị trí của tin) + gói 30 ngày / quý / năm (trừ tiền Vé khi nâng cấp) + mua thêm lượt AI chấm.
 				$tk = is_array( $tkt['ticket'] ?? null ) ? $tkt['ticket'] : null;
@@ -141,7 +144,7 @@ add_action(
 						</section>
 					<?php endforeach; ?>
 				</div>
-				<?php if ( ! empty( $pl['topup'] ) && in_array( $feature, array( 'essay_grading', 'essay_exam' ), true ) ) : ?>
+				<?php if ( ! empty( $pl['topup'] ) ) : ?>
 					<section class="pw-card pw-topup">
 						<h2>Thêm <?php echo (int) $pl['topup']['size']; ?> lượt AI chấm</h2>
 						<p class="pw-price"><?php echo esc_html( $money( $pl['topup']['price'] ) ); ?> <small>dùng trong <?php echo (int) $pl['topup']['days']; ?> ngày</small></p>
