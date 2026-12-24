@@ -232,6 +232,8 @@ function cvc_essay_emph( string $t, bool $lead = true ): string {
 	$t = cvc_essay_math( $t );
 	$o = array( 'b' => "\u{E000}", '/b' => "\u{E001}", 'mark' => "\u{E002}", '/mark' => "\u{E003}", 'u' => "\u{E004}", '/u' => "\u{E005}", 'em' => "\u{E006}", '/em' => "\u{E007}" );
 	$wrap = static fn ( string $tag ) => static fn ( $m ) => $o[ $tag ] . $m[0] . $o[ '/' . $tag ];
+	// Cụm cốt lõi do người soạn đánh dấu **…** (PROMPT_V ≥ 5): đậm + gạch chân.
+	$t = (string) preg_replace_callback( '/\*\*([^*\n]{2,160})\*\*/u', static fn ( $m ) => $o['b'] . $o['u'] . $m[1] . $o['/u'] . $o['/b'], $t );
 	if ( $lead ) {
 		$t = (string) preg_replace_callback( '/^\s*[^:\n]{3,90}?(?=:\s|(?<=\p{L})\s[–-]\s)/u', $wrap( 'b' ), $t, 1 );
 	}
