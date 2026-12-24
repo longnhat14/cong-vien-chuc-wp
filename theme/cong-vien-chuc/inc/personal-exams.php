@@ -112,7 +112,8 @@ function cvc_handle_exam_buy(): void {
 	}
 	$type = sanitize_key( (string) ( $_POST['type'] ?? '' ) );
 	$id   = absint( $_POST['id'] ?? 0 );
-	if ( ! in_array( $type, array( 'exam_template', 'exam_pass' ), true ) || ( 'exam_template' === $type && 0 === $id ) ) {
+	// 24/12/2026: + Vé kỳ thi (exam_ticket, id Vé), gói N ngày (exam_pass, id = 0/30/90/365), thêm lượt AI chấm (ai_credits).
+	if ( ! in_array( $type, array( 'exam_template', 'exam_pass', 'exam_ticket', 'ai_credits' ), true ) || ( in_array( $type, array( 'exam_template', 'exam_ticket' ), true ) && 0 === $id ) ) {
 		cvc_redirect_with_notice( $back, 'error', 'Gói không hợp lệ.', null );
 		return;
 	}

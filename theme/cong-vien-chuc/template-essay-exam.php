@@ -157,13 +157,13 @@ cvc_tc_styles();
 						<p class="ee-quota" role="status"><b>Bạn đã làm đề này<?php echo null !== ( $ee_quota['done']['score'] ?? null ) ? esc_html( ' (tốt nhất ' . cvc_essay_pts( $ee_quota['done']['score'] ) . '/' . cvc_essay_pts( $ee_quota['done']['max'] ) . ')' ) : ''; ?>.</b> Nên chọn một đề chưa làm ở trên. Nếu làm lại đề này, Phần I, II giống lần trước, Phần III đổi sang tình huống mới và điểm được ghi là <b>làm lại</b> (không tính là bài tốt nhất trong lộ trình, vì bạn đã biết trước một phần đề).</p>
 					<?php endif; ?>
 					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
-						<input type="hidden" name="action" value="cvc_ee_start"><input type="hidden" name="de" value="<?php echo esc_attr( $slug ); ?>"><input type="hidden" name="set_id" value="<?php echo (int) $set['id']; ?>"><input type="hidden" name="exact" value="1">
+						<input type="hidden" name="action" value="cvc_ee_start"><input type="hidden" name="de" value="<?php echo esc_attr( $slug ); ?>"><input type="hidden" name="set_id" value="<?php echo (int) $set['id']; ?>"><input type="hidden" name="exact" value="1"><input type="hidden" name="rid" value="<?php echo (int) ( $ee_pos['position']['recruitment_id'] ?? ( $set['recruitment']['id'] ?? 0 ) ); ?>"><input type="hidden" name="vt" value="<?php echo esc_attr( (string) ( $set['target_code'] ?? '' ) ); ?>">
 						<?php wp_nonce_field( 'cvc_ee_start', 'cvc_ee_nonce' ); ?>
 						<?php if ( $ee_quota && $ee_quota['resume'] ) : ?>
 							<a class="ee-btn" href="<?php echo esc_url( cvc_ee_url( '', (int) $ee_quota['resume'] ) ); ?>">Tiếp tục bài đang làm</a>
 						<?php elseif ( $ee_quota && ! empty( $ee_quota['locked'] ) ) : ?>
 							<p class="ee-quota" role="status"><b>Bạn đã làm hết số đề miễn phí trong phòng thi.</b> Mua gói tháng để làm tiếp đề này và các đề còn lại; đề đã làm vẫn làm lại được miễn phí, trang đề có dàn ý vẫn xem miễn phí.</p>
-							<a class="ee-btn" href="<?php echo esc_url( function_exists( 'cvc_paywall_url' ) ? cvc_paywall_url( 'essay_exam', $self ) : home_url( '/goi-on-thi/' ) ); ?>">Xem gói ôn thi</a>
+							<a class="ee-btn" href="<?php echo esc_url( function_exists( 'cvc_paywall_url' ) ? cvc_paywall_url( 'essay_exam', $self, 0, (int) ( $ee_pos['position']['recruitment_id'] ?? ( $set['recruitment']['id'] ?? 0 ) ), (string) ( $set['target_code'] ?? '' ) ) : home_url( '/goi-on-thi/' ) ); ?>">Xem gói ôn thi</a>
 						<?php elseif ( $ee_quota && ! $ee_quota['can_start'] ) : ?>
 							<p class="ee-quota" role="status"><b>Hôm nay bạn đã dùng <?php echo (int) $ee_quota['started']; ?>/<?php echo (int) $ee_quota['per_day']; ?> lượt vào phòng thi.</b> Lượt mới mở lúc 0h. Trong lúc chờ, hãy luyện từng câu của đề này — mỗi câu vẫn được chấm điểm và gợi ý viết lại.</p>
 							<a class="ee-btn" href="<?php echo esc_url( cvc_essay_set_url( $slug ) ); ?>">Luyện từng câu của đề</a>

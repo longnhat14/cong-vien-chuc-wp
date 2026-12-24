@@ -173,7 +173,9 @@ function cvc_ee_start(): void {
 	cvc_verify_redirect_if_required( $res, $back );
 	// 23/12/2026: thu phí 'essay_exam' - hết số đề miễn phí -> trang gói ôn thi.
 	if ( 402 === (int) ( $res['status'] ?? 0 ) && function_exists( 'cvc_paywall_url' ) ) {
-		cvc_redirect_with_notice( cvc_paywall_url( 'essay_exam', $back ), 'info', (string) ( $res['data']['message'] ?? 'Bạn đã làm hết số đề miễn phí trong phòng thi.' ), null );
+		// 24/12/2026: kèm tin + mã vị trí -> trang gói hiện đúng Vé kỳ thi của vị trí này.
+		$vt = preg_replace( '/[^A-Za-z0-9._-]/', '', substr( (string) wp_unslash( $_POST['vt'] ?? '' ), 0, 40 ) );
+		cvc_redirect_with_notice( cvc_paywall_url( 'essay_exam', $back, 0, absint( $_POST['rid'] ?? 0 ), $vt ), 'info', (string) ( $res['data']['message'] ?? 'Bạn đã làm hết số đề miễn phí trong phòng thi.' ), null );
 		return;
 	}
 	$id = (int) ( $res['data']['data']['id'] ?? 0 );

@@ -22,3 +22,11 @@
 .pw-note{color:#667085;font-size:14px}
 .pw-note.is-warn{color:#b54708}
 .pw-back{color:#1767aa}
+/* 24/12/2026: Vé kỳ thi + gói N ngày + thêm lượt AI chấm */
+.pw-ticket{margin:0 0 18px}
+.pw-price s{font-size:16px;font-weight:400;color:#98a2b3;margin-right:4px}
+.pw-save{margin:-4px 0 8px;color:#23845a;font-weight:700;font-size:14px}
+.pw-steps{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.pw-steps span{padding:3px 9px;border-radius:20px;background:#f2f4f7;color:#667085;font-size:12.5px}
+.pw-steps span.is-cur{background:#fff3e8;color:#c65316;font-weight:700;outline:1px solid #f4b88f}
+.pw-topup{margin:0 0 14px;max-width:420px}
