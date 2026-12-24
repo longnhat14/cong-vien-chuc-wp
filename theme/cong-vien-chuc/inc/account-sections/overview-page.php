@@ -32,7 +32,6 @@ $weak   = (array) ( $ad['weak_topics'] ?? array() );
 $qs     = (array) ( $ad['questions'] ?? array() );
 $acts   = (array) ( $ad['activity'] ?? array() );
 $streak = is_array( $ad['streak'] ?? null ) ? $ad['streak'] : null;
-$unread = function_exists( 'cvc_chrome_unread' ) ? cvc_chrome_unread() : 0;
 
 $ad_fmt_min = static function ( int $m ): string {
 	if ( $m < 60 ) {
@@ -71,23 +70,6 @@ $ad_when = static function ( ?string $iso ): string {
 };
 $ad_date = static fn ( ?string $d ): string => $d ? wp_date( 'd/m/Y', strtotime( $d . ' 12:00:00' ) ) : '';
 
-// Sidebar theo mẫu: mục tài khoản hiện có + Câu hỏi đã lưu.
-$side = array(
-	array( '▦', 'Tổng quan cá nhân', cvc_account_url( 'overview' ), true ),
-	array( '⚑', 'Hồ sơ chinh phục kỳ thi', cvc_account_url( 'conquest' ), false ),
-	array( '▤', 'Tài liệu của tôi', cvc_account_url( 'my-documents' ), false ),
-	array( '☆', 'Tin & nội dung đã lưu', cvc_account_url( 'bookmarks' ), false ),
-	array( '◷', 'Lịch sử luyện thi & kết quả', cvc_account_url( 'exam-history' ), false ),
-	array( '?', 'Câu hỏi đã lưu', cvc_saved_questions_url(), false ),
-	array( '▧', 'Kế hoạch & lộ trình học tập', cvc_account_url( 'learning-path' ), false ),
-	array( '⌕', 'Việc làm phù hợp', cvc_account_url( 'recruitment-matches' ), false ),
-	array( '✦', 'Gợi ý ôn tập', cvc_account_url( 'recommendations' ), false ),
-	array( '♙', 'Khóa học của tôi', cvc_account_url( 'my-courses' ), false ),
-	array( '♧', 'Thông báo', cvc_account_url( 'notifications' ), false, $unread ),
-	array( '✓', 'Chứng chỉ của tôi', cvc_account_url( 'certificates' ), false ),
-	array( '▣', 'Hồ sơ cá nhân', cvc_account_url( 'profile' ), false ),
-	array( '⚙', 'Bảo mật & đăng nhập', cvc_account_url( 'security' ), false ),
-);
 $resume_url = $open ? cvc_exam_attempt_url( (int) $open[0]['attempt_id'] ) : cvc_question_bank_url();
 $missing    = array_values( array_filter( (array) ( $compl['checks'] ?? array() ), static fn ( $c ) => empty( $c['done'] ) ) );
 
@@ -99,6 +81,7 @@ $GLOBALS['cvc_ad_data'] = array(
 );
 
 cvc_seo_set_title( 'Tổng quan tài khoản' );
+cvc_account_shell_begin(); // 24/12/2026: khung tài khoản cao cấp dùng chung (inc/account-shell.php)
 get_header();
 ?>
 <main id="main" class="ad">
@@ -111,24 +94,20 @@ get_header();
 			array( 'label' => 'Tổng quan' ),
 		)
 	);
+	cvc_account_banner();
 	?>
 	<div class="ad-shell">
-		<aside class="ad-side" aria-label="Danh mục quản lý tài khoản">
-			<div class="ad-side-title">☷ DANH MỤC QUẢN LÝ</div>
-			<nav class="ad-side-nav">
-				<?php foreach ( $side as $s ) : ?>
-					<a class="ad-side-link<?php echo $s[3] ? ' is-active' : ''; ?>" href="<?php echo esc_url( $s[2] ); ?>"<?php echo $s[3] ? ' aria-current="page"' : ''; ?>><span aria-hidden="true"><?php echo esc_html( $s[0] ); ?></span><?php echo $s[3] ? '<b>' . esc_html( $s[1] ) . '</b>' : esc_html( $s[1] ); ?><?php if ( ! empty( $s[4] ) ) : ?><em class="ad-badge"><?php echo (int) $s[4] > 9 ? '9+' : (int) $s[4]; ?></em><?php endif; ?></a>
-				<?php endforeach; ?>
-				<a class="ad-side-link is-out" href="<?php echo esc_url( cvc_logout_url() ); ?>"><span aria-hidden="true">⇥</span>Đăng xuất</a>
-			</nav>
-			<?php if ( $ad_ok && $missing ) : ?>
-				<div class="ad-side-help">
-					<strong>✦ Gợi ý cho bạn</strong>
-					<p>Hồ sơ còn thiếu: <?php echo esc_html( implode( ', ', array_map( static fn ( $c ) => mb_strtolower( (string) $c['label'] ), array_slice( $missing, 0, 3 ) ) ) ); ?>. Hoàn thiện để nhận gợi ý tuyển dụng và lộ trình phù hợp hơn.</p>
-					<a href="<?php echo esc_url( 'goal' === ( $missing[0]['key'] ?? '' ) ? cvc_account_url( 'conquest' ) : cvc_account_url( 'profile' ) ); ?>">Hoàn thiện hồ sơ →</a>
-				</div>
-			<?php endif; ?>
-		</aside>
+		<?php
+		$ad_help = '';
+		if ( $ad_ok && $missing ) {
+			$ad_help = '<div class="ad-side-help"><strong><i class="fa-solid fa-lightbulb" aria-hidden="true"></i> Gợi ý cho bạn</strong><p>Hồ sơ còn thiếu: '
+				. esc_html( implode( ', ', array_map( static fn ( $c ) => mb_strtolower( (string) $c['label'] ), array_slice( $missing, 0, 3 ) ) ) )
+				. '. Hoàn thiện để nhận gợi ý tuyển dụng và lộ trình phù hợp hơn.</p><a href="'
+				. esc_url( 'goal' === ( $missing[0]['key'] ?? '' ) ? cvc_account_url( 'conquest' ) : cvc_account_url( 'profile' ) )
+				. '">Hoàn thiện hồ sơ →</a></div>';
+		}
+		cvc_account_sidebar( 'overview', $ad_help );
+		?>
 
 		<div class="ad-content">
 			<?php cvc_render_notice(); ?>
@@ -137,12 +116,12 @@ get_header();
 				<div class="ad-hero-row">
 					<div>
 						<div class="ad-eyebrow"><i class="ad-dot"></i>KHÔNG GIAN HỌC TẬP CỦA BẠN</div>
-						<h1>Xin chào, <?php echo esc_html( $name ); ?>!</h1>
+						<h1>Hành trình ôn thi của <?php echo esc_html( $name ); ?></h1>
 						<p>Mỗi ngày một bước tiến. Theo dõi hành trình ôn thi, quản lý cơ hội tuyển dụng đã lưu và tập trung vào kiến thức giúp bạn sẵn sàng hơn cho kỳ thi công chức, viên chức.</p>
 						<div class="ad-actions">
-							<a class="ad-btn is-primary" href="<?php echo esc_url( $resume_url ); ?>">▶ <?php echo $open ? 'Tiếp tục bài đang làm' : 'Bắt đầu ôn tập'; ?></a>
-							<a class="ad-btn is-teal" href="<?php echo esc_url( cvc_account_url( 'conquest' ) ); ?>">◎ <?php echo $goal ? 'Mục tiêu của tôi' : 'Đặt mục tiêu · nhận tin khớp'; ?></a>
-							<a class="ad-btn" href="<?php echo esc_url( cvc_account_url( 'profile' ) ); ?>">✎ Hồ sơ cá nhân</a>
+							<a class="ad-btn is-primary" href="<?php echo esc_url( $resume_url ); ?>"><i class="fa-solid fa-play" aria-hidden="true"></i> <?php echo $open ? 'Tiếp tục bài đang làm' : 'Bắt đầu ôn tập'; ?></a>
+							<a class="ad-btn is-teal" href="<?php echo esc_url( cvc_account_url( 'conquest' ) ); ?>"><i class="fa-solid fa-bullseye" aria-hidden="true"></i> <?php echo $goal ? 'Mục tiêu của tôi' : 'Đặt mục tiêu · nhận tin khớp'; ?></a>
+							<a class="ad-btn" href="<?php echo esc_url( cvc_account_url( 'profile' ) ); ?>"><i class="fa-solid fa-id-card" aria-hidden="true"></i> Hồ sơ cá nhân</a>
 						</div>
 					</div>
 					<?php if ( $ad_ok ) : ?>
@@ -157,25 +136,25 @@ get_header();
 
 			<section class="ad-stats" aria-label="Chỉ số chính">
 				<article class="ad-stat" style="--wash:#e8f4f0;--accent:#126f68">
-					<div class="ad-stathead"><span class="ad-ico">◷</span><span class="ad-trend" data-ad-trend-study><?php echo esc_html( $ad_trend( (int) ( $k['study']['minutes'] ?? 0 ), (int) ( $k['study']['prev_minutes'] ?? 0 ), 'min' ) ); ?></span></div>
+					<div class="ad-stathead"><span class="ad-ico"><i class="fa-solid fa-stopwatch" aria-hidden="true"></i></span><span class="ad-trend" data-ad-trend-study><?php echo esc_html( $ad_trend( (int) ( $k['study']['minutes'] ?? 0 ), (int) ( $k['study']['prev_minutes'] ?? 0 ), 'min' ) ); ?></span></div>
 					<strong data-ad-kpi-study><?php echo esc_html( $ad_fmt_min( (int) ( $k['study']['minutes'] ?? 0 ) ) ); ?></strong>
 					<label>Thời gian làm bài</label>
 					<small data-ad-period-label>7 ngày gần nhất · tính từ các lượt đã nộp</small>
 				</article>
 				<article class="ad-stat" style="--wash:#edf3f9;--accent:#285b82">
-					<div class="ad-stathead"><span class="ad-ico">✓</span><span class="ad-trend" data-ad-trend-exams><?php echo esc_html( $ad_trend( (int) ( $k['exams']['count'] ?? 0 ), (int) ( $k['exams']['prev_count'] ?? 0 ) ) ); ?></span></div>
+					<div class="ad-stathead"><span class="ad-ico"><i class="fa-solid fa-circle-check" aria-hidden="true"></i></span><span class="ad-trend" data-ad-trend-exams><?php echo esc_html( $ad_trend( (int) ( $k['exams']['count'] ?? 0 ), (int) ( $k['exams']['prev_count'] ?? 0 ) ) ); ?></span></div>
 					<strong data-ad-kpi-exams><?php echo (int) ( $k['exams']['count'] ?? 0 ); ?></strong>
 					<label>Lượt thi đã hoàn thành</label>
 					<small data-ad-kpi-avg><?php echo null !== ( $k['exams']['avg_pct'] ?? null ) ? esc_html( 'Điểm trung bình ' . rtrim( rtrim( number_format( (float) $k['exams']['avg_pct'], 1, ',', '' ), '0' ), ',' ) . '% · tổng ' . (int) ( $k['exams']['total'] ?? 0 ) . ' lượt' ) : esc_html( 'Tổng ' . (int) ( $k['exams']['total'] ?? 0 ) . ' lượt đã nộp' ); ?></small>
 				</article>
 				<article class="ad-stat" style="--wash:#fff4df;--accent:#7f5d1c">
-					<div class="ad-stathead"><span class="ad-ico">▣</span><span class="ad-trend"><?php echo (int) ( $k['saved']['new_7d'] ?? 0 ) > 0 ? esc_html( (int) $k['saved']['new_7d'] . ' mới trong 7 ngày' ) : 'Đã lưu'; ?></span></div>
+					<div class="ad-stathead"><span class="ad-ico"><i class="fa-solid fa-bookmark" aria-hidden="true"></i></span><span class="ad-trend"><?php echo (int) ( $k['saved']['new_7d'] ?? 0 ) > 0 ? esc_html( (int) $k['saved']['new_7d'] . ' mới trong 7 ngày' ) : 'Đã lưu'; ?></span></div>
 					<strong><?php echo (int) ( $k['saved']['count'] ?? 0 ); ?></strong>
 					<label>Cơ hội tuyển dụng đã lưu</label>
 					<small><?php echo (int) ( $k['saved']['due_soon'] ?? 0 ) > 0 ? esc_html( (int) $k['saved']['due_soon'] . ' tin hết hạn nộp trong 7 ngày' ) : 'Không có tin sắp hết hạn'; ?></small>
 				</article>
 				<article class="ad-stat" style="--wash:#f8eaea;--accent:#963f3f">
-					<div class="ad-stathead"><span class="ad-ico">✦</span><?php if ( (int) ( $k['weak']['count'] ?? 0 ) > 0 ) : ?><span class="ad-pill is-red">Cần củng cố</span><?php else : ?><span class="ad-trend">Ổn định</span><?php endif; ?></div>
+					<div class="ad-stathead"><span class="ad-ico"><i class="fa-solid fa-bullseye" aria-hidden="true"></i></span><?php if ( (int) ( $k['weak']['count'] ?? 0 ) > 0 ) : ?><span class="ad-pill is-red">Cần củng cố</span><?php else : ?><span class="ad-trend">Ổn định</span><?php endif; ?></div>
 					<strong><?php echo (int) ( $k['weak']['count'] ?? 0 ); ?> chủ đề</strong>
 					<label>Kiến thức cần ôn lại</label>
 					<small>Tỷ lệ đúng dưới 70% (từ 5 câu trở lên)</small>
@@ -213,7 +192,7 @@ get_header();
 				</article>
 
 				<article class="ad-card" id="muc-tieu">
-					<div class="ad-chead"><div><h3>Mục tiêu đang theo đuổi</h3><small>Từ Hồ sơ chinh phục kỳ thi</small></div><a class="ad-btn is-sm" href="<?php echo esc_url( cvc_account_url( 'conquest' ) ); ?>">✎ Quản lý</a></div>
+					<div class="ad-chead"><div><h3>Mục tiêu đang theo đuổi</h3><small>Từ Hồ sơ chinh phục kỳ thi</small></div><a class="ad-btn is-sm" href="<?php echo esc_url( cvc_account_url( 'conquest' ) ); ?>"><i class="fa-solid fa-pen" aria-hidden="true"></i> Quản lý</a></div>
 					<div class="ad-cbody">
 						<?php if ( $goal ) : ?>
 							<div class="ad-goal">
@@ -250,13 +229,13 @@ get_header();
 					<div class="ad-chead"><div><h3>Tiếp tục học</h3><small>Bài làm dở và nội dung gần nhất</small></div><a href="<?php echo esc_url( cvc_account_url( 'exam-history' ) ); ?>">Lịch sử →</a></div>
 					<div class="ad-cbody ad-list">
 						<?php foreach ( array_slice( $open, 0, 2 ) as $o ) : $p = $o['total'] ? (int) round( $o['answered'] * 100 / $o['total'] ) : 0; ?>
-							<div class="ad-item"><div class="ad-itemico">▤</div><div class="ad-itemtext"><strong><?php echo esc_html( wp_trim_words( (string) $o['title'], 14 ) ); ?></strong><p><?php echo esc_html( ( 'practice' === $o['mode'] ? 'Ôn tập' : 'Thi thật' ) . ' · đã làm ' . (int) $o['answered'] . '/' . (int) $o['total'] . ' câu' ); ?></p><div class="ad-bar"><span style="width:<?php echo (int) $p; ?>%"></span></div></div><a class="ad-btn is-sm is-primary" href="<?php echo esc_url( cvc_exam_attempt_url( (int) $o['attempt_id'] ) ); ?>">Tiếp tục</a></div>
+							<div class="ad-item"><div class="ad-itemico"><i class="fa-solid fa-file-pen" aria-hidden="true"></i></div><div class="ad-itemtext"><strong><?php echo esc_html( wp_trim_words( (string) $o['title'], 14 ) ); ?></strong><p><?php echo esc_html( ( 'practice' === $o['mode'] ? 'Ôn tập' : 'Thi thật' ) . ' · đã làm ' . (int) $o['answered'] . '/' . (int) $o['total'] . ' câu' ); ?></p><div class="ad-bar"><span style="width:<?php echo (int) $p; ?>%"></span></div></div><a class="ad-btn is-sm is-primary" href="<?php echo esc_url( cvc_exam_attempt_url( (int) $o['attempt_id'] ) ); ?>">Tiếp tục</a></div>
 						<?php endforeach; ?>
 						<?php if ( ! empty( $cont['knowledge'] ) ) : $kn = $cont['knowledge']; ?>
-							<div class="ad-item"><div class="ad-itemico">§</div><div class="ad-itemtext"><strong><?php echo esc_html( (string) $kn['title'] ); ?></strong><p>Bài kiến thức xem gần nhất · <?php echo esc_html( $ad_when( $kn['viewed_at'] ?? null ) ); ?></p></div><a class="ad-btn is-sm" href="<?php echo esc_url( cvc_knowledge_item_url( (string) $kn['slug'] ) ); ?>">Học tiếp</a></div>
+							<div class="ad-item"><div class="ad-itemico"><i class="fa-solid fa-book-open" aria-hidden="true"></i></div><div class="ad-itemtext"><strong><?php echo esc_html( (string) $kn['title'] ); ?></strong><p>Bài kiến thức xem gần nhất · <?php echo esc_html( $ad_when( $kn['viewed_at'] ?? null ) ); ?></p></div><a class="ad-btn is-sm" href="<?php echo esc_url( cvc_knowledge_item_url( (string) $kn['slug'] ) ); ?>">Học tiếp</a></div>
 						<?php endif; ?>
 						<?php if ( (int) ( $qs['wrong'] ?? 0 ) > 0 || (int) ( $qs['flagged'] ?? 0 ) > 0 ) : ?>
-							<div class="ad-item"><div class="ad-itemico">✦</div><div class="ad-itemtext"><strong><?php echo esc_html( (int) $qs['wrong'] . ' câu làm sai · ' . (int) $qs['flagged'] . ' câu đánh dấu' ); ?></strong><p>Ôn lại đúng những câu chưa chắc chắn.</p></div><a class="ad-btn is-sm" href="<?php echo esc_url( cvc_saved_questions_url( (int) $qs['wrong'] > 0 ? 'wrong' : 'flagged' ) ); ?>">Ôn lại</a></div>
+							<div class="ad-item"><div class="ad-itemico"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i></div><div class="ad-itemtext"><strong><?php echo esc_html( (int) $qs['wrong'] . ' câu làm sai · ' . (int) $qs['flagged'] . ' câu đánh dấu' ); ?></strong><p>Ôn lại đúng những câu chưa chắc chắn.</p></div><a class="ad-btn is-sm" href="<?php echo esc_url( cvc_saved_questions_url( (int) $qs['wrong'] > 0 ? 'wrong' : 'flagged' ) ); ?>">Ôn lại</a></div>
 						<?php endif; ?>
 						<?php if ( ! $open && empty( $cont['knowledge'] ) && empty( $qs['wrong'] ) && empty( $qs['flagged'] ) ) : ?>
 							<p class="ad-empty">Bạn chưa có bài làm dở. <a href="<?php echo esc_url( cvc_question_bank_url() ); ?>">Bắt đầu với Ngân hàng câu hỏi →</a></p>
@@ -279,7 +258,7 @@ get_header();
 								'expired' => array( 'is-red', 'Đã hết hạn' ),
 							)[ $r['state'] ] ?? array( '', '' );
 							?>
-							<div class="ad-item"><div class="ad-itemico">▣</div><div class="ad-itemtext"><strong><a href="<?php echo esc_url( cvc_recruitment_url( (string) $r['slug'] ) ); ?>"><?php echo esc_html( wp_trim_words( (string) $r['title'], 16 ) ); ?></a></strong><p><?php echo $r['deadline'] ? 'Hạn nộp: ' . esc_html( $ad_date( $r['deadline'] ) ) : 'Hạn nộp: chưa rõ'; ?> · <?php echo $r['official'] ? 'Nguồn chính thức' : 'Cần đối chiếu thông báo gốc'; ?></p><span class="ad-pill <?php echo esc_attr( $pill[0] ); ?>"><?php echo esc_html( $pill[1] ); ?></span></div></div>
+							<div class="ad-item"><div class="ad-itemico"><i class="fa-solid fa-briefcase" aria-hidden="true"></i></div><div class="ad-itemtext"><strong><a href="<?php echo esc_url( cvc_recruitment_url( (string) $r['slug'] ) ); ?>"><?php echo esc_html( wp_trim_words( (string) $r['title'], 16 ) ); ?></a></strong><p><?php echo $r['deadline'] ? 'Hạn nộp: ' . esc_html( $ad_date( $r['deadline'] ) ) : 'Hạn nộp: chưa rõ'; ?> · <?php echo $r['official'] ? 'Nguồn chính thức' : 'Cần đối chiếu thông báo gốc'; ?></p><span class="ad-pill <?php echo esc_attr( $pill[0] ); ?>"><?php echo esc_html( $pill[1] ); ?></span></div></div>
 						<?php endforeach; ?>
 						<p class="ad-hint">Chỉ báo "sắp hết hạn" khi hạn nộp lấy từ tin đang đăng. Luôn đối chiếu thông báo gốc trước khi nộp hồ sơ.</p>
 					</div>
@@ -304,10 +283,10 @@ get_header();
 
 			<div class="ad-sect"><div><h2>Lối tắt quản lý</h2><p>Truy cập nhanh các khu vực thường dùng.</p></div></div>
 			<section class="ad-quick">
-				<a class="ad-tile" href="<?php echo esc_url( cvc_account_url( 'exam-history' ) ); ?>"><span class="ad-itemico">▤</span><span><strong>Đề thi của tôi</strong><small>Tiếp tục và xem lịch sử</small></span></a>
-				<a class="ad-tile" href="<?php echo esc_url( cvc_account_url( 'bookmarks' ) ); ?>"><span class="ad-itemico">▣</span><span><strong>Tin & văn bản đã lưu</strong><small>Hạn nộp, điều khoản cần nhớ</small></span></a>
-				<a class="ad-tile" href="<?php echo esc_url( cvc_saved_questions_url() ); ?>"><span class="ad-itemico">?</span><span><strong>Câu hỏi đã lưu</strong><small>Câu đánh dấu, câu sai</small></span></a>
-				<a class="ad-tile" href="<?php echo esc_url( cvc_account_url( 'my-documents' ) ); ?>"><span class="ad-itemico">▧</span><span><strong>Gói &amp; tài liệu đã mua</strong><small>Gói, Vé kỳ thi, lượt AI chấm, tài liệu</small></span></a>
+				<a class="ad-tile" href="<?php echo esc_url( cvc_account_url( 'exam-history' ) ); ?>"><span class="ad-itemico"><i class="fa-solid fa-file-lines" aria-hidden="true"></i></span><span><strong>Đề thi của tôi</strong><small>Tiếp tục và xem lịch sử</small></span></a>
+				<a class="ad-tile" href="<?php echo esc_url( cvc_account_url( 'bookmarks' ) ); ?>"><span class="ad-itemico"><i class="fa-solid fa-bookmark" aria-hidden="true"></i></span><span><strong>Tin & văn bản đã lưu</strong><small>Hạn nộp, điều khoản cần nhớ</small></span></a>
+				<a class="ad-tile" href="<?php echo esc_url( cvc_saved_questions_url() ); ?>"><span class="ad-itemico"><i class="fa-solid fa-circle-question" aria-hidden="true"></i></span><span><strong>Câu hỏi đã lưu</strong><small>Câu đánh dấu, câu sai</small></span></a>
+				<a class="ad-tile" href="<?php echo esc_url( cvc_account_url( 'my-documents' ) ); ?>"><span class="ad-itemico"><i class="fa-solid fa-gem" aria-hidden="true"></i></span><span><strong>Gói &amp; tài liệu đã mua</strong><small>Gói, Vé kỳ thi, lượt AI chấm, tài liệu</small></span></a>
 			</section>
 
 			<?php if ( function_exists( 'cvc_render_my_leaderboard' ) ) : ?>
@@ -318,7 +297,7 @@ get_header();
 				<div class="ad-cbody ad-list">
 					<?php if ( ! $acts ) : ?><p class="ad-empty">Chưa có hoạt động nào.</p><?php endif; ?>
 					<?php foreach ( $acts as $a ) : ?>
-						<div class="ad-item"><div class="ad-itemico"><?php echo esc_html( array( 'exam_submitted' => '✓', 'exam_started' => '▶', 'bookmark' => '☆', 'view' => '◉' )[ $a['type'] ] ?? '•' ); ?></div><div class="ad-itemtext"><strong><?php if ( ! empty( $a['url'] ) ) : ?><a href="<?php echo esc_url( home_url( $a['url'] ) ); ?>"><?php echo esc_html( (string) $a['title'] ); ?></a><?php else : ?><?php echo esc_html( (string) $a['title'] ); ?><?php endif; ?></strong><p><?php echo esc_html( (string) $a['meta'] ); ?></p></div><time class="ad-when" datetime="<?php echo esc_attr( (string) $a['at'] ); ?>"><?php echo esc_html( $ad_when( $a['at'] ) ); ?></time></div>
+						<div class="ad-item"><div class="ad-itemico"><i class="fa-solid <?php echo esc_attr( array( 'exam_submitted' => 'fa-circle-check', 'exam_started' => 'fa-play', 'bookmark' => 'fa-bookmark', 'view' => 'fa-eye' )[ $a['type'] ] ?? 'fa-circle' ); ?>" aria-hidden="true"></i></div><div class="ad-itemtext"><strong><?php if ( ! empty( $a['url'] ) ) : ?><a href="<?php echo esc_url( home_url( $a['url'] ) ); ?>"><?php echo esc_html( (string) $a['title'] ); ?></a><?php else : ?><?php echo esc_html( (string) $a['title'] ); ?><?php endif; ?></strong><p><?php echo esc_html( (string) $a['meta'] ); ?></p></div><time class="ad-when" datetime="<?php echo esc_attr( (string) $a['at'] ); ?>"><?php echo esc_html( $ad_when( $a['at'] ) ); ?></time></div>
 					<?php endforeach; ?>
 				</div>
 			</section>

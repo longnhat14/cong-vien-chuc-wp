@@ -100,6 +100,7 @@ require_once __DIR__ . '/inc/legal-autolink.php';
 require_once __DIR__ . '/inc/legal-detail.php';
 require_once __DIR__ . '/inc/question-bank.php';
 require_once __DIR__ . '/inc/account-dashboard.php';
+require_once __DIR__ . '/inc/account-shell.php'; // Khung tài khoản dùng chung: băng hội viên + danh mục nhóm (24/12/2026)
 require_once __DIR__ . '/inc/catalog.php';
 require_once __DIR__ . '/inc/chrome.php';
 require_once __DIR__ . '/inc/documents.php';

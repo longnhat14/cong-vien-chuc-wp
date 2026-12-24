@@ -84,16 +84,17 @@ function cvc_purchase_rights( ?array $plans ): void {
 	}
 	$rows = array();
 	if ( ! empty( $plans['pass_expires_at'] ) ) {
-		$rows[] = array( 'fa-crown', 'Gói ôn thi', 'Mở mọi tin tuyển dụng · còn hạn đến <b>' . esc_html( cvc_purchase_date( (string) $plans['pass_expires_at'] ) ) . '</b>' );
+		$rows[] = array( 'fa-crown is-pass', 'Gói ôn thi', 'Mở mọi tin tuyển dụng · còn hạn đến <b>' . esc_html( cvc_purchase_date( (string) $plans['pass_expires_at'] ) ) . '</b>' );
 	}
 	foreach ( (array) ( $plans['tickets'] ?? array() ) as $tk ) {
-		$rows[] = array( 'fa-ticket', 'Vé kỳ thi', esc_html( (string) $tk['title'] ) . ( ! empty( $tk['expires_at'] ) ? ' · dùng đến <b>' . esc_html( cvc_purchase_date( (string) $tk['expires_at'] ) ) . '</b>' : '' ) );
+		$rows[] = array( 'fa-ticket is-ticket', 'Vé kỳ thi', esc_html( (string) $tk['title'] ) . ( ! empty( $tk['expires_at'] ) ? ' · dùng đến <b>' . esc_html( cvc_purchase_date( (string) $tk['expires_at'] ) ) . '</b>' : '' ) );
 	}
-	$rows[] = array( 'fa-wand-magic-sparkles', 'Lượt AI chấm bài', '<b>' . (int) ( $plans['ai_balance'] ?? 0 ) . '</b> lượt còn lại' . ( (int) ( $plans['ai_balance'] ?? 0 ) > 0 ? ' · ngoài lượt miễn phí mỗi ngày' : '' ) );
+	$rows[] = array( 'fa-wand-magic-sparkles is-ai', 'Lượt AI chấm bài', '<b>' . (int) ( $plans['ai_balance'] ?? 0 ) . '</b> lượt còn lại' . ( (int) ( $plans['ai_balance'] ?? 0 ) > 0 ? ' · ngoài lượt miễn phí mỗi ngày' : '' ) );
 	?>
 	<ul class="cvb-rights">
 		<?php foreach ( $rows as $r ) : ?>
-			<li><i class="fa-solid <?php echo esc_attr( $r[0] ); ?>" aria-hidden="true"></i><span><b class="cvb-k"><?php echo esc_html( $r[1] ); ?></b><span><?php echo wp_kses( $r[2], array( 'b' => array() ) ); ?></span></span></li>
+			<?php list( $ico, $mod ) = explode( ' ', $r[0] . ' ' ); ?>
+			<li class="<?php echo esc_attr( $mod ); ?>"><i class="fa-solid <?php echo esc_attr( $ico ); ?>" aria-hidden="true"></i><span><b class="cvb-k"><?php echo esc_html( $r[1] ); ?></b><span><?php echo wp_kses( $r[2], array( 'b' => array() ) ); ?></span></span></li>
 		<?php endforeach; ?>
 	</ul>
 	<?php
@@ -201,10 +202,7 @@ function cvc_purchase_account_box(): void {
 	cvc_purchase_css();
 	?>
 	<section class="space-y-3" aria-labelledby="cvb-acc-h">
-		<div class="flex flex-wrap items-center justify-between gap-2">
-			<h3 id="cvb-acc-h" class="text-sm font-extrabold text-ink">Gói ôn thi, Vé kỳ thi &amp; lượt AI chấm</h3>
-			<a class="text-xs font-bold text-acc underline" href="<?php echo esc_url( home_url( '/goi-on-thi/' ) ); ?>">Xem bảng giá / mua thêm</a>
-		</div>
+		<h2 id="cvb-acc-h" class="ax-h2"><i class="fa-solid fa-gem" aria-hidden="true"></i>Quyền hội viên đang có<small><a href="<?php echo esc_url( home_url( '/goi-on-thi/' ) ); ?>">Bảng giá / mua thêm</a></small></h2>
 		<?php cvc_purchase_rights( $plans ); ?>
 		<?php
 		$types   = array();
@@ -223,7 +221,8 @@ function cvc_purchase_account_box(): void {
 			</div>
 		<?php endif; ?>
 		<?php if ( $orders ) : ?>
-			<h3 class="text-sm font-extrabold text-ink pt-2">Đơn đã thanh toán</h3>
+			<hr class="ax-sep">
+			<h2 class="ax-h2"><i class="fa-solid fa-receipt" aria-hidden="true"></i>Đơn đã thanh toán</h2>
 			<ul class="cvb-hist">
 				<?php foreach ( $orders as $o ) : ?>
 					<li>

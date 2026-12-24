@@ -56,15 +56,15 @@ $section_titles = array(
 );
 
 $section_fa_icons = array(
-	'overview'             => 'fa-chart-pie',
+	'overview'             => 'fa-gauge-high',
 	'conquest'             => 'fa-flag-checkered',
-	'profile'              => 'fa-user-gear',
+	'profile'              => 'fa-id-card',
 	'goals'                => 'fa-bullseye',
 	'learning-path'        => 'fa-route',
 	'bookmarks'            => 'fa-bookmark',
 	'exam-history'         => 'fa-clock-rotate-left',
 	'my-courses'           => 'fa-graduation-cap',
-	'my-documents'         => 'fa-folder-open',
+	'my-documents'         => 'fa-gem',
 	'recommendations'      => 'fa-wand-magic-sparkles',
 	'recruitment-matches'  => 'fa-briefcase',
 	'notifications'        => 'fa-bell',
@@ -102,161 +102,54 @@ if ( 'overview' === $section ) {
 	return;
 }
 
+$section_desc = array(
+	'bookmarks'           => 'Tin tuyển dụng, văn bản và nội dung bạn đã lưu để xem lại.',
+	'my-documents'        => 'Gói ôn thi, Vé kỳ thi, lượt AI chấm và tài liệu PDF bạn đã mua.',
+	'exam-history'        => 'Các lượt làm đề, điểm số và bài đang làm dở.',
+	'learning-path'       => 'Lộ trình học và lịch nhắc ôn tập của bạn.',
+	'recruitment-matches' => 'Tin tuyển dụng khớp với hồ sơ và mục tiêu của bạn.',
+	'recommendations'     => 'Gợi ý ôn tập từ những chủ đề bạn còn làm sai nhiều.',
+	'my-courses'          => 'Các khóa học bạn đang theo học.',
+	'notifications'       => 'Thông báo hệ thống, nhắc lịch và tin mới phù hợp.',
+	'certificates'        => 'Chứng chỉ hoàn thành khóa học của bạn.',
+	'profile'             => 'Thông tin cá nhân và nhu cầu ôn thi.',
+	'security'            => 'Mật khẩu, thiết bị đang đăng nhập và phiên làm việc.',
+	'referral'            => 'Mời bạn bè cùng ôn thi và theo dõi lượt giới thiệu.',
+);
+$section_act = 'my-documents' === $section ? '<a class="ax-btn is-gold" href="' . esc_url( home_url( '/goi-on-thi/' ) ) . '"><i class="fa-solid fa-gem" aria-hidden="true"></i> Xem gói ôn thi</a>' : '';
+
+// 24/12/2026: dùng chung khung tài khoản cao cấp với trang Tổng quan (inc/account-shell.php).
+cvc_account_shell_begin();
 get_header();
 ?>
 
-<main id="main" class="dz-main">
-
-	<div class="dz-wrap space-y-6">
-
-		<!-- Breadcrumbs -->
-		<?php
-		cvc_render_breadcrumbs(
-			array(
-				array( 'label' => 'Trang chủ', 'url' => home_url( '/' ) ),
-				array( 'label' => 'Tài khoản cá nhân' ),
-				array( 'label' => $section_titles[ $section ] ),
-			)
-		);
-		?>
-
-		<!-- EXECUTIVE USER DASHBOARD BANNER -->
-		<section class="dz-herohead">
-			<div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-				<div class="flex items-center gap-4">
-					<div class="w-14 h-14 rounded-2xl bg-acc text-white font-black text-xl flex items-center justify-center border-2 border-acc-line shrink-0">
-						<?php echo esc_html( mb_substr( $user['name'] ?? 'U', 0, 1 ) ); ?>
-					</div>
-					<div class="space-y-1">
-						<div class="flex items-center gap-2">
-							<h1 class="text-xl sm:text-2xl font-black text-ink">
-								Xin chào, <?php echo esc_html( $user['name'] ?? $user['email'] ?? 'Học viên' ); ?>
-							</h1>
-						</div>
-						<p class="text-xs text-ink-2">
-							Mã học viên: <strong class="text-acc">CVC-<?php echo sprintf('%05d', (int)($user['id'] ?? 1)); ?></strong> &middot; Email: <?php echo esc_html($user['email'] ?? ''); ?>
-						</p>
-					</div>
-				</div>
-
-				<div class="flex items-center gap-3 shrink-0">
-					<a href="<?php echo esc_url( cvc_logout_url() ); ?>" class="px-4 py-2 bg-acc-soft hover:bg-acc-soft text-red-700 border border-acc-line font-bold text-xs rounded-xl transition-colors flex items-center gap-1.5">
-						<i class="fa-solid fa-right-from-bracket"></i> Đăng Xuất
-					</a>
-				</div>
+<main id="main" class="ad">
+<div class="ad-wrap">
+	<?php
+	cvc_render_breadcrumbs(
+		array(
+			array( 'label' => 'Trang chủ', 'url' => home_url( '/' ) ),
+			array( 'label' => 'Tài khoản', 'url' => cvc_account_url() ),
+			array( 'label' => $section_titles[ $section ] ),
+		)
+	);
+	cvc_account_banner();
+	?>
+	<div class="ad-shell">
+		<?php cvc_account_sidebar( $section ); ?>
+		<div class="ad-content">
+			<?php cvc_render_notice(); ?>
+			<?php $cvc_emp = function_exists( 'cvc_employer_of_current_user' ) ? cvc_employer_of_current_user() : null; ?>
+			<?php if ( $cvc_emp ) : ?>
+				<p class="dz-notice">Bạn đang ở khu <b>học tập</b>. Quản lý tin tuyển dụng của <b><?php echo esc_html( (string) $cvc_emp['name'] ); ?></b>: <a class="font-bold" href="<?php echo esc_url( home_url( '/don-vi/' ) ); ?>">Vào trang đơn vị &rarr;</a></p>
+			<?php endif; ?>
+			<?php cvc_account_section_head( (string) $section_titles[ $section ], (string) ( $section_fa_icons[ $section ] ?? 'fa-circle' ), (string) ( $section_desc[ $section ] ?? '' ), $section_act ); ?>
+			<div class="ax-panel cvc-account-section-wrapper space-y-4">
+				<?php require get_theme_file_path( '/inc/account-sections/' . $section . '.php' ); ?>
 			</div>
-		</section>
-
-		<!-- 3-COLUMN DASHBOARD LAYOUT -->
-		<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-
-			<!-- LEFT SIDEBAR (3 COLS — DASHBOARD MENU) -->
-			<aside class="lg:col-span-3 space-y-4">
-				
-				<div class="dz-card space-y-2 text-xs">
-					<h3 class="dz-sideh2">
-						<i class="fa-solid fa-bars"></i> Danh Mục Quản Lý
-					</h3>
-					<nav class="space-y-1">
-						<?php foreach ( $section_titles as $key => $label ) : 
-							$fa_icon = $section_fa_icons[$key] ?? 'fa-circle';
-							$is_active = $key === $section;
-							$link_class = $is_active 
-								? 'bg-acc-soft text-acc font-extrabold border border-acc-line' 
-								: 'text-ink-2 hover:bg-acc-soft hover:text-acc-2';
-						?>
-							<a href="<?php echo esc_url( cvc_account_url( $key ) ); ?>" class="flex items-center gap-2.5 p-2.5 rounded-xl transition-all <?php echo $link_class; ?>">
-								<i class="fa-solid <?php echo $fa_icon; ?> w-4 text-center text-xs opacity-90"></i>
-								<span><?php echo esc_html( $label ); ?></span>
-							</a>
-						<?php endforeach; ?>
-					</nav>
-				</div>
-
-			</aside>
-
-			<!-- CENTER MAIN CONTENT (6 COLS — SECTION DYNAMIC RENDER) -->
-			<div class="lg:col-span-6 space-y-4">
-				
-				<?php cvc_render_notice(); ?>
-				<?php $cvc_emp = function_exists( 'cvc_employer_of_current_user' ) ? cvc_employer_of_current_user() : null; ?>
-				<?php if ( $cvc_emp ) : ?>
-					<p class="dz-notice">Bạn đang ở khu <b>học tập</b>. Quản lý tin tuyển dụng của <b><?php echo esc_html( (string) $cvc_emp['name'] ); ?></b>: <a class="font-bold" href="<?php echo esc_url( home_url( '/don-vi/' ) ); ?>">Vào trang đơn vị &rarr;</a></p>
-				<?php endif; ?>
-
-				<div class="dz-panel space-y-4">
-					<div class="flex items-center justify-between border-b border-slate-300 pb-3">
-						<h2 class="text-base font-black text-ink flex items-center gap-2">
-							<i class="fa-solid <?php echo $section_fa_icons[$section] ?? 'fa-circle'; ?> text-acc"></i>
-							<?php echo esc_html( $section_titles[ $section ] ); ?>
-						</h2>
-					</div>
-
-					<div class="cvc-account-section-wrapper text-xs space-y-4">
-						<?php require get_theme_file_path( '/inc/account-sections/' . $section . '.php' ); ?>
-					</div>
-				</div>
-
-			</div>
-
-			<!-- RIGHT SIDEBAR (3 COLS — STATS & SUPPORT) -->
-			<aside class="lg:col-span-3 space-y-4">
-
-				<?php
-				/*
-				 * Chỉ số học tập THẬT từ GET /api/exam-progress (trước đây là
-				 * số cứng 85% / 48/60 cho mọi tài khoản).
-				 */
-				$progress_result = null !== $token ? ( new CVC_Exam_Attempt_Service() )->progress( $token ) : array( 'ok' => false );
-				$progress_rows   = $progress_result['ok'] ? ( $progress_result['data']['data']['data'] ?? array() ) : array();
-				$attempted_exams = count( $progress_rows );
-				$completed_rows  = array_filter( $progress_rows, fn ( $r ) => (int) ( $r['completed_count'] ?? 0 ) > 0 );
-				$completed_exams = count( $completed_rows );
-				$best_values     = array_filter( array_map( fn ( $r ) => isset( $r['best_percentage'] ) ? (float) $r['best_percentage'] : null, $completed_rows ), fn ( $v ) => null !== $v );
-				$avg_best        = ! empty( $best_values ) ? (int) round( array_sum( $best_values ) / count( $best_values ) ) : null;
-				$completion_pct  = $attempted_exams > 0 ? (int) round( $completed_exams * 100 / $attempted_exams ) : 0;
-				?>
-				<div class="dz-card space-y-3 text-xs">
-					<h3 class="dz-sideh2">
-						<i class="fa-solid fa-chart-line"></i> Chỉ Số Học Tập
-					</h3>
-					<?php if ( ! $progress_result['ok'] ) : ?>
-						<p class="text-ink-muted">Chưa tải được chỉ số học tập.</p>
-					<?php elseif ( 0 === $attempted_exams ) : ?>
-						<p class="text-ink-muted">Bạn chưa làm đề thi nào. <a class="text-acc font-bold" href="<?php echo esc_url( cvc_exams_url() ); ?>">Làm đề đầu tiên</a></p>
-					<?php else : ?>
-						<div class="space-y-2 text-ink-2">
-							<div class="flex justify-between">
-								<span>Đề đã nộp / đã mở:</span>
-								<strong class="text-emerald-800"><?php echo esc_html( $completed_exams . '/' . $attempted_exams ); ?></strong>
-							</div>
-							<div class="w-full bg-white rounded-full h-2 border border-slate-300 overflow-hidden">
-								<div class="bg-acc h-2 rounded-full text-white" style="width: <?php echo esc_attr( $completion_pct ); ?>%"></div>
-							</div>
-							<div class="flex justify-between pt-2">
-								<span>Điểm cao nhất trung bình:</span>
-								<strong class="text-acc"><?php echo null !== $avg_best ? esc_html( $avg_best . '%' ) : '—'; ?></strong>
-							</div>
-						</div>
-					<?php endif; ?>
-				</div>
-
-				<div class="border border-acc-line p-5 rounded-2xl space-y-3 text-xs text-center">
-					<h4 class="font-extrabold text-ink text-xs">Gợi ý ôn tập cho bạn</h4>
-					<p class="text-ink-muted text-[11px]">
-						Gợi ý dựa trên chủ đề bạn làm sai nhiều, khóa đang học và mục tiêu ôn thi.
-					</p>
-					<a href="<?php echo esc_url( cvc_account_url( 'recommendations' ) ); ?>" class="block w-full py-2 bg-acc hover:bg-acc-deep text-white font-black text-xs rounded-xl transition-colors">
-						Xem gợi ý
-					</a>
-				</div>
-
-			</aside>
-
 		</div>
-
 	</div>
-
+</div>
 </main>
 
 <?php get_footer(); ?>
