@@ -474,6 +474,7 @@ function cvc_nav_fill( string $text ): ?string {
 function cvc_nav_icon( string $name ): string {
 	$p = array(
 		'luyen-thi'      => '<path d="M9 3.5h6v3H9z"/><path d="M15 5h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2"/><path d="M8.8 13.6l2.2 2.2 4.3-4.6"/>',
+		'tu-luan'        => '<path d="M13 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/><path d="M8.5 9h3.5M8.5 12.5h3M8.5 16h6"/><path d="M17.6 3.6l2.8 2.8-6.1 6.1-3.3.6.6-3.3z"/>', // 24/12/2026 đề tự luận
 		'thi-thu'        => '<circle cx="12" cy="13.5" r="7"/><path d="M12 10v3.6l2.6 1.6M10 2.8h4M12 2.8v3.7M18.4 6.6l1.3-1.3"/>',
 		'ngan-hang'      => '<path d="M12 4l8 4-8 4-8-4z"/><path d="M4 12l8 4 8-4M4 16l8 4 8-4"/>',
 		'da-luu'         => '<path d="M7 3.8h10a1 1 0 0 1 1 1v15.4l-6-4.1-6 4.1V4.8a1 1 0 0 1 1-1z"/><path d="M10 9.5h4"/>',
@@ -548,7 +549,26 @@ function cvc_nav_essay_sets_total(): int {
  */
 add_action( 'init', 'cvc_nav_add_essay_sets_once', 30 );
 function cvc_nav_add_essay_sets_once(): void {
-	if ( false !== get_option( 'cvc_nav_mig_essay_sets', false ) || wp_doing_ajax() || wp_doing_cron() ) {
+	$mig = get_option( 'cvc_nav_mig_essay_sets', false );
+	// Lượt 2 (24/12/2026): đổi ký hiệu ✍ sang icon nét "ico-tu-luan" cho đồng bộ các mục khác (chỉ khi mục do lượt 1 thêm vẫn còn).
+	if ( is_array( $mig ) && 'added' === ( $mig['status'] ?? '' ) && empty( $mig['v2'] ) && ! wp_doing_ajax() && ! wp_doing_cron() ) {
+		$mig['v2'] = gmdate( 'c' );
+		update_option( 'cvc_nav_mig_essay_sets', $mig, true );
+		$iid = (int) ( $mig['item'] ?? 0 );
+		if ( $iid > 0 && 'nav_menu_item' === get_post_type( $iid ) ) {
+			$cls = array_filter( (array) get_post_meta( $iid, '_menu_item_classes', true ) );
+			if ( ! in_array( 'ico-tu-luan', $cls, true ) ) {
+				$cls[] = 'ico-tu-luan';
+				update_post_meta( $iid, '_menu_item_classes', array_values( $cls ) );
+			}
+			if ( '✍' === get_post_field( 'post_excerpt', $iid ) ) {
+				wp_update_post( array( 'ID' => $iid, 'post_excerpt' => '' ) );
+			}
+			error_log( '[cvc-nav] mig essay_sets v2 item ' . $iid ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+		}
+		return;
+	}
+	if ( false !== $mig || wp_doing_ajax() || wp_doing_cron() ) {
 		return;
 	}
 	// add_option thất bại nếu đã có -> chỉ một lượt truy cập được chạy (tránh thêm trùng khi nhiều request cùng lúc).
@@ -595,7 +615,7 @@ function cvc_nav_add_essay_sets_once(): void {
 		}
 	}
 	$group   = $prev ? array_values( array_intersect( (array) $prev->classes, array_keys( CVC_NAV_GROUPS ) ) ) : array();
-	$classes = implode( ' ', array_merge( $group ?: array( 'nhom-luyen-tap' ), array( 'dem-tu-luan' ) ) );
+	$classes = implode( ' ', array_merge( $group ?: array( 'nhom-luyen-tap' ), array( 'dem-tu-luan', 'ico-tu-luan' ) ) );
 	$pos     = $prev ? (int) $prev->menu_order + 1 : 0;
 	if ( $pos > 0 ) {
 		// Dời các mục phía sau xuống 1 bậc để mục mới đứng đúng chỗ.
@@ -616,7 +636,7 @@ function cvc_nav_add_essay_sets_once(): void {
 			'menu-item-parent-id'   => (int) $top->ID,
 			'menu-item-position'    => $pos,
 			'menu-item-classes'     => $classes,
-			'menu-item-attr-title'  => '✍',
+			'menu-item-attr-title'  => '',
 			'menu-item-description' => 'Đề viết có dàn ý, biểu điểm; vào phòng thi để AI chấm từng câu',
 		)
 	);
