@@ -28,13 +28,19 @@ $reads = $reads['ok'] ? (array) ( $reads['data']['data'] ?? array() ) : array();
 
 	<div class="flex items-center justify-between border-b border-slate-300 pb-4">
 		<div>
-			<h2 class="text-xl font-extrabold text-ink">📑 Tài Liệu Đã Mua</h2>
-			<p class="text-xs text-ink-muted mt-1">Kho tài liệu PDF, bộ đề sát hạch và sơ đồ tư duy luật bạn đã sở hữu bản quyền.</p>
+			<h2 class="text-xl font-extrabold text-ink">Gói &amp; tài liệu đã mua</h2>
+			<p class="text-xs text-ink-muted mt-1">Gói ôn thi, Vé kỳ thi, lượt AI chấm và tài liệu PDF bạn đã mua.</p>
 		</div>
 		<a href="<?php echo esc_url( cvc_documents_url() ); ?>" class="px-4 py-2 text-white font-bold text-xs rounded-xl bg-acc hover:bg-acc-deep">
 			+ Mua Thêm Tài Liệu
 		</a>
 	</div>
+
+	<?php
+	if ( function_exists( 'cvc_purchase_account_box' ) ) {
+		cvc_purchase_account_box(); // 24/12/2026: gói / Vé / lượt AI chấm + đơn đã thanh toán
+	}
+	?>
 
 	<?php if ( $reads ) : ?>
 		<section aria-labelledby="cvc-reading-h">
@@ -44,7 +50,7 @@ $reads = $reads['ok'] ? (array) ( $reads['data']['data'] ?? array() ) : array();
 	<?php endif; ?>
 
 	<?php if ( empty( $documents ) ) : ?>
-		<?php cvc_render_empty_state( 'Bạn chưa mua tài liệu nào. Ghé qua Kho Tài Liệu để chọn bộ đề hoặc sổ tay phù hợp.' ); ?>
+		<?php cvc_render_empty_state( 'Chưa có tài liệu PDF nào. Ghé Kho Tài Liệu để chọn bộ đề hoặc sổ tay phù hợp.' ); ?>
 	<?php else : ?>
 		<div class="grid grid-cols-1 md:grid-cols-3 gap-4">
 			<?php foreach ( $documents as $doc ) : ?>

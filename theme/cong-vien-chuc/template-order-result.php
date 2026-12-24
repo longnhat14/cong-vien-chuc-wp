@@ -21,7 +21,23 @@ cvc_seo_set_noindex();
 nocache_headers();
 do_action( 'litespeed_control_set_nocache', 'cvc: kết quả thanh toán theo người dùng' );
 
+// 24/12/2026: đơn thành công + đã đăng nhập → hiện đúng hàng đã mua, quyền đang có và nút dùng ngay.
+$full = null;
+if ( $is_success && '' !== $order && function_exists( 'cvc_purchase_success' ) && cvc_auth_token() ) {
+	$code = strtoupper( preg_replace( '/[^0-9A-Za-z]/', '', $order ) );
+	$r    = ( new CVC_Api_Client( null, 10 ) )->get( '/api/orders/' . rawurlencode( $code ), array(), cvc_auth_token() );
+	$full = ( $r['ok'] && 'paid' === ( $r['data']['data']['status'] ?? '' ) ) ? (array) $r['data']['data'] : null;
+}
+
 get_header();
+
+if ( $full ) :
+	?>
+	<main id="main" class="dz-main"><div class="dz-wrap" style="max-width:980px"><?php cvc_purchase_success( $full, $exam_back ); ?></div></main>
+	<?php
+	get_footer();
+	return;
+endif;
 ?>
 
 <main id="main" class="dz-main py-16">

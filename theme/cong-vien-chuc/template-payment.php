@@ -37,6 +37,8 @@ get_header();
 			<p class="text-sm text-ink-2"><?php echo esc_html( 404 === (int) $res['status'] ? 'Đơn hàng không tồn tại hoặc không thuộc tài khoản của bạn.' : cvc_api_error_message( $res ) ); ?></p>
 			<a class="inline-block px-5 py-2.5 bg-acc text-white font-black text-sm rounded-xl" href="<?php echo esc_url( home_url( '/' ) ); ?>">Về trang chủ</a>
 		</div>
+	<?php elseif ( $paid && function_exists( 'cvc_purchase_success' ) ) : ?>
+		<?php cvc_purchase_success( $order, $back ); // 24/12/2026: trang thành công đầy đủ thay vì chuyển sang trang tài liệu ?>
 	<?php else : ?>
 		<header class="dz-pagehead">
 			<p class="dz-kicker">Đơn hàng <?php echo esc_html( $code ); ?></p>
@@ -51,7 +53,9 @@ get_header();
 			<?php elseif ( 'pending' !== ( $order['status'] ?? '' ) ) : ?>
 				<b>Đơn hàng không còn chờ thanh toán</b><span>Trạng thái: <?php echo esc_html( (string) ( $order['status'] ?? '' ) ); ?></span>
 			<?php else : ?>
-				<i class="cvp-spin" aria-hidden="true"></i><b>Đang chờ bạn chuyển khoản…</b><span data-cvp-sub>Trang tự cập nhật; thường mất 5–30 giây sau khi chuyển.</span>
+				<i class="cvp-spin" aria-hidden="true"></i><b data-cvp-title>Đang chờ bạn chuyển khoản…</b>
+				<span class="cvp-cd" data-cvp-cd role="timer" aria-label="Thời gian còn lại để chuyển khoản">05:00</span>
+				<span class="cvp-sub" data-cvp-sub>Vui lòng chuyển khoản trong 5 phút. Trang tự cập nhật, thường 5–30 giây sau khi chuyển.</span>
 			<?php endif; ?>
 		</section>
 
@@ -59,7 +63,10 @@ get_header();
 			<?php if ( $tr ) : ?>
 				<div class="cvp-grid">
 					<section class="dz-card cvp-qr">
+						<div class="cvp-qrbox">
 						<img src="<?php echo esc_url( (string) $tr['qr_url'] ); ?>" alt="Mã VietQR chuyển <?php echo esc_attr( $money( $tr['amount'] ) ); ?> tới <?php echo esc_attr( (string) $tr['bank'] ); ?>" width="300" height="300" loading="eager">
+						<div class="cvp-late" data-cvp-late hidden><p>Đã quá 5 phút</p><button type="button" data-cvp-more>Hiện lại mã QR (thêm 5 phút)</button></div>
+						</div>
 						<p>Mở app ngân hàng → <b>Quét QR</b>. Số tiền và nội dung đã điền sẵn.</p>
 						<a class="cvp-dl" href="<?php echo esc_url( add_query_arg( 'download', 'true', (string) $tr['qr_url'] ) ); ?>" rel="nofollow noopener" target="_blank">Tải ảnh QR</a>
 					</section>
@@ -124,6 +131,16 @@ get_header();
 .cvp-status b{font-size:16px}.cvp-status span{font-size:14px}
 .cvp-status.is-paid{border-color:#bfe5d9;background:#ecf8f4;color:#0e645d}
 .cvp-status a{font-weight:bold;text-decoration:underline}
+.cvp-cd{margin-left:auto;font:900 20px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;padding:6px 10px;border-radius:10px;background:#fff;border:1px solid #f0d9a6;color:#8a4b00}
+.cvp-cd.is-low{color:#b42318;border-color:#f3b4ad}.cvp-cd.is-over{font-size:14px;color:#5d6870}
+.cvp-sub{flex-basis:100%}
+.cvp-qrbox{position:relative;max-width:300px;margin:0 auto}
+.cvp-qrbox.is-late img{filter:blur(6px);opacity:.35}
+.cvp-late{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center}
+.cvp-late[hidden]{display:none}
+.cvp-late p{margin:0;font-weight:900;font-size:15px;color:#5c4210}
+.cvp-late button{font-weight:800;font-size:14px;padding:9px 14px;border-radius:10px;border:0;background:#0e645d;color:#fff;cursor:pointer}
+.cvp-late button:focus-visible{outline:2px solid #0e645d;outline-offset:2px}
 .cvp-spin{width:16px;height:16px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:cvpspin .9s linear infinite}
 @keyframes cvpspin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.cvp-spin{animation:none}}
@@ -147,7 +164,8 @@ get_header();
 (function () {
 	'use strict';
 	var url = <?php echo wp_json_encode( add_query_arg( array( 'action' => 'cvc_order_status', 'code' => $code, 'nonce' => wp_create_nonce( 'cvc_order_status' ) ), admin_url( 'admin-ajax.php' ) ) ); ?>;
-	var done = <?php echo wp_json_encode( $done ); ?>;
+	var LIMIT = 5 * 60 * 1000, deadline = Date.now() + LIMIT;
+	var cd = document.querySelector('[data-cvp-cd]'), late = document.querySelector('[data-cvp-late]'), qrbox = document.querySelector('.cvp-qrbox');
 	var box = document.querySelector('[data-cvp-status]');
 	var started = Date.now(), timer;
 	document.querySelectorAll('[data-cvp-copy]').forEach(function (b) {
@@ -157,11 +175,35 @@ get_header();
 			if (navigator.clipboard) { navigator.clipboard.writeText(v).then(ok, function () {}); } else { var i = document.createElement('input'); i.value = v; document.body.appendChild(i); i.select(); try { document.execCommand('copy'); ok(); } catch (e) {} i.remove(); }
 		});
 	});
+	// 24/12/2026: đếm ngược 5 phút. Hết giờ chỉ che mã QR (bấm để hiện lại); đơn vẫn chờ và trang vẫn kiểm tra,
+	// để người đã chuyển khoản muộn vẫn được tự mở khóa.
+	function fmt(ms) { var s = Math.max(0, Math.ceil(ms / 1000)); return ('0' + Math.floor(s / 60)).slice(-2) + ':' + ('0' + (s % 60)).slice(-2); }
+	var SUB0 = 'Vui lòng chuyển khoản trong 5 phút. Trang tự cập nhật, thường 5–30 giây sau khi chuyển.';
+	function clock() {
+		if (!cd) { return; }
+		var left = deadline - Date.now(), sub = box.querySelector('[data-cvp-sub]');
+		if (left > 0) {
+			cd.textContent = fmt(left);
+			cd.className = 'cvp-cd' + (left <= 60000 ? ' is-low' : '');
+			if (late && !late.hidden) { late.hidden = true; if (qrbox) { qrbox.classList.remove('is-late'); } if (sub) { sub.textContent = SUB0; } }
+		} else if (cd.className.indexOf('is-over') < 0) {
+			cd.textContent = 'Hết giờ';
+			cd.className = 'cvp-cd is-over';
+			if (sub) { sub.textContent = 'Đã chuyển khoản rồi? Cứ để trang mở – tiền về là tự mở khóa. Chưa chuyển thì bấm "Hiện lại mã QR".'; }
+			if (late) { late.hidden = false; }
+			if (qrbox) { qrbox.classList.add('is-late'); }
+		}
+	}
+	var more = document.querySelector('[data-cvp-more]');
+	if (more) { more.addEventListener('click', function () { deadline = Date.now() + LIMIT; clock(); }); }
+	clock();
+	var clockTimer = setInterval(clock, 1000);
 	function paid() {
+		clearInterval(clockTimer);
 		box.className = 'cvp-status is-paid';
-		box.innerHTML = '<b>✓ Đã nhận tiền — nội dung đã được mở khóa</b><span>Đang chuyển bạn về trang trước… <a href="' + done.replace(/"/g, '&quot;') + '">Tiếp tục ngay →</a></span>';
+		box.innerHTML = '<b>✓ Đã nhận tiền – đang mở trang xác nhận…</b>';
 		document.querySelectorAll('.cvp-grid,.cvp-order').forEach(function (el) { el.hidden = true; });
-		setTimeout(function () { location.href = done; }, 2500);
+		setTimeout(function () { location.replace(location.pathname); }, 1200);
 	}
 	function tick() {
 		fetch(url, { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (res) {

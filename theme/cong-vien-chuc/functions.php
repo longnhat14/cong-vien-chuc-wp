@@ -135,6 +135,7 @@ require_once __DIR__ . '/inc/essay-grading.php'; // Viết bài + AI chấm theo
 require_once __DIR__ . '/inc/essay-paper.php'; // Tờ đề giống đề thật + xem trước / hướng dẫn chấm (24/12/2026)
 require_once __DIR__ . '/inc/device.php'; // Thiết bị đăng nhập (cookie cvc_did, ping, đăng xuất từ xa) (24/12/2026)
 require_once __DIR__ . '/inc/study-diff.php'; // Chỉ ôn phần chênh lệch + gợi ý Vé thêm / nâng cấp (24/12/2026)
+require_once __DIR__ . '/inc/purchases.php'; // Quyền đã mua: trang thanh toán thành công + tài khoản (24/12/2026)
 require_once __DIR__ . '/inc/teaching-practice.php'; // Phòng tập giảng 30 phút (22/12/2026)
 require_once __DIR__ . '/inc/mentoring.php'; // Giáo viên góp ý bài tập giảng (23/12/2026, M1)
 require_once __DIR__ . '/inc/partner-recruit.php'; // Tin tuyển cộng tác viên CVC (23/12/2026, R1)

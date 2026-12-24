@@ -307,7 +307,7 @@ get_header();
 				<a class="ad-tile" href="<?php echo esc_url( cvc_account_url( 'exam-history' ) ); ?>"><span class="ad-itemico">▤</span><span><strong>Đề thi của tôi</strong><small>Tiếp tục và xem lịch sử</small></span></a>
 				<a class="ad-tile" href="<?php echo esc_url( cvc_account_url( 'bookmarks' ) ); ?>"><span class="ad-itemico">▣</span><span><strong>Tin & văn bản đã lưu</strong><small>Hạn nộp, điều khoản cần nhớ</small></span></a>
 				<a class="ad-tile" href="<?php echo esc_url( cvc_saved_questions_url() ); ?>"><span class="ad-itemico">?</span><span><strong>Câu hỏi đã lưu</strong><small>Câu đánh dấu, câu sai</small></span></a>
-				<a class="ad-tile" href="<?php echo esc_url( cvc_account_url( 'my-documents' ) ); ?>"><span class="ad-itemico">▧</span><span><strong>Tài liệu của tôi</strong><small>Tài liệu đã mua, đã tải</small></span></a>
+				<a class="ad-tile" href="<?php echo esc_url( cvc_account_url( 'my-documents' ) ); ?>"><span class="ad-itemico">▧</span><span><strong>Gói &amp; tài liệu đã mua</strong><small>Gói, Vé kỳ thi, lượt AI chấm, tài liệu</small></span></a>
 			</section>
 
 			<?php if ( function_exists( 'cvc_render_my_leaderboard' ) ) : ?>
