@@ -30,3 +30,5 @@
 .pw-steps span{padding:3px 9px;border-radius:20px;background:#f2f4f7;color:#667085;font-size:12.5px}
 .pw-steps span.is-cur{background:#fff3e8;color:#c65316;font-weight:700;outline:1px solid #f4b88f}
 .pw-topup{margin:0 0 14px;max-width:420px}
+.pw-btn{box-sizing:border-box}
+.pw-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr))}
