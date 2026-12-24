@@ -416,7 +416,7 @@ get_header();
 							<?php if ( 'sepay' === $group ) : ?>
 								<div class="text-xs text-ink-2 space-y-1 border-t border-slate-300 pt-3">
 									<p><b>Cài đặt bên SePay:</b> Webhook → Thêm webhook → Gọi đến URL <code class="px-1 bg-slate-100 rounded select-all"><?php echo esc_html( rtrim( cvc_api_base_url(), '/' ) . '/api/payment/sepay/webhook' ); ?></code>, sự kiện <b>Có tiền vào</b>, kiểu chứng thực <b>API Key</b> (hoặc HMAC), Content-Type <b>application/json</b>, bỏ chọn "Bỏ qua nếu không có code".</p>
-									<p>Nội dung chuyển khoản là mã đơn dạng <b>CVC2610190A1B2C</b>. Có thể khai báo ở SePay → Cấu hình công ty → Cấu trúc mã thanh toán: tiền tố <b>CVC</b>, hậu tố 12 ký tự chữ và số (không bắt buộc — hệ thống tự đọc mã từ nội dung).</p>
+									<p>Nội dung chuyển khoản là mã đơn dạng <b>CVCK7MX3A</b> (từ 24/12/2026: CVC + 6 ký tự, đã bỏ ký tự dễ nhầm 0 O Q D 1 I L 2 Z 5 S 8 B U V). Khai báo ở SePay → Cấu hình công ty → Cấu trúc mã thanh toán: tiền tố <b>CVC</b>, hậu tố <b>6</b> ký tự chữ và số. Đơn cũ dạng CVC2610190A1B2C vẫn được đối soát.</p>
 								</div>
 							<?php endif; ?>
 							<?php if ( cvc_admin_can( 'settings.update' ) ) : ?>
