@@ -124,6 +124,10 @@ if ( function_exists( 'cvc_tc_styles' ) ) {
 					<?php if ( function_exists( 'cvc_ee_url' ) ) : // 22/12/2026 PR3 ?>
 						<p class="es-exam-cta"><a class="es-exam-btn" href="<?php echo esc_url( cvc_ee_url( (string) ( $d['slug'] ?? $slug ) ) ); ?>">⏱ Vào phòng thi – làm trọn đề có tính giờ và nhận điểm từng câu</a><?php if ( (int) ( $d['position_total'] ?? 0 ) > 1 ) : ?> <span class="es-muted">Phòng thi có <?php echo (int) $d['position_total']; ?> đề cho vị trí này.</span><?php endif; ?></p>
 						<style>.es-exam-cta{margin:4px 0 14px}.es-exam-btn{display:inline-block;padding:11px 16px;border-radius:10px;background:#14365a;color:#fff;text-decoration:none;font:700 15px Arial,sans-serif}.es-exam-btn:hover,.es-exam-btn:focus-visible{background:#0f2a4a;outline:2px solid #c9a05a;outline-offset:2px}</style>
+						<?php if ( function_exists( 'cvc_essay_paper_viewer' ) ) : // 24/12/2026: tờ đề giống đề thật ?>
+							<div class="es-pv"><?php echo cvc_essay_paper_viewer( $d, cvc_ee_url( (string) ( $d['slug'] ?? $slug ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?><p class="es-muted">Bấm vào tờ đề để xem như đề thi thật: khổ A4, có biểu điểm từng câu, có hướng dẫn chấm, in được.</p></div>
+							<style>.es-pv{display:flex;gap:14px;align-items:center;margin:0 0 16px}.es-pv .cvp-thumb{flex:0 0 auto;width:220px;height:170px}.es-pv .cvp-thumb .cvp-paper{transform:scale(.26)}.es-pv>p{margin:0}@media (max-width:480px){.es-pv{flex-direction:column;align-items:flex-start}.es-pv .cvp-thumb{width:100%;max-width:none}}</style>
+						<?php endif; ?>
 					<?php endif; ?>
 					<?php foreach ( $parts as $p ) : ?>
 						<div class="es-part">

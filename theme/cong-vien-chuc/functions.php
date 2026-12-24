@@ -132,6 +132,7 @@ require_once __DIR__ . '/inc/sector-pages.php'; // Trang ngành Hải quan / Thu
 require_once __DIR__ . '/inc/recruitment-syllabus.php'; // Danh mục ôn tập chính thức + gửi tài liệu (11/12/2026)
 require_once __DIR__ . '/inc/essay-sets.php'; // Đề thi thử tự luận - mỗi đề một trang (22/12/2026)
 require_once __DIR__ . '/inc/essay-grading.php'; // Viết bài + AI chấm theo hướng dẫn chấm (22/12/2026)
+require_once __DIR__ . '/inc/essay-paper.php'; // Tờ đề giống đề thật + xem trước / hướng dẫn chấm (24/12/2026)
 require_once __DIR__ . '/inc/teaching-practice.php'; // Phòng tập giảng 30 phút (22/12/2026)
 require_once __DIR__ . '/inc/mentoring.php'; // Giáo viên góp ý bài tập giảng (23/12/2026, M1)
 require_once __DIR__ . '/inc/partner-recruit.php'; // Tin tuyển cộng tác viên CVC (23/12/2026, R1)

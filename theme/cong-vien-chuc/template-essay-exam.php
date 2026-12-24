@@ -121,7 +121,7 @@ cvc_tc_styles();
 									$cls = 'is-new';
 								}
 								?>
-								<li><a class="ee-cell <?php echo esc_attr( $cls . ( $is_cur ? ' is-cur' : '' ) ); ?>" href="<?php echo esc_url( cvc_ee_url( (string) $it['slug'] ) ); ?>"<?php echo $is_cur ? ' aria-current="page"' : ''; ?>><b>Đề số <?php echo (int) $it['number']; ?></b><span><?php echo esc_html( $txt ); ?></span></a></li>
+								<li><a class="ee-cell <?php echo esc_attr( $cls . ( $is_cur ? ' is-cur' : '' ) ); ?>" href="<?php echo esc_url( cvc_ee_url( (string) $it['slug'] ) ); ?>"<?php echo $is_cur ? ' aria-current="page"' : ''; ?>><b>Đề số <?php echo (int) $it['number']; ?></b><span><?php echo esc_html( $txt ); ?></span></a><?php if ( function_exists( 'cvc_essay_set_url' ) ) : // 24/12/2026 ?><a class="ee-pv" href="<?php echo esc_url( cvc_essay_set_url( (string) $it['slug'] ) . '#xem-de' ); ?>">Xem tờ đề</a><?php endif; ?></li>
 							<?php endforeach; ?>
 						</ol>
 					</section>
@@ -132,6 +132,7 @@ cvc_tc_styles();
 					.ee-cell.is-done{background:#eef7f0;border-color:#b9dcc2}.ee-cell.is-done span{color:#1e6b34}
 					.ee-cell.is-open{background:#fff6e5;border-color:#ecd3a0}.ee-cell.is-open span{color:#6b4a12}
 					.ee-cell.is-locked{background:#f4f5f7;color:#6b7686}
+					.ee-pv{display:inline-block;margin:4px 0 0 4px;font-size:13px;color:#14365a}
 					.ee-cell.is-cur{outline:2px solid #c9a05a;outline-offset:1px;border-color:#c9a05a}
 					.ee-cell:hover,.ee-cell:focus-visible{border-color:#14365a;outline:2px solid #c9a05a;outline-offset:1px}
 					</style>
