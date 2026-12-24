@@ -204,3 +204,6 @@
 	.gp-faq details p{padding:0 16px 15px}
 }
 @media (prefers-reduced-motion:reduce){.gp *{animation:none!important;transition:none!important}.gp-panel{transform:none}}
+/* Chữ tiêu đề trên nền tối: ghi đè màu h1/h2/h3 chung của site */
+.gp .gp-hero h1,.gp .gp-cta h2,.gp .gp-band h3{color:#fff}
+.gp .gp-band.is-light h3{color:var(--n1)}

@@ -158,7 +158,7 @@ function cvc_paywall_page( array $c ): void {
 						$d     = (int) $p['days'];
 						$best  = 90 === $d;
 						$total = (int) $p['total'];
-						$save  = ( $base30 > 0 && $d > 30 ) ? (int) round( $base30 * $d / 30 - (int) $p['price'] ) : 0;
+						$save  = ( $base30 > 0 && $d > 30 ) ? (int) round( 100 - (int) $p['price'] * 100 / ( $base30 * $d / 30 ) ) : 0; // % rẻ hơn mua lẻ 30 ngày
 						$m     = $meta[ $d ] ?? array( '', '' );
 						?>
 						<article class="gp-card<?php echo $best ? ' is-best' : ''; ?>">
@@ -171,7 +171,7 @@ function cvc_paywall_page( array $c ): void {
 							<?php if ( (int) $p['credit'] > 0 ) : ?>
 								<p class="gp-save">Đã trừ <?php echo esc_html( $money( $p['credit'] ) ); ?> tiền Vé kỳ thi đã mua</p>
 							<?php elseif ( $save > 0 ) : ?>
-								<p class="gp-save">Rẻ hơn <?php echo esc_html( $money( $save ) ); ?> so với mua lẻ từng 30 ngày</p>
+								<p class="gp-save">Tiết kiệm ~<?php echo (int) $save; ?>% so với mua lẻ từng 30 ngày</p>
 							<?php endif; ?>
 							<ul class="gp-feat">
 								<li>Mở <b>mọi</b> tin tuyển dụng: đề riêng, đề bám danh mục, phòng thi viết</li>
