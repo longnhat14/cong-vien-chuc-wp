@@ -1,0 +1,310 @@
+<?php
+/**
+ * Trang /goi-on-thi/ bản cao cấp (24/12/2026): hero + bảng giá + Vé kỳ thi + lượt AI + quyền lợi + so sánh + hỏi đáp.
+ * Giữ header/footer và tông navy – vàng của site. Dữ liệu thật từ /api/paywall/offer, /api/exam-tickets/offer|plans.
+ * Gọi từ inc/paywall.php (template_redirect). CSS: assets/css/goi-on-thi.css.
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * @param array $c Ngữ cảnh: feature, explicit, back, has_back, token, self, res_ok, o, tk, pl, pack, money.
+ */
+function cvc_paywall_page( array $c ): void {
+	$o       = (array) $c['o'];
+	$pl      = (array) $c['pl'];
+	$tk      = $c['tk'];
+	$pack    = $c['pack'];
+	$money   = $c['money'];
+	$feature = (string) $c['feature'];
+	$back    = (string) $c['back'];
+	$token   = $c['token'];
+	$self    = (string) $c['self'];
+	$stats   = function_exists( 'cvc_site_stats' ) ? cvc_site_stats() : array();
+	$sl      = static fn ( $n ) => function_exists( 'cvc_stat_label' ) ? cvc_stat_label( (int) $n ) : number_format( (int) $n, 0, ',', '.' );
+	$feat    = (array) ( $pl['features'] ?? array() );
+	$ai_bal  = isset( $pl['ai_balance'] ) ? (int) $pl['ai_balance'] : null;
+	$can_buy = $c['res_ok'] && ! ( ! empty( $o['unlocked'] ) && empty( $o['payment_ready'] ) );
+	$plans   = (array) ( $pl['plans'] ?? array() );
+	if ( ! $plans ) { // API gói lỗi -> vẫn bán gói 30 ngày theo giá cũ
+		$pp    = (int) ( $o['prices']['pass'] ?? 0 );
+		$plans = $pp > 0 ? array( array( 'days' => 30, 'label' => 'Gói 30 ngày', 'price' => $pp, 'credit' => 0, 'total' => $pp, 'ai_credits' => 30 ) ) : array();
+	}
+	$base30 = 0;
+	foreach ( $plans as $p ) {
+		if ( 30 === (int) $p['days'] ) {
+			$base30 = (int) $p['price'];
+		}
+	}
+	$tiers   = (array) ( $pl['ticket_tiers'] ?? array() );
+	$t_ai    = (int) ( $pl['ticket_ai'] ?? 30 );
+	$t_disc  = (int) ( $pl['second_discount'] ?? 30 );
+	$t_min   = $tiers ? min( array_map( static fn ( $t ) => (int) $t['price'], $tiers ) ) : 0;
+	$meta    = array(
+		30  => array( 'Linh hoạt', 'Ôn tập trung cho giai đoạn nước rút trước kỳ thi.' ),
+		90  => array( 'Cân bằng & hiệu quả', 'Đủ thời gian xây nền, luyện đề và củng cố kiến thức.' ),
+		365 => array( 'Dài hạn', 'Chủ động cho nhiều kỳ thi, nhiều tỉnh trong cả năm.' ),
+	);
+	// Ô "miễn phí" trong bảng so sánh: theo cấu hình thu phí đang áp dụng.
+	$free = static function ( string $k ) use ( $feat ): string {
+		$f = (array) ( $feat[ $k ] ?? array() );
+		if ( ! $f ) {
+			return '—';
+		}
+		if ( empty( $f['active'] ) ) {
+			return '<span class="gp-yes" aria-label="Có">✓</span><small>đang mở miễn phí</small>';
+		}
+
+		return null !== ( $f['free'] ?? null ) ? esc_html( (int) $f['free'] . ' ' . (string) $f['unit'] ) : '—';
+	};
+	$grade_free = (int) ( $feat['essay_grading']['free'] ?? 2 );
+	$yes        = '<span class="gp-yes" aria-label="Có">✓</span>';
+	?>
+	<main id="main" class="gp">
+
+	<section class="gp-hero">
+		<div class="gp-wrap gp-hero-grid">
+			<div>
+				<?php if ( ! empty( $c['explicit'] ) && ! empty( $o['label'] ) ) : ?>
+					<p class="gp-context"><i class="fa-solid fa-lock-open" aria-hidden="true"></i> Bạn đang mở khóa: <b><?php echo esc_html( (string) $o['label'] ); ?></b></p>
+				<?php endif; ?>
+				<p class="gp-eyebrow"><i aria-hidden="true"></i> Gói ôn thi Công Viên Chức</p>
+				<h1>Đầu tư đúng cách.<br><em>Tự tin chinh phục</em><br>kỳ thi của bạn.</h1>
+				<p class="gp-lead">Một tài khoản, cả hệ sinh thái ôn thi: luyện đề theo đúng tin tuyển dụng, đề bám sát danh mục ôn tập, phòng thi viết có AI chấm, tải PDF có đáp án — để mỗi giờ ôn đều đúng trọng tâm.</p>
+				<div class="gp-hero-act">
+					<a class="gp-btn is-gold" href="#goi">Xem các gói ôn thi <i class="fa-solid fa-arrow-down" aria-hidden="true"></i></a>
+					<a class="gp-btn is-line" href="#so-sanh">So sánh quyền lợi</a>
+				</div>
+				<ul class="gp-trust">
+					<li>Học thử miễn phí trước khi mua</li>
+					<li>Mở quyền ngay khi tiền về</li>
+					<li>Chuyển khoản VietQR, không cần gửi ảnh</li>
+				</ul>
+			</div>
+			<aside class="gp-panel" aria-label="Kho ôn thi">
+				<div class="gp-panel-h"><span>Kho ôn thi đang mở</span><span class="gp-live"><i aria-hidden="true"></i> Cập nhật hằng ngày</span></div>
+				<?php if ( ! empty( $stats['questions'] ) ) : ?>
+					<div class="gp-panel-num"><?php echo esc_html( $sl( $stats['questions'] ) ); ?></div>
+					<div class="gp-panel-sub">câu hỏi trắc nghiệm có đáp án, giải thích và căn cứ điều khoản</div>
+				<?php endif; ?>
+				<div class="gp-mini">
+					<?php if ( ! empty( $stats['knowledge'] ) ) : ?><div><b><?php echo esc_html( $sl( $stats['knowledge'] ) ); ?></b><small>bài kiến thức trọng tâm</small></div><?php endif; ?>
+					<?php if ( ! empty( $stats['exams'] ) ) : ?><div><b><?php echo esc_html( $sl( $stats['exams'] ) ); ?></b><small>đề thi thử &amp; luyện tập</small></div><?php endif; ?>
+					<?php if ( ! empty( $stats['open_recruit'] ) ) : ?><div><b><?php echo esc_html( $sl( $stats['open_recruit'] ) ); ?></b><small>tin tuyển dụng đang mở</small></div><?php endif; ?>
+					<div><b>AI chấm</b><small>bài tự luận theo hướng dẫn chấm</small></div>
+				</div>
+				<?php if ( null !== $ai_bal || ! empty( $o['pass_expires_at'] ) ) : ?>
+					<div class="gp-panel-me">
+						<i class="fa-solid fa-user-check" aria-hidden="true"></i>
+						<span><?php echo ! empty( $o['pass_expires_at'] ) ? esc_html( 'Gói của bạn còn hạn đến ' . wp_date( 'd/m/Y', strtotime( (string) $o['pass_expires_at'] ) ) . ' · ' ) : ''; ?>Bạn đang có <b><?php echo (int) $ai_bal; ?></b> lượt AI chấm</span>
+					</div>
+				<?php endif; ?>
+			</aside>
+		</div>
+	</section>
+
+	<section class="gp-sec gp-pricing" id="goi">
+		<div class="gp-wrap">
+			<?php cvc_render_notice(); ?>
+			<header class="gp-head">
+				<p class="gp-kicker">Lựa chọn của bạn</p>
+				<h2>Một lựa chọn tốt hôm nay,<br>thêm vững vàng cho ngày thi</h2>
+				<p>Chọn thời hạn hợp với kế hoạch ôn tập. Quyền lợi mở ngay sau khi thanh toán thành công.</p>
+			</header>
+
+			<?php if ( ! $c['res_ok'] ) : ?>
+				<p class="gp-alert is-warn"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Không tải được thông tin gói, vui lòng thử lại sau ít phút.</p>
+			<?php elseif ( ! $can_buy ) : ?>
+				<div class="gp-alert is-ok">
+					<b><i class="fa-solid fa-circle-check" aria-hidden="true"></i> <?php echo esc_html( empty( $o['active'] ) ? 'Tính năng này đang miễn phí' : 'Bạn đã mở khóa tính năng này' ); ?></b>
+					<?php if ( ! empty( $o['pass_expires_at'] ) ) : ?><span>Gói còn hạn đến <?php echo esc_html( wp_date( 'd/m/Y', strtotime( (string) $o['pass_expires_at'] ) ) ); ?>.</span><?php endif; ?>
+					<a class="gp-btn is-navy" href="<?php echo esc_url( $back ); ?>">Quay lại học tiếp</a>
+				</div>
+			<?php else : ?>
+				<?php if ( ! empty( $o['unlocked'] ) && ! empty( $c['explicit'] ) ) : ?>
+					<p class="gp-alert is-ok"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> <?php echo esc_html( empty( $o['active'] ) ? 'Tính năng bạn vừa mở hiện đang miễn phí.' : 'Bạn đã mở khóa tính năng này.' ); ?> Bạn vẫn có thể mua thêm gói, Vé kỳ thi hoặc lượt AI chấm bên dưới.</p>
+				<?php endif; ?>
+
+				<?php if ( $tk && empty( $tk['ended'] ) && empty( $tk['owned'] ) && empty( $tk['has_pass'] ) ) : ?>
+					<article class="gp-ticket">
+						<div class="gp-ticket-main">
+							<p class="gp-tag"><i class="fa-solid fa-ticket" aria-hidden="true"></i> Chỉ cho kỳ thi của bạn</p>
+							<h3>Vé kỳ thi</h3>
+							<p class="gp-ticket-t"><?php echo esc_html( (string) $tk['title'] ); ?></p>
+							<ul class="gp-feat">
+								<li>Đề trắc nghiệm riêng + đề bám sát danh mục ôn tập của tin này</li>
+								<li>Phòng thi viết: đủ đề số 1–10 của vị trí, AI chấm từng câu</li>
+								<li><?php echo (int) $tk['ai_credits']; ?> lượt AI chấm bài lẻ + tải PDF đề và hướng dẫn chấm</li>
+							</ul>
+							<p class="gp-steps"><?php foreach ( (array) $tk['tiers'] as $t ) : ?><span class="<?php echo $t['key'] === $tk['tier'] ? 'is-cur' : ''; ?>"><?php echo esc_html( $money( $t['price'] ) . ' · ' . $t['label'] ); ?></span><?php endforeach; ?></p>
+						</div>
+						<div class="gp-ticket-buy">
+							<div class="gp-price"><?php if ( (int) $tk['discount'] > 0 ) : ?><s><?php echo esc_html( $money( $tk['base'] ) ); ?></s><?php endif; ?><strong><?php echo esc_html( $money( $tk['price'] ) ); ?></strong></div>
+							<p class="gp-period">dùng đến hết ngày thi</p>
+							<?php if ( (int) $tk['discount'] > 0 ) : ?><p class="gp-save">Vé thứ 2 – giảm <?php echo (int) $t_disc; ?>%</p><?php endif; ?>
+							<p class="gp-period"><?php echo ! empty( $tk['exam_date'] ) ? esc_html( 'Ngày thi ' . wp_date( 'd/m/Y', strtotime( (string) $tk['exam_date'] ) ) . ( null !== $tk['days_left'] ? ' · còn ' . (int) $tk['days_left'] . ' ngày' : '' ) ) : 'Chưa có lịch thi chính thức: đang áp giá mua sớm.'; ?></p>
+							<?php cvc_paywall_buy_form( 'exam_ticket', (int) $tk['ticket_id'], $feature, $back, $token, $self, 'Mua Vé ' . $money( $tk['price'] ), true ); ?>
+						</div>
+					</article>
+				<?php elseif ( $tk && ! empty( $tk['owned'] ) ) : ?>
+					<p class="gp-alert is-ok"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Bạn đã có Vé kỳ thi này. Muốn ôn thêm tin khác: mua Vé thứ 2 (giảm <?php echo (int) $t_disc; ?>%) hoặc nâng cấp gói bên dưới – được trừ tiền Vé đã mua.</p>
+				<?php endif; ?>
+
+				<div class="gp-grid">
+					<?php foreach ( $plans as $p ) : ?>
+						<?php
+						$d     = (int) $p['days'];
+						$best  = 90 === $d;
+						$total = (int) $p['total'];
+						$save  = ( $base30 > 0 && $d > 30 ) ? (int) round( $base30 * $d / 30 - (int) $p['price'] ) : 0;
+						$m     = $meta[ $d ] ?? array( '', '' );
+						?>
+						<article class="gp-card<?php echo $best ? ' is-best' : ''; ?>">
+							<?php if ( $best ) : ?><p class="gp-ribbon"><i class="fa-solid fa-star" aria-hidden="true"></i> Đề xuất · Cân bằng nhất</p><?php endif; ?>
+							<p class="gp-plan-tag"><?php echo esc_html( $m[0] ); ?></p>
+							<h3><?php echo esc_html( (string) $p['label'] ); ?></h3>
+							<p class="gp-plan-desc"><?php echo esc_html( $m[1] ); ?></p>
+							<div class="gp-price"><?php if ( (int) $p['credit'] > 0 ) : ?><s><?php echo esc_html( $money( $p['price'] ) ); ?></s><?php endif; ?><strong><?php echo esc_html( $money( $total ) ); ?></strong></div>
+							<p class="gp-period">Hiệu lực <?php echo (int) $d; ?> ngày · ~<?php echo esc_html( $money( (int) round( $total / max( 1, $d ) ) ) ); ?>/ngày</p>
+							<?php if ( (int) $p['credit'] > 0 ) : ?>
+								<p class="gp-save">Đã trừ <?php echo esc_html( $money( $p['credit'] ) ); ?> tiền Vé kỳ thi đã mua</p>
+							<?php elseif ( $save > 0 ) : ?>
+								<p class="gp-save">Rẻ hơn <?php echo esc_html( $money( $save ) ); ?> so với mua lẻ từng 30 ngày</p>
+							<?php endif; ?>
+							<ul class="gp-feat">
+								<li>Mở <b>mọi</b> tin tuyển dụng: đề riêng, đề bám danh mục, phòng thi viết</li>
+								<li><?php echo (int) $p['ai_credits']; ?> lượt AI chấm bài + tải PDF có đáp án</li>
+								<li>Ôn thêm Sổ câu sai, AI Coach tới 40 câu/ngày</li>
+								<li>Dùng trên 2 thiết bị của bạn</li>
+							</ul>
+							<?php cvc_paywall_buy_form( 'exam_pass', $d, $feature, $back, $token, $self, 'Chọn ' . mb_strtolower( (string) $p['label'] ), $best ); ?>
+						</article>
+					<?php endforeach; ?>
+				</div>
+
+				<?php if ( $pack ) : ?>
+					<article class="gp-band is-light">
+						<span class="gp-band-ico" aria-hidden="true"><i class="fa-solid fa-layer-group"></i></span>
+						<div class="gp-band-t">
+							<h3>Chỉ cần bộ đề của tin này?</h3>
+							<p><?php echo esc_html( (string) $pack['title'] ); ?> · <?php echo (int) $pack['exams']; ?> đề × <?php echo (int) $pack['questions']; ?> câu, có đáp án, giải thích, căn cứ. Dùng mãi; tin khác dùng cùng bộ đề tự mở.</p>
+						</div>
+						<div class="gp-band-p"><?php echo esc_html( $money( $o['prices']['pack'] ?? 0 ) ); ?><small>dùng mãi</small></div>
+						<?php cvc_paywall_buy_form( 'exam_template', (int) $pack['template_id'], $feature, $back, $token, $self, 'Mua bộ đề', false ); ?>
+					</article>
+				<?php endif; ?>
+
+				<p class="gp-micro">Vẫn học miễn phí được: Ôn nhanh 10 câu, Bài ôn hôm nay, đề 1 của mỗi bộ đề PDF, email báo tin tuyển dụng theo tỉnh.</p>
+
+				<?php if ( ! empty( $pl['topup'] ) ) : ?>
+					<article class="gp-band">
+						<span class="gp-band-ico is-gold" aria-hidden="true"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
+						<div class="gp-band-t">
+							<h3>Cần thêm lượt AI chấm bài?</h3>
+							<p>Mua bổ sung khi cần, không phải nâng gói. Chấm theo hướng dẫn chấm: điểm từng tiêu chí, ý còn thiếu, gợi ý viết lại. Dùng trong <?php echo (int) $pl['topup']['days']; ?> ngày.</p>
+						</div>
+						<div class="gp-band-p"><?php echo esc_html( $money( $pl['topup']['price'] ) ); ?><small>/ <?php echo (int) $pl['topup']['size']; ?> lượt</small></div>
+						<?php cvc_paywall_buy_form( 'ai_credits', (int) $pl['topup']['size'], $feature, $back, $token, $self, 'Mua lượt AI', true ); ?>
+					</article>
+				<?php endif; ?>
+
+				<?php if ( ! $tk && $tiers ) : ?>
+					<article class="gp-vticket">
+						<div>
+							<p class="gp-kicker">Chỉ thi một kỳ?</p>
+							<h3>Vé kỳ thi — từ <?php echo esc_html( $money( $t_min ) ); ?></h3>
+							<p>Mở đúng một vị trí của một tin tuyển dụng: đề riêng, đề bám danh mục, phòng thi viết đề số 1–10 và <?php echo (int) $t_ai; ?> lượt AI chấm, dùng đến hết ngày thi. Vé mua theo từng vị trí: mở phòng thi viết của vị trí bạn thi, bấm “Xem gói ôn thi” để thấy giá Vé của kỳ đó.</p>
+							<p class="gp-steps"><?php foreach ( $tiers as $t ) : ?><span><?php echo esc_html( $money( $t['price'] ) . ' · ' . $t['label'] ); ?></span><?php endforeach; ?></p>
+							<p class="gp-vnote">Vé thứ 2 giảm <?php echo (int) $t_disc; ?>% · Nâng cấp lên gói được trừ tiền Vé đã mua.</p>
+						</div>
+						<div class="gp-vticket-act">
+							<a class="gp-btn is-navy" href="<?php echo esc_url( home_url( '/de-thi-thu-tu-luan/' ) ); ?>"><i class="fa-solid fa-pen-nib" aria-hidden="true"></i> Chọn vị trí trong phòng thi viết</a>
+							<a class="gp-btn is-soft" href="<?php echo esc_url( cvc_recruitments_url() ); ?>"><i class="fa-solid fa-briefcase" aria-hidden="true"></i> Tìm tin tuyển dụng</a>
+						</div>
+					</article>
+				<?php endif; ?>
+			<?php endif; ?>
+		</div>
+	</section>
+
+	<section class="gp-sec gp-benefits" id="quyen-loi">
+		<div class="gp-wrap">
+			<header class="gp-head">
+				<p class="gp-kicker">Giá trị bạn nhận được</p>
+				<h2>Không chỉ là một bộ đề.<br>Là người đồng hành ôn thi.</h2>
+				<p>Công cụ thiết thực để học có định hướng và tự đánh giá mức độ sẵn sàng.</p>
+			</header>
+			<div class="gp-bgrid">
+				<div class="gp-benefit"><span class="gp-bico" aria-hidden="true"><i class="fa-solid fa-book-bookmark"></i></span><h3>Kho câu hỏi có căn cứ</h3><p><?php echo ! empty( $stats['questions'] ) ? esc_html( $sl( $stats['questions'] ) . ' câu' ) : 'Hàng chục nghìn câu'; ?> có đáp án, giải thích và trích điều khoản văn bản.</p></div>
+				<div class="gp-benefit"><span class="gp-bico" aria-hidden="true"><i class="fa-solid fa-bullseye"></i></span><h3>Đề theo đúng tin tuyển dụng</h3><p>Đề riêng và đề bám sát danh mục ôn tập chính thức của từng kỳ thi.</p></div>
+				<div class="gp-benefit"><span class="gp-bico" aria-hidden="true"><i class="fa-solid fa-feather-pointed"></i></span><h3>Phòng thi viết + AI chấm</h3><p>Làm đề tự luận như thi thật, nhận điểm từng tiêu chí và gợi ý viết lại.</p></div>
+				<div class="gp-benefit"><span class="gp-bico" aria-hidden="true"><i class="fa-solid fa-chart-line"></i></span><h3>Biết mình yếu ở đâu</h3><p>Sổ câu sai, chủ đề cần củng cố và “Chỉ ôn phần chênh lệch” giữa các tin.</p></div>
+			</div>
+		</div>
+	</section>
+
+	<section class="gp-sec" id="so-sanh">
+		<div class="gp-wrap">
+			<header class="gp-head">
+				<p class="gp-kicker">So sánh quyền lợi</p>
+				<h2>Chọn đúng gói cho kế hoạch của bạn</h2>
+				<p>Cột “Miễn phí” hiển thị theo cấu hình đang áp dụng trên hệ thống.</p>
+			</header>
+			<div class="gp-table-wrap">
+				<table class="gp-table">
+					<thead><tr><th scope="col">Quyền lợi</th><th scope="col">Miễn phí</th><th scope="col">Vé kỳ thi</th><th scope="col">30 ngày</th><th scope="col" class="is-best">90 ngày</th><th scope="col">365 ngày</th></tr></thead>
+					<tbody>
+						<tr><th scope="row">Ôn nhanh 10 câu, Bài ôn hôm nay, đề 1 mỗi bộ đề PDF</th><td><?php echo $yes; ?></td><td><?php echo $yes; ?></td><td><?php echo $yes; ?></td><td class="is-best"><?php echo $yes; ?></td><td><?php echo $yes; ?></td></tr>
+						<tr><th scope="row">Đề trắc nghiệm riêng theo tin</th><td><?php echo $free( 'exam_practice' ); ?></td><td>Tin của Vé</td><td>Mọi tin</td><td class="is-best">Mọi tin</td><td>Mọi tin</td></tr>
+						<tr><th scope="row">Đề bám sát danh mục ôn tập</th><td><?php echo $free( 'exam_syllabus' ); ?></td><td>Tin của Vé</td><td>Mọi tin</td><td class="is-best">Mọi tin</td><td>Mọi tin</td></tr>
+						<tr><th scope="row">Phòng thi viết (đề tự luận số 1–10)</th><td><?php echo $free( 'essay_exam' ); ?></td><td>Vị trí của Vé</td><td>Mọi vị trí</td><td class="is-best">Mọi vị trí</td><td>Mọi vị trí</td></tr>
+						<tr><th scope="row">AI chấm bài viết</th><td><?php echo esc_html( $grade_free . ' bài/ngày' ); ?></td><td>+<?php echo (int) $t_ai; ?> lượt</td><?php foreach ( array( 30, 90, 365 ) as $dd ) : $pa = 0; foreach ( $plans as $p ) { if ( (int) $p['days'] === $dd ) { $pa = (int) $p['ai_credits']; } } ?><td class="<?php echo 90 === $dd ? 'is-best' : ''; ?>"><?php echo $pa ? '+' . (int) $pa . ' lượt' : '—'; ?></td><?php endforeach; ?></tr>
+						<tr><th scope="row">Tải PDF đề có đáp án</th><td><?php echo $free( 'pdf_download' ); ?></td><td>Đề của Vé</td><td><?php echo $yes; ?></td><td class="is-best"><?php echo $yes; ?></td><td><?php echo $yes; ?></td></tr>
+						<tr><th scope="row">Ôn thêm từ Sổ câu sai</th><td><?php echo $free( 'exam_review' ); ?></td><td>—</td><td><?php echo $yes; ?></td><td class="is-best"><?php echo $yes; ?></td><td><?php echo $yes; ?></td></tr>
+						<tr><th scope="row">AI Coach hỏi đáp có căn cứ</th><td><?php echo $free( 'ai_coach' ); ?></td><td>—</td><td>40 câu/ngày</td><td class="is-best">40 câu/ngày</td><td>40 câu/ngày</td></tr>
+						<tr><th scope="row">Thời hạn</th><td>Không giới hạn</td><td>Đến hết ngày thi</td><td>30 ngày</td><td class="is-best">90 ngày</td><td>365 ngày</td></tr>
+						<tr><th scope="row">Thiết bị dùng cùng lúc</th><td>1</td><td>2</td><td>2</td><td class="is-best">2</td><td>2</td></tr>
+					</tbody>
+				</table>
+			</div>
+		</div>
+	</section>
+
+	<section class="gp-sec gp-cta-sec">
+		<div class="gp-wrap">
+			<div class="gp-cta">
+				<div>
+					<h2>Sẵn sàng cho kỳ thi tiếp theo?</h2>
+					<p>Bắt đầu bằng một kế hoạch ôn tập rõ ràng và thời hạn phù hợp với bạn.</p>
+				</div>
+				<a class="gp-btn is-gold" href="#goi">Chọn gói ôn thi <i class="fa-solid fa-arrow-up" aria-hidden="true"></i></a>
+			</div>
+		</div>
+	</section>
+
+	<section class="gp-sec" id="hoi-dap">
+		<div class="gp-wrap">
+			<header class="gp-head">
+				<p class="gp-kicker">Giải đáp</p>
+				<h2>Câu hỏi thường gặp</h2>
+			</header>
+			<div class="gp-faq">
+				<details open><summary>Tôi có thể học thử trước khi mua không?</summary><p>Có. Ôn nhanh 10 câu, Bài ôn hôm nay, đề 1 của mỗi bộ đề PDF và email báo tin tuyển dụng luôn miễn phí. Cột “Miễn phí” trong bảng so sánh cho biết phần đang mở cho mọi người.</p></details>
+				<details><summary>Vé kỳ thi khác gói ôn thi thế nào?</summary><p>Vé kỳ thi mở đúng một vị trí của một tin tuyển dụng, dùng đến hết ngày thi; giá thấp nhất khi mua sớm và tăng dần khi gần ngày thi. Gói 30/90/365 ngày mở mọi tin tuyển dụng trong thời hạn, hợp với người thi nhiều kỳ, nhiều tỉnh.</p></details>
+				<details><summary>Đã mua Vé, sau đó muốn nâng cấp lên gói thì sao?</summary><p>Giá gói được trừ tiền Vé đã mua: trừ 100% nếu nâng cấp trong 14 ngày kể từ ngày mua Vé, sau đó trừ 50%. Số tiền được trừ hiện ngay trên thẻ gói khi bạn đăng nhập.</p></details>
+				<details><summary>Thanh toán thế nào, bao lâu thì dùng được?</summary><p>Quét mã VietQR bằng app ngân hàng (số tiền và nội dung đã điền sẵn), hoặc VNPay khi cổng này đang mở. Hệ thống tự mở quyền khi tiền về, thường sau vài chục giây; không cần gửi ảnh chụp.</p></details>
+				<details><summary>Lượt AI chấm bài được tính ra sao?</summary><p>Mỗi ngày bạn có <?php echo (int) $grade_free; ?> bài chấm miễn phí; từ bài tiếp theo, mỗi bài trừ 1 lượt. Lượt kèm gói hết hạn cùng gói, lượt mua thêm dùng trong 365 ngày; lượt sắp hết hạn được dùng trước.</p></details>
+				<details><summary>Một tài khoản dùng trên mấy thiết bị?</summary><p>Tài khoản trả phí dùng cùng lúc trên 2 thiết bị (tài khoản miễn phí: 1). Đăng nhập thêm thiết bị mới thì thiết bị dùng lâu nhất bị đăng xuất. Xem và đăng xuất từ xa trong Tài khoản → Bảo mật &amp; thiết bị. Gói dành cho một người dùng.</p></details>
+				<details><summary>Chuyển khoản thiếu hoặc ghi sai nội dung?</summary><p>Chuyển thiếu: chuyển bổ sung phần còn lại với cùng nội dung, hệ thống tự cộng dồn. Ghi sai hoặc thiếu nội dung: liên hệ <a href="mailto:info@congvienchuc.com">info@congvienchuc.com</a> kèm mã đơn và biên lai để được khớp thủ công.</p></details>
+			</div>
+			<?php if ( ! empty( $c['has_back'] ) ) : ?>
+				<p class="gp-backrow"><a class="gp-back" href="<?php echo esc_url( $back ); ?>"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Quay lại trang đang học</a></p>
+			<?php endif; ?>
+		</div>
+	</section>
+
+	</main>
+	<?php
+}

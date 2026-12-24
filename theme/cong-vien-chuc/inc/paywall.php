@@ -70,94 +70,25 @@ add_action(
 		$days  = (int) ( $o['pass_days'] ?? 30 );
 		cvc_seo_set_title( 'Gói ôn thi Công Viên Chức' );
 		cvc_seo_set_noindex();
-		wp_enqueue_style( 'cvc-paywall', get_template_directory_uri() . '/assets/css/paywall.css', array(), (string) filemtime( get_template_directory() . '/assets/css/paywall.css' ) );
+		// 24/12/2026: giao diện mới (inc/paywall-page.php + assets/css/goi-on-thi.css), giữ header/footer site.
+		wp_enqueue_style( 'cvc-goi', get_template_directory_uri() . '/assets/css/goi-on-thi.css', array(), (string) filemtime( get_template_directory() . '/assets/css/goi-on-thi.css' ) );
 		get_header();
-		?>
-		<main id="main" class="dz-main">
-		<div class="dz-wrap pw" style="max-width:860px">
-			<?php cvc_render_notice(); ?>
-			<p class="pw-kicker"><i class="fa-solid fa-lock-open" aria-hidden="true"></i> Gói ôn thi</p>
-			<h1 class="pw-h1"><?php echo esc_html( ! empty( $o['label'] ) ? 'Mở khóa: ' . $o['label'] : 'Gói ôn thi' ); ?></h1>
-			<?php if ( ! empty( $o['desc'] ) ) : ?><p class="pw-lead"><?php echo esc_html( (string) $o['desc'] ); ?></p><?php endif; ?>
-			<?php if ( function_exists( 'cvc_trust_strip' ) ) { cvc_trust_strip( 'card', 'Gói ôn thi mở khóa toàn bộ:' ); } // 04/11/2026 ?>
-
-			<?php if ( ! $res['ok'] ) : ?>
-				<p class="pw-note is-warn">Không tải được thông tin gói, vui lòng thử lại sau.</p>
-			<?php elseif ( ! empty( $o['unlocked'] ) && empty( $o['payment_ready'] ) ) : ?>
-				<div class="pw-ok">
-					<b><i class="fa-solid fa-circle-check" aria-hidden="true"></i> <?php echo esc_html( empty( $o['active'] ) ? 'Tính năng này đang miễn phí' : 'Bạn đã mở khóa tính năng này' ); ?></b>
-					<?php if ( ! empty( $o['pass_expires_at'] ) ) : ?><p>Gói tháng còn hạn đến <?php echo esc_html( wp_date( 'd/m/Y', strtotime( (string) $o['pass_expires_at'] ) ) ); ?>.</p><?php endif; ?>
-					<a class="pw-btn is-primary" href="<?php echo esc_url( $back ); ?>">Quay lại học tiếp</a>
-				</div>
-			<?php else : ?>
-				<?php if ( ! empty( $o['unlocked'] ) ) : // 24/12/2026: đã mở / đang miễn phí nhưng vẫn cho mua gói, Vé, lượt AI chấm ?>
-					<p class="pw-note"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> <?php echo esc_html( empty( $o['active'] ) ? 'Tính năng này hiện đang miễn phí.' : 'Bạn đã mở khóa tính năng này.' ); ?><?php echo ! empty( $o['pass_expires_at'] ) ? esc_html( ' Gói còn hạn đến ' . wp_date( 'd/m/Y', strtotime( (string) $o['pass_expires_at'] ) ) . '.' ) : ''; ?> Bạn vẫn có thể mua thêm gói, Vé kỳ thi hoặc lượt AI chấm bên dưới.</p>
-				<?php endif; ?>
-				<?php
-				// 24/12/2026: Vé kỳ thi (theo vị trí của tin) + gói 30 ngày / quý / năm (trừ tiền Vé khi nâng cấp) + mua thêm lượt AI chấm.
-				$tk = is_array( $tkt['ticket'] ?? null ) ? $tkt['ticket'] : null;
-				$plans = (array) ( $pl['plans'] ?? array() );
-				if ( ! $plans ) { // API gói lỗi -> vẫn bán gói 30 ngày theo giá cũ
-					$pp    = (int) ( $o['prices']['pass'] ?? 0 );
-					$plans = $pp > 0 ? array( array( 'days' => 30, 'label' => 'Gói 30 ngày', 'price' => $pp, 'credit' => 0, 'total' => $pp, 'ai_credits' => 30 ) ) : array();
-				}
-				?>
-				<?php if ( null !== $ai_bal ) : ?><p class="pw-note">Bạn đang có <b><?php echo (int) $ai_bal; ?></b> lượt AI chấm bài.</p><?php endif; ?>
-				<?php if ( $tk && empty( $tk['ended'] ) && empty( $tk['owned'] ) && empty( $tk['has_pass'] ) ) : ?>
-					<section class="pw-card pw-ticket is-best">
-						<p class="pw-tag">Chỉ cho kỳ thi của bạn</p>
-						<h2>Vé kỳ thi</h2>
-						<p class="pw-desc"><?php echo esc_html( (string) $tk['title'] ); ?></p>
-						<p class="pw-price"><?php if ( (int) $tk['discount'] > 0 ) : ?><s><?php echo esc_html( $money( $tk['base'] ) ); ?></s> <?php endif; ?><?php echo esc_html( $money( $tk['price'] ) ); ?> <small>dùng đến hết ngày thi</small></p>
-						<?php if ( (int) $tk['discount'] > 0 ) : ?><p class="pw-save">Vé thứ 2 – giảm 30%</p><?php endif; ?>
-						<ul class="pw-list">
-							<li>Đề trắc nghiệm riêng + đề bám sát danh mục ôn tập của tin này</li>
-							<li>Phòng thi viết: đủ đề số 1–10 của vị trí, AI chấm từng câu</li>
-							<li><?php echo (int) $tk['ai_credits']; ?> lượt AI chấm bài lẻ + tải PDF đề và hướng dẫn chấm</li>
-						</ul>
-						<p class="pw-steps"><?php foreach ( (array) $tk['tiers'] as $t ) : ?><span class="<?php echo $t['key'] === $tk['tier'] ? 'is-cur' : ''; ?>"><?php echo esc_html( $money( $t['price'] ) . ' · ' . $t['label'] ); ?></span><?php endforeach; ?></p>
-						<p class="pw-desc"><?php echo ! empty( $tk['exam_date'] ) ? esc_html( 'Ngày thi: ' . wp_date( 'd/m/Y', strtotime( (string) $tk['exam_date'] ) ) . ( null !== $tk['days_left'] ? ' · còn ' . (int) $tk['days_left'] . ' ngày. Giá tăng dần khi gần ngày thi – mua sớm rẻ hơn.' : '' ) ) : 'Chưa có lịch thi chính thức: đang áp giá mua sớm.'; ?></p>
-						<?php cvc_paywall_buy_form( 'exam_ticket', (int) $tk['ticket_id'], $feature, $back, $token, $self, 'Mua Vé ' . $money( $tk['price'] ), true ); ?>
-					</section>
-				<?php elseif ( $tk && ! empty( $tk['owned'] ) ) : ?>
-					<div class="pw-ok"><b><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Bạn đã có Vé kỳ thi này.</b><p>Muốn ôn thêm tin khác: mua Vé thứ 2 (giảm 30%) hoặc nâng cấp gói bên dưới – được trừ tiền Vé đã mua.</p></div>
-				<?php endif; ?>
-				<div class="pw-grid">
-					<?php if ( $pack ) : ?>
-						<section class="pw-card">
-							<h2><?php echo esc_html( 'Bộ đề theo tin' ); ?></h2>
-							<p class="pw-price"><?php echo esc_html( $money( $o['prices']['pack'] ?? 0 ) ); ?> <small>dùng mãi</small></p>
-							<p class="pw-desc"><?php echo esc_html( (string) $pack['title'] ); ?></p>
-							<ul class="pw-list"><li><?php echo (int) $pack['exams']; ?> đề × <?php echo (int) $pack['questions']; ?> câu, có đáp án, giải thích, căn cứ</li><li>Học trên trang, luyện và thi thử online</li><li>Tin khác dùng cùng bộ đề tự mở</li></ul>
-							<?php cvc_paywall_buy_form( 'exam_template', (int) $pack['template_id'], $feature, $back, $token, $self, 'Mua bộ đề', false ); ?>
-						</section>
-					<?php endif; ?>
-					<?php foreach ( $plans as $p ) : ?>
-						<?php $best = 90 === (int) $p['days']; ?>
-						<section class="pw-card<?php echo $best ? ' is-best' : ''; ?>">
-							<?php if ( $best ) : ?><p class="pw-tag">Tiết kiệm nhất</p><?php endif; ?>
-							<h2><?php echo esc_html( (string) $p['label'] ); ?></h2>
-							<p class="pw-price"><?php if ( (int) $p['credit'] > 0 ) : ?><s><?php echo esc_html( $money( $p['price'] ) ); ?></s> <?php endif; ?><?php echo esc_html( $money( $p['total'] ) ); ?></p>
-							<?php if ( (int) $p['credit'] > 0 ) : ?><p class="pw-save">Đã trừ <?php echo esc_html( $money( $p['credit'] ) ); ?> tiền Vé kỳ thi đã mua</p><?php endif; ?>
-							<ul class="pw-list"><li>Mở <b>mọi</b> tin tuyển dụng: đề riêng, đề bám danh mục, phòng thi viết</li><li><?php echo (int) $p['ai_credits']; ?> lượt AI chấm bài + tải PDF</li><li>Ôn thêm Sổ câu sai, AI Coach tới 40 câu/ngày</li><li>Hợp người thi nhiều kỳ, nhiều tỉnh</li></ul>
-							<?php cvc_paywall_buy_form( 'exam_pass', (int) $p['days'], $feature, $back, $token, $self, 'Mua ' . mb_strtolower( (string) $p['label'] ), $best ); ?>
-						</section>
-					<?php endforeach; ?>
-				</div>
-				<?php if ( ! empty( $pl['topup'] ) ) : ?>
-					<section class="pw-card pw-topup">
-						<h2>Thêm <?php echo (int) $pl['topup']['size']; ?> lượt AI chấm</h2>
-						<p class="pw-price"><?php echo esc_html( $money( $pl['topup']['price'] ) ); ?> <small>dùng trong <?php echo (int) $pl['topup']['days']; ?> ngày</small></p>
-						<p class="pw-desc">Chấm bài tự luận theo hướng dẫn chấm: điểm từng tiêu chí, ý còn thiếu, gợi ý viết lại.</p>
-						<?php cvc_paywall_buy_form( 'ai_credits', (int) $pl['topup']['size'], $feature, $back, $token, $self, 'Mua thêm lượt chấm', false ); ?>
-					</section>
-				<?php endif; ?>
-				<p class="pw-note">Thanh toán chuyển khoản VietQR hoặc VNPay; quyền được kích hoạt ngay khi thanh toán thành công. Vẫn dùng miễn phí được: Ôn nhanh 10 câu, Bài ôn hôm nay, đề 1 của mỗi bộ đề.</p>
-			<?php endif; ?>
-			<p><a class="pw-back" href="<?php echo esc_url( $back ); ?>">← Quay lại</a></p>
-		</div>
-		</main>
-		<?php
+		cvc_paywall_page(
+			array(
+				'feature'  => $feature,
+				'explicit' => isset( $_GET['nguon'] ), // phpcs:ignore WordPress.Security.NonceVerification
+				'back'     => $back,
+				'has_back' => ! empty( $_GET['back'] ), // phpcs:ignore WordPress.Security.NonceVerification
+				'token'    => $token,
+				'self'     => $self,
+				'res_ok'   => (bool) $res['ok'],
+				'o'        => $o,
+				'tk'       => is_array( $tkt['ticket'] ?? null ) ? $tkt['ticket'] : null,
+				'pl'       => $pl,
+				'pack'     => $pack,
+				'money'    => $money,
+			)
+		);
 		get_footer();
 		exit;
 	},

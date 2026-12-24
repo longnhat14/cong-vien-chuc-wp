@@ -77,6 +77,7 @@ require_once __DIR__ . '/inc/avatars.php';
 require_once __DIR__ . '/inc/leaderboard.php';
 require_once __DIR__ . '/inc/admin/employers.php';
 require_once __DIR__ . '/inc/paywall.php'; // Trang Gói ôn thi /goi-on-thi/ (03/11/2026)
+require_once __DIR__ . '/inc/paywall-page.php'; // Giao diện trang Gói ôn thi bản cao cấp (24/12/2026)
 require_once __DIR__ . '/inc/personal-exams.php';
 require_once __DIR__ . '/inc/exam-pdf.php'; // Tải đề trắc nghiệm PDF (26/10/2026)
 require_once __DIR__ . '/inc/email-verify.php'; // Xác minh email (27/10/2026)
