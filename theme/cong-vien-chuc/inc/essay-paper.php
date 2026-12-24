@@ -200,12 +200,15 @@ function cvc_essay_paper_css(): string {
 
 /**
  * Nút "Xem như đề thật" + lớp phủ xem trước (đề / hướng dẫn chấm), nút Làm đề này.
- * $exam_url: link phòng thi; $hdc: có tờ hướng dẫn chấm không.
+ * $exam_url: link phòng thi ('' = không hiện nút); $hdc: có tờ hướng dẫn chấm không;
+ * $questions: bộ câu riêng của lượt thi (phòng thi); $thumb: có ảnh thu nhỏ không (false = trang tự đặt nút [data-cvp-open]).
  */
-function cvc_essay_paper_viewer( array $d, string $exam_url, bool $hdc = true ): string {
-	$de   = cvc_essay_paper( $d, 'de' );
+function cvc_essay_paper_viewer( array $d, string $exam_url, bool $hdc = true, ?array $questions = null, bool $thumb = true ): string {
+	$de   = cvc_essay_paper( $d, 'de', $questions );
 	$html = cvc_essay_paper_css();
-	$html .= '<button type="button" class="cvp-thumb" data-cvp-open aria-label="Xem đề như đề thật (trang A4)">' . $de . '</button>';
+	if ( $thumb ) {
+		$html .= '<button type="button" class="cvp-thumb" data-cvp-open aria-label="Xem đề như đề thật (trang A4)">' . $de . '</button>';
+	}
 	$html .= '<div class="cvp-ov" id="cvp-ov" hidden role="dialog" aria-modal="true" aria-label="Xem trước đề thi">';
 	$html .= '<div class="cvp-bar"><b>Đề thi thử số ' . (int) ( $d['variant'] ?? 1 ) . '</b><div class="cvp-acts">';
 	if ( $hdc ) {
@@ -213,7 +216,9 @@ function cvc_essay_paper_viewer( array $d, string $exam_url, bool $hdc = true ):
 	}
 	$html .= '<button type="button" class="cvp-btn is-ghost" data-cvp-z="-1" aria-label="Thu nhỏ">−</button><button type="button" class="cvp-btn is-ghost" data-cvp-z="1" aria-label="Phóng to">+</button>';
 	$html .= '<button type="button" class="cvp-btn is-ghost" data-cvp-print>In</button>';
-	$html .= '<a class="cvp-btn" href="' . esc_url( $exam_url ) . '">⏱ Làm đề này</a>';
+	if ( '' !== $exam_url ) {
+		$html .= '<a class="cvp-btn" href="' . esc_url( $exam_url ) . '">⏱ Làm đề này</a>';
+	}
 	$html .= '<button type="button" class="cvp-btn is-ghost" data-cvp-close aria-label="Đóng">✕</button></div></div>';
 	$html .= '<div class="cvp-scroll"><div class="cvp-zoom"><div class="cvp-sheet" data-cvp-sheet="de">' . $de . '</div>';
 	if ( $hdc ) {

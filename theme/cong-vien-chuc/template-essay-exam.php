@@ -25,6 +25,11 @@ if ( '' !== $slug ) {
 	$r   = cvc_ci_api( '/api/essay-sets/' . $slug, array(), null, 15, 600 );
 	$set = ! empty( $r['ok'] ) && is_array( $r['data']['data'] ?? null ) ? (array) $r['data']['data'] : null;
 }
+// 24/12/2026: trang bài thi cần dữ liệu đề (đầu tờ đề giống đề thật).
+if ( ! $set && $ex && 'in_progress' === ( $ex['status'] ?? '' ) && '' !== (string) ( $ex['set']['slug'] ?? '' ) ) {
+	$r   = cvc_ci_api( '/api/essay-sets/' . sanitize_title( (string) $ex['set']['slug'] ), array(), null, 15, 600 );
+	$set = ! empty( $r['ok'] ) && is_array( $r['data']['data'] ?? null ) ? (array) $r['data']['data'] : null;
+}
 // 22/12/2026: lượt vào phòng thi hôm nay — báo trước thay vì để thí sinh bấm rồi mới bị chặn.
 // 23/12/2026: lưới "Đề số 1…N" của vị trí (trạng thái từng đề với người dùng + khóa thu phí essay_exam).
 $ee_quota = null;
@@ -63,6 +68,7 @@ cvc_tc_styles();
 .ee-clock.is-late{color:#9b1c1c}
 .ee-q{border-top:1px solid #efe6d2;padding:14px 0}
 .eg-q{padding:12px 14px;border-left:4px solid #c9a05a;background:#fbf7ee;border-radius:0 10px 10px 0;font-size:16.5px;line-height:1.6}
+.ee-mat{margin:0 0 10px;padding:10px 12px;border:1px solid #b9c4d1;border-left:3px solid #14365a;background:#f8fafc;border-radius:6px;font:16px/1.6 Georgia,serif}
 .ee-q textarea{width:100%;min-height:300px;padding:12px;border:1px solid #cfd9e3;border-radius:12px;font:16.5px/1.65 Georgia,serif;resize:vertical;box-sizing:border-box}
 .ee-q textarea:focus{outline:2px solid #c9a05a;border-color:#c9a05a}
 .ee-btn{padding:11px 18px;border-radius:10px;border:1px solid #14365a;background:#14365a;color:#fff;font:700 15px Arial,sans-serif;cursor:pointer;text-decoration:none;display:inline-block}
@@ -179,14 +185,21 @@ cvc_tc_styles();
 				<div class="ee-top" role="region" aria-label="Thời gian làm bài">
 					<span>Còn lại: <b class="ee-clock" data-ee-clock>--:--:--</b></span>
 					<span class="es-muted" data-ee-saved aria-live="polite">Bài được lưu tự động</span>
-					<span><button type="button" class="ee-btn" data-ee-submit>Nộp bài</button></span>
+					<span><?php if ( $set && function_exists( 'cvc_essay_paper_viewer' ) ) : // 24/12/2026 ?><button type="button" class="ee-btn ee-btn-ghost" data-cvp-open>📄 Xem tờ đề</button> <?php endif; ?><button type="button" class="ee-btn" data-ee-submit>Nộp bài</button></span>
 				</div>
+				<?php if ( $set && function_exists( 'cvc_essay_paper_viewer' ) ) : ?>
+					<?php echo cvc_essay_paper_viewer( $set, '', false, (array) $ex['questions'], false ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+					<style>.ee-btn-ghost{background:#fff!important;color:#14365a!important;border:1px solid #14365a}</style>
+				<?php endif; ?>
 				<?php foreach ( $parts as $pk => $qs ) : ?>
 					<section class="pds-box">
 						<h2>Phần <?php echo esc_html( (string) $pk ); ?>. <?php echo esc_html( (string) $qs[0]['part_name'] ); ?></h2>
 						<?php foreach ( $qs as $q ) : ?>
 							<div class="ee-q">
-								<p class="eg-q" style="margin:0 0 8px"><b><?php echo esc_html( (string) $q['label'] . ' (' . cvc_essay_pts( $q['points'] ) . ').' ); ?></b> <?php echo nl2br( esc_html( cvc_essay_math( (string) $q['question'] ) ) ); ?></p>
+								<p class="eg-q" style="margin:0 0 8px"><b><?php echo esc_html( (string) $q['label'] . ' (' . cvc_essay_pts( $q['points'] ) . ').' ); ?></b> <?php echo nl2br( esc_html( cvc_essay_math( (string) ( '' !== (string) ( $q['material'] ?? '' ) ? $q['stem'] : $q['question'] ) ) ) ); ?></p>
+								<?php if ( '' !== (string) ( $q['material'] ?? '' ) ) : // 24/12/2026: ngữ liệu trong khung như đề thật ?>
+									<div class="ee-mat"><?php echo nl2br( esc_html( cvc_essay_math( (string) $q['material'] ) ) ); ?><?php if ( '' !== (string) ( $q['material_source'] ?? '' ) ) : ?><br><i><?php echo esc_html( (string) $q['material_source'] ); ?></i><?php endif; ?></div>
+								<?php endif; ?>
 								<label class="screen-reader-text" for="ee-a-<?php echo (int) $q['id']; ?>">Bài làm <?php echo esc_html( (string) $q['label'] ); ?></label>
 								<textarea id="ee-a-<?php echo (int) $q['id']; ?>" name="answers[<?php echo (int) $q['id']; ?>]" maxlength="15000" data-ee-a="<?php echo (int) $q['id']; ?>"><?php echo esc_textarea( (string) $q['answer'] ); ?></textarea>
 								<small class="es-muted"><span data-ee-w="<?php echo (int) $q['id']; ?>">0</span> từ · gợi ý khoảng <?php echo (int) cvc_eg_minutes( (float) $q['points'] ); ?> phút</small>
