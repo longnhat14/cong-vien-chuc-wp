@@ -220,11 +220,11 @@ function cvc_tc_sitemap_index( $xml ) {
  * ------------------------------------------------------------------ */
 
 const CVC_EMPH_TERMS = array(
-	'yêu cầu cần đạt', 'phẩm chất', 'năng lực', 'đánh giá thường xuyên', 'đánh giá định kỳ', 'đánh giá định kì', 'kế hoạch bài dạy',
-	'mục tiêu', 'mục đích yêu cầu', 'khởi động', 'hoạt động mở đầu', 'hình thành kiến thức', 'luyện tập', 'vận dụng', 'tiến trình',
+	'yêu cầu cần đạt', 'phẩm chất, năng lực', 'năng lực đặc thù', 'đánh giá thường xuyên', 'đánh giá định kỳ', 'đánh giá định kì', 'kế hoạch bài dạy',
+	'mục đích yêu cầu', 'khởi động', 'hoạt động mở đầu', 'hình thành kiến thức', 'tiến trình',
 	'lấy trẻ làm trung tâm', 'lấy học sinh làm trung tâm', 'tôn trọng', 'không xúc phạm', 'không phê bình', 'phối hợp với gia đình',
 	'phối hợp với phụ huynh', 'xác định vấn đề', 'thu thập thông tin', 'lựa chọn giải pháp', 'đề xuất giải pháp', 'thực hiện giải pháp',
-	'đánh giá kết quả', 'rút kinh nghiệm', 'động viên', 'khen ngợi', 'an toàn', 'quyền', 'nghĩa vụ', 'nhiệm vụ', 'hành vi', 'ứng xử',
+	'đánh giá kết quả', 'rút kinh nghiệm', 'động viên', 'khen ngợi', 'an toàn',
 );
 
 /** Văn bản thường → HTML đã escape, có thẻ nhấn mạnh. $lead: đậm phần trước dấu ":" / " – " ở đầu ý. */
@@ -256,7 +256,21 @@ function cvc_essay_emph( string $t, bool $lead = true ): string {
 		usort( $terms, static fn ( $a, $b ) => mb_strlen( $b ) <=> mb_strlen( $a ) );
 		$rx = '/(?<![\p{L}])(?:' . implode( '|', array_map( static fn ( $x ) => preg_quote( $x, '/' ), $terms ) ) . ')(?![\p{L}])/iu';
 	}
-	$t = (string) preg_replace_callback( $rx, $wrap( 'u' ), $t );
+	// Mỗi thuật ngữ chỉ gạch chân lần đầu trong một ý / đoạn (tránh rối mắt).
+	$seen = array();
+	$t    = (string) preg_replace_callback(
+		$rx,
+		static function ( $m ) use ( &$seen, $o ) {
+			$k = mb_strtolower( $m[0] );
+			if ( isset( $seen[ $k ] ) ) {
+				return $m[0];
+			}
+			$seen[ $k ] = true;
+
+			return $o['u'] . $m[0] . $o['/u'];
+		},
+		$t
+	);
 	$h = esc_html( $t );
 	$tags = array();
 	foreach ( $o as $k => $c ) {
@@ -288,7 +302,7 @@ function cvc_essay_emph_block( string $text ): string {
 /** CSS + chú thích dùng chung (in một lần mỗi trang). */
 function cvc_essay_emph_legend(): string {
 	static $done = false;
-	$css = $done ? '' : '<style>.es-k{background:#fff0b3;color:inherit;padding:0 2px;border-radius:3px}.es-emph u{text-decoration-color:#c9a05a;text-decoration-thickness:2px;text-underline-offset:3px}.es-emph b{color:#0f2a4a}.es-ol{margin:0;padding-left:22px}.es-ol>li{margin:6px 0;line-height:1.55}.es-ol>li::marker{font-weight:700;color:#14365a}.es-legend{margin:6px 0 10px;font-size:13.5px;color:#55657a}.es-legend mark{background:#fff0b3;padding:0 3px;border-radius:3px}.es-legend u{text-decoration-color:#c9a05a;text-decoration-thickness:2px}</style>';
+	$css = $done ? '' : '<style>.es-k{background:#fff0b3;color:inherit;padding:0 2px;border-radius:3px}.es-emph u{text-decoration-color:#c9a05a;text-decoration-thickness:2px;text-underline-offset:3px}.es-emph b{color:#0f2a4a}.es-ol{margin:0;padding-left:26px;list-style:decimal outside}.es-ol>li{list-style:decimal outside}.es-ol>li{margin:6px 0;line-height:1.55}.es-ol>li::marker{font-weight:700;color:#14365a}.es-legend{margin:6px 0 10px;font-size:13.5px;color:#55657a}.es-legend mark{background:#fff0b3;padding:0 3px;border-radius:3px}.es-legend u{text-decoration-color:#c9a05a;text-decoration-thickness:2px}</style>';
 	$done = true;
 
 	return $css . '<p class="es-legend">Chú thích: <mark>nền vàng</mark> = căn cứ văn bản · <b>chữ đậm</b> = ý chính, điểm số, mốc (lớp, mức, bước) · <u>gạch chân</u> = thuật ngữ cần nắm · <i>nghiêng</i> = cụm cần nhớ nguyên văn.</p>';
