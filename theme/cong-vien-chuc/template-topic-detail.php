@@ -41,6 +41,10 @@ if ( $is_found ) {
 		cvc_seo_set_description( (string) $topic['description'] );
 	}
 	cvc_seo_set_canonical( cvc_topic_url( $slug ) );
+	// 24/12/2026: chủ đề chưa có bài học = trang mỏng -> noindex (vẫn follow) cho tới khi có bài; trang vẫn dẫn sang luyện câu hỏi.
+	if ( empty( $topic['knowledge_items'] ) ) {
+		cvc_seo_set_noindex();
+	}
 	cvc_seo_add_breadcrumb_jsonld( $breadcrumb_items );
 }
 
@@ -140,7 +144,13 @@ get_header();
 							<span class="text-xs text-ink-muted"><?php echo esc_html( count( $k_items ) . ' bài' . ( $t_qcount > 0 ? ' · ' . number_format_i18n( $t_qcount ) . ' câu hỏi' : '' ) ); ?></span>
 						</div>
 						<?php if ( empty( $k_items ) ) : ?>
-							<p class="text-sm text-ink-muted">Chủ đề này chưa có bài học. Xem các <a class="text-acc font-bold" href="<?php echo esc_url( cvc_topics_url() ); ?>">chủ đề khác</a> hoặc <a class="text-acc font-bold" href="<?php echo esc_url( cvc_legal_documents_url() ); ?>">văn bản pháp luật</a>.</p>
+							<?php if ( $t_qcount > 0 && ! empty( $topic['id'] ) ) : // 24/12/2026: chưa có bài học nhưng có câu hỏi -> luyện ngay ?>
+								<p class="text-sm text-ink">Chủ đề đang soạn bài học. Bạn ôn trước bằng <b><?php echo esc_html( number_format_i18n( $t_qcount ) ); ?> câu hỏi</b> đã đối chiếu văn bản, có đáp án và căn cứ.</p>
+								<a href="<?php echo esc_url( cvc_question_bank_url( array( 'chu-de' => (int) $topic['id'] ) ) ); ?>" class="inline-block px-4 py-2.5 bg-acc hover:bg-acc-deep text-white font-black rounded-xl">Luyện <?php echo esc_html( number_format_i18n( $t_qcount ) ); ?> câu của chủ đề</a>
+								<p class="text-xs text-ink-muted">Hoặc xem các <a class="text-acc font-bold" href="<?php echo esc_url( cvc_topics_url() ); ?>">chủ đề khác</a> / <a class="text-acc font-bold" href="<?php echo esc_url( cvc_legal_documents_url() ); ?>">văn bản pháp luật</a>.</p>
+							<?php else : ?>
+								<p class="text-sm text-ink-muted">Chủ đề này chưa có bài học. Xem các <a class="text-acc font-bold" href="<?php echo esc_url( cvc_topics_url() ); ?>">chủ đề khác</a> hoặc <a class="text-acc font-bold" href="<?php echo esc_url( cvc_legal_documents_url() ); ?>">văn bản pháp luật</a>.</p>
+							<?php endif; ?>
 						<?php else : ?>
 							<ol class="space-y-2">
 								<?php foreach ( $k_items as $ki ) : ?>
