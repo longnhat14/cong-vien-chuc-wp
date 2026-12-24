@@ -353,6 +353,7 @@ function cvc_nav_count_badge( array $classes, string $url ): ?array {
 		'dem-vi-tri'    => array( (int) ( $raw['open_positions'] ?? 0 ), 'vị trí', 'vị trí đang tuyển' ),
 		'dem-don-vi'    => array( (int) ( $raw['open_employers'] ?? 0 ), 'đơn vị', 'đơn vị đang tuyển' ),
 		'dem-van-ban'   => array( (int) ( $raw['legal_public'] ?? 0 ), 'văn bản', 'văn bản đã đối chiếu nguồn' ),
+		'dem-tu-luan'   => array( cvc_nav_essay_sets_total(), 'đề', 'đề thi thử tự luận có dàn ý, biểu điểm' ), // 24/12/2026
 	);
 	$hit = null;
 	foreach ( $classes as $c ) {
@@ -523,3 +524,101 @@ document.addEventListener('click',function(e){var a=e.target&&e.target.closest?e
 	},
 	99
 );
+
+/** 24/12/2026: số đề thi thử tự luận xem tự do (trang /de-thi-thu-tu-luan/), lưu tạm 6 giờ. */
+function cvc_nav_essay_sets_total(): int {
+	$n = get_transient( 'cvc_nav_essay_total' );
+	if ( false !== $n ) {
+		return (int) $n;
+	}
+	$n = 0;
+	if ( function_exists( 'cvc_ci_api' ) ) {
+		$r = cvc_ci_api( '/api/essay-sets', array(), null, 8, 600 );
+		$n = ! empty( $r['ok'] ) ? (int) ( $r['data']['data']['total'] ?? 0 ) : 0;
+	}
+	set_transient( 'cvc_nav_essay_total', $n, $n > 0 ? 6 * HOUR_IN_SECONDS : 10 * MINUTE_IN_SECONDS );
+
+	return $n;
+}
+
+/**
+ * 24/12/2026 (anh Nhật đồng ý): thêm MỘT LẦN mục "Đề thi thử tự luận" vào menu "Ôn thi" của Primary Menu,
+ * ngay sau "Thi thử trắc nghiệm", cùng nhóm cột. Ghi dấu vào option cvc_nav_mig_essay_sets (id mục, menu, thời điểm)
+ * -> sửa / xoá sau đó trong Giao diện → Menu, code không tự thêm lại.
+ */
+add_action( 'init', 'cvc_nav_add_essay_sets_once', 30 );
+function cvc_nav_add_essay_sets_once(): void {
+	if ( false !== get_option( 'cvc_nav_mig_essay_sets', false ) || wp_doing_ajax() || wp_doing_cron() ) {
+		return;
+	}
+	// add_option thất bại nếu đã có -> chỉ một lượt truy cập được chạy (tránh thêm trùng khi nhiều request cùng lúc).
+	if ( ! add_option( 'cvc_nav_mig_essay_sets', array( 'status' => 'running', 'at' => gmdate( 'c' ) ), '', true ) ) {
+		return;
+	}
+	$done    = static function ( array $v ): void {
+		update_option( 'cvc_nav_mig_essay_sets', $v + array( 'at' => gmdate( 'c' ) ), true );
+		error_log( '[cvc-nav] mig essay_sets ' . wp_json_encode( $v ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+	};
+	$menu_id = (int) ( get_nav_menu_locations()['primary'] ?? 0 );
+	$items   = $menu_id > 0 ? wp_get_nav_menu_items( $menu_id, array( 'update_post_term_cache' => false ) ) : array();
+	if ( ! is_array( $items ) || ! $items ) {
+		$done( array( 'status' => 'no_menu' ) );
+		return;
+	}
+	$path = static fn ( string $u ) => untrailingslashit( (string) wp_parse_url( $u, PHP_URL_PATH ) );
+	$top  = null;
+	foreach ( $items as $it ) {
+		if ( '/de-thi-thu-tu-luan' === $path( (string) $it->url ) ) {
+			$done( array( 'status' => 'exists', 'item' => (int) $it->ID ) );
+			return;
+		}
+		if ( 0 === (int) $it->menu_item_parent && 'Ôn thi' === trim( (string) $it->title ) ) {
+			$top = $it;
+		}
+	}
+	if ( null === $top ) {
+		$done( array( 'status' => 'no_parent' ) );
+		return;
+	}
+	// Mục đứng trước: "Thi thử trắc nghiệm" (nếu không có thì mục con cuối cùng của nhóm luyện tập).
+	$prev = null;
+	foreach ( $items as $it ) {
+		if ( (int) $it->menu_item_parent !== (int) $top->ID ) {
+			continue;
+		}
+		if ( '/thi-thu-trac-nghiem' === $path( (string) $it->url ) ) {
+			$prev = $it;
+			break;
+		}
+		if ( in_array( 'nhom-luyen-tap', (array) $it->classes, true ) ) {
+			$prev = $it;
+		}
+	}
+	$group   = $prev ? array_values( array_intersect( (array) $prev->classes, array_keys( CVC_NAV_GROUPS ) ) ) : array();
+	$classes = implode( ' ', array_merge( $group ?: array( 'nhom-luyen-tap' ), array( 'dem-tu-luan' ) ) );
+	$pos     = $prev ? (int) $prev->menu_order + 1 : 0;
+	if ( $pos > 0 ) {
+		// Dời các mục phía sau xuống 1 bậc để mục mới đứng đúng chỗ.
+		foreach ( $items as $it ) {
+			if ( (int) $it->menu_order >= $pos ) {
+				wp_update_post( array( 'ID' => (int) $it->ID, 'menu_order' => (int) $it->menu_order + 1 ) );
+			}
+		}
+	}
+	$id = wp_update_nav_menu_item(
+		$menu_id,
+		0,
+		array(
+			'menu-item-title'       => 'Đề thi thử tự luận',
+			'menu-item-url'         => home_url( '/de-thi-thu-tu-luan/' ),
+			'menu-item-type'        => 'custom',
+			'menu-item-status'      => 'publish',
+			'menu-item-parent-id'   => (int) $top->ID,
+			'menu-item-position'    => $pos,
+			'menu-item-classes'     => $classes,
+			'menu-item-attr-title'  => '✍',
+			'menu-item-description' => 'Đề viết có dàn ý, biểu điểm; vào phòng thi để AI chấm từng câu',
+		)
+	);
+	$done( is_wp_error( $id ) ? array( 'status' => 'error', 'error' => $id->get_error_message() ) : array( 'status' => 'added', 'item' => (int) $id, 'menu' => $menu_id, 'after' => $prev ? (int) $prev->ID : 0, 'classes' => $classes ) );
+}
