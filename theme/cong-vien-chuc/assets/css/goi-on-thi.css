@@ -230,3 +230,5 @@
 .gp-expert.is-soon{background:linear-gradient(150deg,#fff,#f7f9fa)}
 @media (max-width:1000px){.gp-egrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:560px){.gp-egrid{grid-template-columns:1fr}}
+.gp .gp-eprice{font-size:21px;line-height:1.3}.gp .gp-eprice small{white-space:nowrap}
+.gp .gp-micro a{color:var(--t);font-weight:bold;text-decoration:underline}
