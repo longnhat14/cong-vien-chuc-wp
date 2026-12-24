@@ -212,3 +212,84 @@ function cvc_tc_sitemap_render(): void {
 function cvc_tc_sitemap_index( $xml ) {
 	return (string) $xml . "\t<sitemap>\n\t\t<loc>" . esc_url( home_url( '/sitemap-on-thi-viet.xml' ) ) . "</loc>\n\t</sitemap>\n";
 }
+
+/* ------------------------------------------------------------------
+ * 24/12/2026: làm nổi bật dàn ý / biểu điểm / bài mẫu (anh Nhật): đánh số ý, đậm phần mở đầu ý,
+ * nền vàng = căn cứ văn bản (số hiệu, Điều), đậm = điểm số / mốc (lớp, Mức, bước, %),
+ * gạch chân = thuật ngữ cốt lõi, nghiêng = cụm trong ngoặc kép. Tự động bằng quy tắc, không gọi AI.
+ * ------------------------------------------------------------------ */
+
+const CVC_EMPH_TERMS = array(
+	'yêu cầu cần đạt', 'phẩm chất', 'năng lực', 'đánh giá thường xuyên', 'đánh giá định kỳ', 'đánh giá định kì', 'kế hoạch bài dạy',
+	'mục tiêu', 'mục đích yêu cầu', 'khởi động', 'hoạt động mở đầu', 'hình thành kiến thức', 'luyện tập', 'vận dụng', 'tiến trình',
+	'lấy trẻ làm trung tâm', 'lấy học sinh làm trung tâm', 'tôn trọng', 'không xúc phạm', 'không phê bình', 'phối hợp với gia đình',
+	'phối hợp với phụ huynh', 'xác định vấn đề', 'thu thập thông tin', 'lựa chọn giải pháp', 'đề xuất giải pháp', 'thực hiện giải pháp',
+	'đánh giá kết quả', 'rút kinh nghiệm', 'động viên', 'khen ngợi', 'an toàn', 'quyền', 'nghĩa vụ', 'nhiệm vụ', 'hành vi', 'ứng xử',
+);
+
+/** Văn bản thường → HTML đã escape, có thẻ nhấn mạnh. $lead: đậm phần trước dấu ":" / " – " ở đầu ý. */
+function cvc_essay_emph( string $t, bool $lead = true ): string {
+	$t = cvc_essay_math( $t );
+	$o = array( 'b' => "\u{E000}", '/b' => "\u{E001}", 'mark' => "\u{E002}", '/mark' => "\u{E003}", 'u' => "\u{E004}", '/u' => "\u{E005}", 'em' => "\u{E006}", '/em' => "\u{E007}" );
+	$wrap = static fn ( string $tag ) => static fn ( $m ) => $o[ $tag ] . $m[0] . $o[ '/' . $tag ];
+	if ( $lead ) {
+		$t = (string) preg_replace_callback( '/^\s*[^:\n]{3,90}?(?=:\s|(?<=\p{L})\s[–-]\s)/u', $wrap( 'b' ), $t, 1 );
+	}
+	// Căn cứ văn bản: "Thông tư số 27/2020/TT-BGDĐT", "Luật số 73/2025/QH15", "VBHN 01/VBHN-BGDĐT", "Điều 37", "khoản 2 Điều 5".
+	$t = (string) preg_replace_callback(
+		'/(?:(?:Thông tư|Nghị định|Luật|Quyết định|Công văn|Văn bản hợp nhất|VBHN|Thông báo)(?:\s+số)?\s+)?\d{1,4}\/(?:\d{4}\/)?[A-ZĐ][\p{L}\d]*(?:-[\p{L}\d]+)*|(?:khoản\s+\d+\s+)?Điều\s+\d+[a-zđ]?/u',
+		$wrap( 'mark' ),
+		$t
+	);
+	// Cụm trong ngoặc kép.
+	$t = (string) preg_replace_callback( '/“[^”\n]{2,120}”|"[^"\n]{2,120}"/u', $wrap( 'em' ), $t );
+	// Điểm số, mốc.
+	$t = (string) preg_replace_callback(
+		'/(?<![\p{L}\d])\d+(?:[,.]\d+)?(?:\s*[–-]\s*\d+(?:[,.]\d+)?)?\s*(?:điểm|%|phút|tiết|tháng tuổi|tuổi)(?![\p{L}])|(?<![\p{L}])(?:[Ll]ớp|[Mm]ức|[Bb]ước)\s+\d+(?:\s*[–-]\s*\d+)?(?![\p{L}\d])/u',
+		$wrap( 'b' ),
+		$t
+	);
+	// Thuật ngữ cốt lõi (dài trước ngắn để không cắt cụm).
+	static $rx = null;
+	if ( null === $rx ) {
+		$terms = CVC_EMPH_TERMS;
+		usort( $terms, static fn ( $a, $b ) => mb_strlen( $b ) <=> mb_strlen( $a ) );
+		$rx = '/(?<![\p{L}])(?:' . implode( '|', array_map( static fn ( $x ) => preg_quote( $x, '/' ), $terms ) ) . ')(?![\p{L}])/iu';
+	}
+	$t = (string) preg_replace_callback( $rx, $wrap( 'u' ), $t );
+	$h = esc_html( $t );
+	$tags = array();
+	foreach ( $o as $k => $c ) {
+		$tags[ $c ] = '<' . ( 'mark' === trim( $k, '/' ) ? ( '/' === $k[0] ? '/mark' : 'mark class="es-k"' ) : $k ) . '>';
+	}
+
+	return strtr( $h, $tags );
+}
+
+/** Bài viết nhiều đoạn (bài mẫu): mỗi đoạn nhấn mạnh, đánh dấu đậm "1." / "a)" / "-" đầu dòng; trả HTML đoạn văn. */
+function cvc_essay_emph_block( string $text ): string {
+	$out = array();
+	foreach ( preg_split( '/\n\s*\n/u', trim( $text ) ) ?: array() as $para ) {
+		$lines = array();
+		foreach ( preg_split( '/\n/u', $para ) ?: array() as $ln ) {
+			$m = array();
+			if ( preg_match( '/^\s*((?:\d+|[a-zđ]|[IVX]+)[\.\)]|[-–•+])\s+(.*)$/u', $ln, $m ) ) {
+				$lines[] = '<b>' . esc_html( $m[1] ) . '</b> ' . cvc_essay_emph( $m[2] );
+			} else {
+				$lines[] = cvc_essay_emph( $ln );
+			}
+		}
+		$out[] = '<p>' . implode( '<br>', $lines ) . '</p>';
+	}
+
+	return implode( "\n", $out );
+}
+
+/** CSS + chú thích dùng chung (in một lần mỗi trang). */
+function cvc_essay_emph_legend(): string {
+	static $done = false;
+	$css = $done ? '' : '<style>.es-k{background:#fff0b3;color:inherit;padding:0 2px;border-radius:3px}.es-emph u{text-decoration-color:#c9a05a;text-decoration-thickness:2px;text-underline-offset:3px}.es-emph b{color:#0f2a4a}.es-ol{margin:0;padding-left:22px}.es-ol>li{margin:6px 0;line-height:1.55}.es-ol>li::marker{font-weight:700;color:#14365a}.es-legend{margin:6px 0 10px;font-size:13.5px;color:#55657a}.es-legend mark{background:#fff0b3;padding:0 3px;border-radius:3px}.es-legend u{text-decoration-color:#c9a05a;text-decoration-thickness:2px}</style>';
+	$done = true;
+
+	return $css . '<p class="es-legend">Chú thích: <mark>nền vàng</mark> = căn cứ văn bản · <b>chữ đậm</b> = ý chính, điểm số, mốc (lớp, mức, bước) · <u>gạch chân</u> = thuật ngữ cần nắm · <i>nghiêng</i> = cụm cần nhớ nguyên văn.</p>';
+}

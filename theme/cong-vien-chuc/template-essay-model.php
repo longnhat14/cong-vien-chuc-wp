@@ -47,7 +47,7 @@ $side = static function ( array $a, string $tone, string $label ) use ( $pt ): v
 	?>
 	<section class="pds-box em-col em-<?php echo esc_attr( $tone ); ?>">
 		<header class="em-h"><h2><?php echo esc_html( $label ); ?></h2><span class="em-score"><b><?php echo esc_html( $pt( $a['score'] ) ); ?></b>/<?php echo esc_html( $pt( $a['max'] ) ); ?> điểm · <?php echo (int) $pct; ?>%</span></header>
-		<details class="em-ans"<?php echo 'good' === $tone ? ' open' : ''; ?>><summary>Đọc bài (<?php echo (int) count( preg_split( '/\s+/u', trim( (string) $a['answer'] ) ) ); ?> từ)</summary><div class="em-text"><?php echo wpautop( esc_html( (string) $a['answer'] ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?></div></details>
+		<details class="em-ans"<?php echo 'good' === $tone ? ' open' : ''; ?>><summary>Đọc bài (<?php echo (int) count( preg_split( '/\s+/u', trim( (string) $a['answer'] ) ) ); ?> từ)</summary><div class="em-text es-emph"><?php echo function_exists( 'cvc_essay_emph_block' ) ? ( 'good' === $tone ? cvc_essay_emph_legend() : '' ) . cvc_essay_emph_block( (string) $a['answer'] ) : wpautop( esc_html( (string) $a['answer'] ) ); // phpcs:ignore WordPress.Security.EscapeOutput -- đã escape trong hàm ?></div></details>
 		<h3>Chấm theo từng tiêu chí</h3>
 		<ol class="em-cr">
 			<?php foreach ( (array) $a['criteria'] as $c ) : $v = (string) ( $c['verdict'] ?? '' ); ?>

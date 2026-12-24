@@ -139,11 +139,12 @@ if ( function_exists( 'cvc_tc_styles' ) ) {
 										<summary>Xem dàn ý và biểu điểm gợi ý</summary>
 										<?php if ( ! empty( $q['basis'] ) ) : ?><p class="es-basis">Mục đề cương: <?php echo esc_html( (string) $q['basis'] ); ?></p><?php endif; ?>
 										<h4>Dàn ý gợi ý</h4>
-										<ul><?php foreach ( (array) $q['outline'] as $o ) : ?><li><?php echo esc_html( cvc_essay_math( (string) $o ) ); ?></li><?php endforeach; ?></ul>
+										<?php echo cvc_essay_emph_legend(); // phpcs:ignore WordPress.Security.EscapeOutput -- HTML cố định ?>
+										<ol class="es-ol es-emph"><?php foreach ( (array) $q['outline'] as $o ) : ?><li><?php echo cvc_essay_emph( (string) $o ); // phpcs:ignore WordPress.Security.EscapeOutput -- đã escape trong hàm ?></li><?php endforeach; ?></ol>
 										<h4>Biểu điểm</h4>
-										<div class="es-rubwrap"><table class="es-rub">
+										<div class="es-rubwrap"><table class="es-rub es-emph">
 											<?php foreach ( (array) $q['rubric'] as $r ) : ?>
-												<tr><td><?php echo esc_html( cvc_essay_math( (string) $r['criterion'] ) ); ?></td><td class="es-pt"><?php echo esc_html( cvc_essay_pts( $r['points'] ?? 0 ) ); ?></td></tr>
+												<tr><td><?php echo cvc_essay_emph( (string) $r['criterion'], false ); // phpcs:ignore WordPress.Security.EscapeOutput -- đã escape trong hàm ?></td><td class="es-pt"><?php echo esc_html( cvc_essay_pts( $r['points'] ?? 0 ) ); ?></td></tr>
 											<?php endforeach; ?>
 										</table></div>
 									</details>
