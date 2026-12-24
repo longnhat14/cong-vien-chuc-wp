@@ -207,3 +207,10 @@
 /* Chữ tiêu đề trên nền tối: ghi đè màu h1/h2/h3 chung của site */
 .gp .gp-hero h1,.gp .gp-cta h2,.gp .gp-band h3{color:#fff}
 .gp .gp-band.is-light h3{color:var(--n1)}
+.gp .gp-micro{margin-top:34px}
+@media (max-width:760px){
+	.gp-table thead th:first-child,.gp-table tbody th{position:sticky;left:0;z-index:1;min-width:150px;max-width:170px}
+	.gp-table tbody th{background:#fff;box-shadow:6px 0 10px -8px #0b223840}
+	.gp-table thead th:first-child{background:var(--n1)}
+	.gp-table th,.gp-table td{padding:12px 10px;font-size:14px}
+}
