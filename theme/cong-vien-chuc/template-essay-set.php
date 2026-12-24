@@ -107,6 +107,32 @@ if ( function_exists( 'cvc_tc_styles' ) ) {
 			<p class="pds-eyebrow">ĐỀ THI THỬ TỰ LUẬN · CÓ DÀN Ý, BIỂU ĐIỂM</p>
 			<h1><?php echo esc_html( $title ); ?></h1>
 			<p class="es-lead"><?php echo esc_html( $desc ); ?></p>
+			<?php
+			// 24/12/2026: dải "Đề số 1…N" của vị trí (đề 1–PUBLIC xem tự do; đề sau làm trong phòng thi, trang để noindex).
+			$es_nums = array_values( array_filter( (array) ( $d['position_sets'] ?? array() ), static fn ( $x ) => is_array( $x ) && ! empty( $x['slug'] ) ) );
+			$es_room = count( array_filter( $es_nums, static fn ( $x ) => empty( $x['public'] ) ) );
+			?>
+			<?php if ( count( $es_nums ) > 1 ) : ?>
+				<nav class="es-nums" aria-label="Các đề thi thử của vị trí này">
+					<span class="es-nums-l">Đề số</span>
+					<ol>
+						<?php foreach ( $es_nums as $x ) : ?>
+							<?php
+							$is_cur = (string) $x['slug'] === (string) ( $d['slug'] ?? '' );
+							$n      = (int) $x['variant'];
+							?>
+							<li>
+								<?php if ( $is_cur ) : ?>
+									<span class="es-num is-cur" aria-current="page" title="Đề số <?php echo $n; ?> (đang xem)"><?php echo $n; ?></span>
+								<?php else : ?>
+									<a class="es-num<?php echo empty( $x['public'] ) ? ' is-room' : ''; ?>" href="<?php echo esc_url( cvc_essay_set_url( (string) $x['slug'] ) ); ?>"<?php echo empty( $x['public'] ) ? ' rel="nofollow"' : ''; ?> title="<?php echo esc_attr( 'Đề số ' . $n . ( empty( $x['public'] ) ? ' – làm trong phòng thi viết' : '' ) ); ?>"><?php echo $n; ?></a>
+								<?php endif; ?>
+							</li>
+						<?php endforeach; ?>
+					</ol>
+					<?php if ( $es_room > 0 ) : ?><span class="es-nums-note"><i class="es-dot" aria-hidden="true"></i> làm trong phòng thi viết, AI chấm từng câu</span><?php endif; ?>
+				</nav>
+			<?php endif; ?>
 			<ul class="es-facts">
 				<?php if ( $minutes ) : ?><li><b><?php echo (int) $minutes; ?> phút</b><span>Thời gian làm bài</span></li><?php endif; ?>
 				<?php if ( $max ) : ?><li><b><?php echo (int) $max; ?> điểm</b><span>Thang điểm</span></li><?php endif; ?>
@@ -271,6 +297,17 @@ if ( function_exists( 'cvc_tc_styles' ) ) {
 .es-head h1{margin:0 0 8px;font-size:28px;line-height:1.25;text-wrap:balance;color:#fff}
 .es-head .pds-eyebrow{color:#e5c58b}
 .es-lead{margin:0 0 12px;color:#dbe4ef;font-size:16.5px;line-height:1.55;max-width:70ch}
+.es-nums{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:2px 0 14px}
+.es-nums-l{font:700 13px/1 Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#e5c58b}
+.es-nums ol{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.es-num{position:relative;display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;border:1.5px solid #c9a05acc;background:#ffffff12;color:#fff;font:700 16px/1 Georgia,"Times New Roman",serif;font-variant-numeric:tabular-nums;text-decoration:none;transition:background .15s,color .15s,transform .15s}
+a.es-num:hover,a.es-num:focus-visible{background:#e5c58b;color:#0f2a4a;border-color:#e5c58b;transform:translateY(-1px);outline:none;box-shadow:0 0 0 3px #e5c58b55}
+.es-num.is-cur{background:linear-gradient(145deg,#f0cf91,#c9a05a);color:#0f2a4a;border-color:#f0cf91;box-shadow:0 2px 8px #0006}
+.es-num.is-room::after,.es-dot{content:"";position:absolute;right:-1px;top:-1px;width:10px;height:10px;border-radius:50%;background:#7fc4a0;border:2px solid #173c66}
+.es-dot{position:relative;display:inline-block;right:auto;top:1px;margin-right:2px}
+.es-nums-note{font-size:13px;color:#dbe4ef}
+@media (max-width:600px){.es-num{width:36px;height:36px;font-size:15px}.es-nums ol{gap:6px}}
+@media (prefers-reduced-motion:reduce){.es-num{transition:none}a.es-num:hover{transform:none}}
 .es-facts{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-wrap:wrap;gap:8px}
 .es-facts li{display:flex;flex-direction:column;padding:8px 12px;border:1px solid #c9a05a88;border-radius:12px;background:#ffffff10;min-width:0}
 .es-facts b{color:#f0cf91;font-size:16px}.es-facts span{font-size:13.5px;color:#dbe4ef}
