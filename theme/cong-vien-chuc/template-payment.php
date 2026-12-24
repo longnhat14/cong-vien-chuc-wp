@@ -50,6 +50,8 @@ get_header();
 		<section class="cvp-status <?php echo $paid ? 'is-paid' : ''; ?>" data-cvp-status aria-live="polite">
 			<?php if ( $paid ) : ?>
 				<b>✓ Đã thanh toán thành công</b><span>Nội dung đã được mở khóa. <a href="<?php echo esc_url( $done ); ?>">Tiếp tục →</a></span>
+			<?php elseif ( 'expired' === ( $order['status'] ?? '' ) ) : // 24/12/2026: đơn chờ quá 24 giờ ?>
+				<b>Đơn đã hết hạn sau 24 giờ</b><span>Nếu bạn đã chuyển khoản đúng nội dung, hệ thống vẫn tự mở khóa khi tiền về. Nếu chưa, hãy <a href="<?php echo esc_url( home_url( '/goi-on-thi/' ) ); ?>">chọn lại gói</a> để nhận mã QR mới.</span>
 			<?php elseif ( 'pending' !== ( $order['status'] ?? '' ) ) : ?>
 				<b>Đơn hàng không còn chờ thanh toán</b><span>Trạng thái: <?php echo esc_html( (string) ( $order['status'] ?? '' ) ); ?></span>
 			<?php else : ?>

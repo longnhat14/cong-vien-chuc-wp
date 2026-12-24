@@ -308,5 +308,6 @@ function cvc_paywall_page( array $c ): void {
 	</section>
 
 	</main>
+	<?php if ( ! empty( $c['explicit'] ) && function_exists( 'cvc_pw_beacon_js' ) ) : // chỉ đếm khi đến từ một tính năng bị khóa ?><script><?php echo cvc_pw_beacon_js( $feature, 'page_view' ); // phpcs:ignore WordPress.Security.EscapeOutput ?></script><?php endif; ?>
 	<?php
 }

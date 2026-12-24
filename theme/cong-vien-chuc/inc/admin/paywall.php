@@ -121,6 +121,8 @@ function cvc_admin_render_paywall(): void {
 		<div class="border border-slate-300 rounded-xl p-3 bg-white"><p class="text-xs text-ink-muted">Đơn hàng</p><p class="text-sm font-bold"><a class="text-acc" href="<?php echo esc_url( cvc_admin_url( 'orders' ) ); ?>">Xem tất cả đơn →</a></p></div>
 	</section>
 
+	<?php cvc_admin_render_paywall_funnel(); // 24/12/2026 ?>
+
 	<?php if ( ! empty( $d['audit'] ) ) : ?>
 		<details class="border border-slate-300 rounded-xl p-3 bg-white text-sm">
 			<summary class="font-bold cursor-pointer">Nhật ký thay đổi</summary>
@@ -131,5 +133,70 @@ function cvc_admin_render_paywall(): void {
 			</ul>
 		</details>
 	<?php endif; ?>
+	<?php
+}
+
+/**
+ * 24/12/2026: phễu thu phí – theo tính năng (chạm khóa → mở trang gói → mở QR → tạo đơn → đã trả) và theo ngày
+ * (kèm người dùng mới, người đăng nhập, lượt làm bài để thấy tác động phụ khi bật thu phí).
+ */
+function cvc_admin_render_paywall_funnel(): void {
+	if ( ! cvc_admin_can( 'order.view' ) ) {
+		return;
+	}
+	$days = absint( $_GET['ngay'] ?? 30 ); // phpcs:ignore WordPress.Security.NonceVerification
+	$days = in_array( $days, array( 7, 14, 30, 90 ), true ) ? $days : 30;
+	$res  = cvc_admin_api_get( '/api/admin/paywall/funnel', array( 'days' => $days ) );
+	$f    = $res['ok'] ? (array) ( $res['data']['data'] ?? array() ) : array();
+	if ( ! $f ) {
+		echo '<p class="text-sm text-red-700">Chưa tải được phễu thu phí: ' . esc_html( cvc_admin_error_message( $res ) ) . '</p>';
+		return;
+	}
+	$m   = static fn ( $n ) => number_format( (float) $n, 0, ',', '.' );
+	$pct = static fn ( $a, $b ) => $b > 0 ? round( $a * 100 / $b, 1 ) . '%' : '—';
+	$tot = array( 'locks' => 0, 'page_views' => 0, 'qp_opens' => 0, 'orders' => 0, 'paid' => 0, 'revenue' => 0 );
+	foreach ( (array) $f['features'] as $r ) {
+		foreach ( $tot as $k => $v ) {
+			$tot[ $k ] += (int) $r[ $k ];
+		}
+	}
+	$daily = array_reverse( (array) $f['daily'] );
+	$max   = max( 1, max( array_map( static fn ( $d ) => (int) $d['revenue'], (array) $f['daily'] ) ) );
+	?>
+	<section class="space-y-3" id="pheu-thu-phi">
+		<div class="flex flex-wrap items-end justify-between gap-2">
+			<div><h2 class="text-lg font-black text-ink">Phễu thu phí</h2><p class="text-xs text-ink-muted">Chạm khóa → mở trang Gói ôn thi → mở hộp QR → tạo đơn → đã trả. Đơn tính theo ngày tạo; doanh thu chỉ đơn đã trả.</p></div>
+			<p class="text-xs"><?php foreach ( array( 7, 14, 30, 90 ) as $n ) : ?><a class="px-2 py-1 rounded-lg <?php echo $n === $days ? 'bg-acc text-white font-bold' : 'text-acc'; ?>" href="<?php echo esc_url( add_query_arg( 'ngay', $n ) . '#pheu-thu-phi' ); ?>"><?php echo (int) $n; ?> ngày</a> <?php endforeach; ?></p>
+		</div>
+		<div class="grid grid-cols-2 sm:grid-cols-6 gap-2">
+			<?php foreach ( array( array( 'Chạm khóa', $tot['locks'], '' ), array( 'Mở trang gói', $tot['page_views'], '' ), array( 'Mở hộp QR', $tot['qp_opens'], '' ), array( 'Đơn tạo', $tot['orders'], '' ), array( 'Đơn đã trả', $tot['paid'], $pct( $tot['paid'], $tot['orders'] ) . ' đơn tạo' ), array( 'Doanh thu', $m( $tot['revenue'] ) . ' ₫', '' ) ) as $c ) : ?>
+				<div class="border border-slate-300 rounded-xl p-3 bg-white"><p class="text-xs text-ink-muted"><?php echo esc_html( $c[0] ); ?></p><p class="text-lg font-black text-ink tabular-nums"><?php echo esc_html( is_int( $c[1] ) ? $m( $c[1] ) : (string) $c[1] ); ?></p><?php if ( $c[2] ) : ?><p class="text-[11px] text-ink-muted"><?php echo esc_html( $c[2] ); ?></p><?php endif; ?></div>
+			<?php endforeach; ?>
+		</div>
+		<div class="overflow-x-auto border border-slate-300 rounded-xl bg-white">
+			<table class="w-full text-sm tabular-nums">
+				<thead class="bg-slate-50 text-xs text-ink-muted"><tr><th class="text-left p-2">Tính năng</th><th class="p-2">Đang thu phí</th><th class="p-2 text-right">Chạm khóa</th><th class="p-2 text-right">Mở trang gói</th><th class="p-2 text-right">Mở QR</th><th class="p-2 text-right">Đơn tạo</th><th class="p-2 text-right">Đã trả</th><th class="p-2 text-right">Trả / chạm khóa</th><th class="p-2 text-right">Doanh thu</th></tr></thead>
+				<tbody>
+				<?php foreach ( (array) $f['features'] as $r ) : if ( ! $r['locks'] && ! $r['orders'] && ! $r['page_views'] && empty( $r['active'] ) ) { continue; } ?>
+					<tr class="border-t border-slate-200"><td class="p-2"><?php echo esc_html( (string) $r['label'] ); ?></td><td class="p-2 text-center"><?php echo ! empty( $r['active'] ) ? '✓' : ''; ?></td><td class="p-2 text-right"><?php echo esc_html( $m( $r['locks'] ) ); ?><?php echo $r['guest_locks'] ? ' <small class="text-ink-muted">(' . esc_html( $m( $r['guest_locks'] ) ) . ' khách)</small>' : ''; ?></td><td class="p-2 text-right"><?php echo esc_html( $m( $r['page_views'] ) ); ?></td><td class="p-2 text-right"><?php echo esc_html( $m( $r['qp_opens'] ) ); ?></td><td class="p-2 text-right"><?php echo esc_html( $m( $r['orders'] ) ); ?></td><td class="p-2 text-right font-bold"><?php echo esc_html( $m( $r['paid'] ) ); ?></td><td class="p-2 text-right"><?php echo esc_html( $pct( $r['paid'], $r['locks'] ) ); ?></td><td class="p-2 text-right"><?php echo esc_html( $m( $r['revenue'] ) ); ?> ₫</td></tr>
+				<?php endforeach; ?>
+				</tbody>
+			</table>
+		</div>
+		<details class="border border-slate-300 rounded-xl bg-white" open>
+			<summary class="p-3 font-bold cursor-pointer text-sm">Theo ngày (giờ Việt Nam) – kèm người dùng mới, người đăng nhập, lượt làm bài</summary>
+			<div class="overflow-x-auto"><table class="w-full text-xs tabular-nums">
+				<thead class="bg-slate-50 text-ink-muted"><tr><th class="text-left p-2">Ngày</th><th class="p-2 text-right">Chạm khóa</th><th class="p-2 text-right">Mở QR</th><th class="p-2 text-right">Đơn</th><th class="p-2 text-right">Đã trả</th><th class="p-2 text-left" style="min-width:160px">Doanh thu</th><th class="p-2 text-right">Người mới</th><th class="p-2 text-right">Đăng nhập</th><th class="p-2 text-right">Lượt làm bài</th></tr></thead>
+				<tbody>
+				<?php foreach ( $daily as $d ) : ?>
+					<tr class="border-t border-slate-100"><td class="p-2"><?php echo esc_html( wp_date( 'D d/m', strtotime( $d['day'] . ' 12:00' ) ) ); ?></td><td class="p-2 text-right"><?php echo esc_html( $m( $d['locks'] ) ); ?></td><td class="p-2 text-right"><?php echo esc_html( $m( $d['qp_opens'] ) ); ?></td><td class="p-2 text-right"><?php echo esc_html( $m( $d['orders'] ) ); ?></td><td class="p-2 text-right font-bold"><?php echo esc_html( $m( $d['paid'] ) ); ?></td>
+						<td class="p-2"><span style="display:inline-block;height:8px;border-radius:4px;background:#c99c43;width:<?php echo (int) round( $d['revenue'] * 100 / $max ); ?>px;vertical-align:middle"></span> <?php echo esc_html( $m( $d['revenue'] ) ); ?></td>
+						<td class="p-2 text-right"><?php echo esc_html( $m( $d['new_users'] ) ); ?></td><td class="p-2 text-right"><?php echo esc_html( $m( $d['active_users'] ) ); ?></td><td class="p-2 text-right"><?php echo esc_html( $m( $d['attempts'] ) ); ?></td></tr>
+				<?php endforeach; ?>
+				</tbody>
+			</table></div>
+		</details>
+		<p class="text-xs text-ink-muted">Trạng thái đơn: <?php echo esc_html( implode( ' · ', array_map( static fn ( $k, $v ) => $k . ' ' . $v, array_keys( (array) $f['order_status'] ), (array) $f['order_status'] ) ) ?: '—' ); ?>. Email nhắc đã gửi: <?php echo esc_html( implode( ' · ', array_map( static fn ( $k, $v ) => ( array( 'order_pending' => 'đơn chờ trả', 'pass_7d' => 'gói còn 7 ngày', 'pass_1d' => 'gói còn 1 ngày' )[ $k ] ?? $k ) . ' ' . $v, array_keys( (array) $f['reminders'] ), (array) $f['reminders'] ) ) ?: 'chưa có' ); ?>.</p>
+	</section>
 	<?php
 }

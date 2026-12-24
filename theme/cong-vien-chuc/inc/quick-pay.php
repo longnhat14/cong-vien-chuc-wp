@@ -11,6 +11,23 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 add_action( 'wp_ajax_cvc_qp_order', 'cvc_qp_ajax_order' );
 
+/* 24/12/2026: đếm sự kiện phễu thu phí (mở trang Gói ôn thi, mở hộp QR) – gửi bằng sendBeacon, không chặn trang. */
+add_action( 'wp_ajax_cvc_pw_event', 'cvc_pw_ajax_event' );
+add_action( 'wp_ajax_nopriv_cvc_pw_event', 'cvc_pw_ajax_event' );
+function cvc_pw_ajax_event(): void {
+	$feature = sanitize_key( (string) ( $_POST['feature'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification -- chỉ đếm, không đổi dữ liệu người dùng
+	$event   = sanitize_key( (string) ( $_POST['event'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification
+	if ( in_array( $event, array( 'page_view', 'qp_open' ), true ) && '' !== $feature ) {
+		( new CVC_Api_Client( null, 4 ) )->post( '/api/paywall/event', array( 'feature' => $feature, 'event' => $event ) );
+	}
+	wp_send_json_success();
+}
+
+/** Mã JS gửi 1 sự kiện phễu. */
+function cvc_pw_beacon_js( string $feature, string $event ): string {
+	return 'try{var f=new FormData();f.append("action","cvc_pw_event");f.append("feature",' . wp_json_encode( $feature ) . ');f.append("event",' . wp_json_encode( $event ) . ');navigator.sendBeacon(' . wp_json_encode( admin_url( 'admin-ajax.php' ) ) . ',f);}catch(e){}';
+}
+
 /** AJAX: tạo đơn rồi trả thông tin chuyển khoản (hoặc link VNPay). */
 function cvc_qp_ajax_order(): void {
 	check_ajax_referer( 'cvc_qp', 'nonce' );
@@ -200,7 +217,7 @@ function cvc_qp_render( array $a ): void {
 		var $ = function (s) { return box.querySelector(s); };
 		var step = function (n) { box.querySelectorAll('[data-qp-step]').forEach(function (el) { el.hidden = el.getAttribute('data-qp-step') !== n; }); };
 		var poll, tick, deadline, opened = false, busy = false, LIMIT = 300000;
-		function open() { box.hidden = false; opened = true; document.documentElement.style.overflow = 'hidden'; var b = $('.qp-opt'); if (b) { b.focus(); } }
+		function open() { if (!opened) { <?php echo cvc_pw_beacon_js( $feature, 'qp_open' ); // phpcs:ignore WordPress.Security.EscapeOutput ?> } box.hidden = false; opened = true; document.documentElement.style.overflow = 'hidden'; var b = $('.qp-opt'); if (b) { b.focus(); } }
 		function close() { box.hidden = true; document.documentElement.style.overflow = ''; }
 		box.querySelectorAll('[data-qp-close]').forEach(function (el) { el.addEventListener('click', close); });
 		document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !box.hidden) { close(); } });
