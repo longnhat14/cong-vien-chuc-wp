@@ -347,7 +347,7 @@ $doc_icon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H
 
 		<main class="sx-panel sx-mainpanel" id="sx-mainpanel">
 			<?php cvc_render_notice(); ?>
-			<?php if ( ! empty( $attempt_data['is_preview'] ) ) : ?><p class="sx-banner">Bạn đang làm thử <?php echo (int) $total_q; ?> câu đầu của đề có phí. <a href="<?php echo esc_url( cvc_exam_url( (string) ( $exam_info['slug'] ?? '' ) ) . '#mua-bo-de' ); ?>"><b>Mua bộ đề</b></a> để làm đủ đề và mọi đề trong bộ.</p><?php endif; ?>
+			<?php if ( ! empty( $attempt_data['is_preview'] ) ) : ?><p class="sx-banner">Bạn đang làm thử <?php echo (int) $total_q; ?> câu đầu của đề có phí. <a href="<?php echo esc_url( cvc_exam_url( (string) ( $exam_info['slug'] ?? '' ) ) . '#mua-bo-de' ); ?>" data-qp-open><b>Mở khóa ngay bằng mã QR</b></a> để làm đủ đề – câu đã làm được giữ nguyên.</p><?php endif; ?>
 			<?php if ( $is_submitted && 'timeout' === $submitted_by ) : ?><p class="sx-banner">Hết giờ làm bài - hệ thống đã tự nộp với các đáp án đã lưu trước hạn chót.</p><?php endif; ?>
 
 			<section class="sx-main sx-single-only" id="sx-single">
@@ -555,6 +555,22 @@ $doc_icon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H
 	<div class="sx-sheetback" id="sx-sheetBack" hidden></div>
 </div>
 
+<?php
+// 24/12/2026: hết phần làm thử -> hộp chọn Vé / gói + mã QR ngay tại trang (inc/quick-pay.php).
+if ( ! empty( $attempt_data['is_preview'] ) && function_exists( 'cvc_qp_render' ) ) {
+	$qp_rid = preg_match( '/^R[PS]-(\d+)-/', $exam_code, $qp_m ) ? (int) $qp_m[1] : 0;
+	cvc_qp_render(
+		array(
+			'rid'     => $qp_rid,
+			'feature' => 0 === strpos( $exam_code, 'RS-' ) ? 'exam_syllabus' : 'exam_practice',
+			'back'    => cvc_exam_url( (string) ( $exam_info['slug'] ?? '' ) ),
+			'auto'    => $is_submitted ? 'load' : 'answered',
+			'total'   => (int) $total_q,
+			'title'   => 'Bạn đã làm xong ' . (int) $total_q . ' câu làm thử',
+		)
+	);
+}
+?>
 <script>window.CVC_SMART_EXAM = <?php echo wp_json_encode( $smart_payload, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP ); ?>;</script>
 <script src="<?php echo esc_url( get_template_directory_uri() . '/assets/js/exam-smart.js?ver=' . (string) filemtime( get_theme_file_path( '/assets/js/exam-smart.js' ) ) ); ?>"></script>
 
