@@ -177,9 +177,9 @@ function cvc_qp_render( array $a ): void {
 	.qp-late button{border:0;border-radius:10px;padding:9px 14px;font:inherit;font-weight:bold;background:#0e645d;color:#fff;cursor:pointer}
 	.qp-cdbox{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin:12px 0 4px}
 	.qp-cdbox small{font-size:12px;font-weight:bold;letter-spacing:.12em;text-transform:uppercase;color:#8a6a2c}
-	.qp-cd{font:800 clamp(80px,18vw,150px)/.92 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;letter-spacing:-.02em;padding:14px 26px 18px;border-radius:22px;background:linear-gradient(150deg,#0b2238,#17364d);color:#f3dea0;box-shadow:0 10px 24px #0b223840}
+	.qp-cd{font:800 clamp(40px,9vw,75px)/.92 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;letter-spacing:-.02em;padding:8px 16px 10px;border-radius:14px;background:linear-gradient(150deg,#0b2238,#17364d);color:#f3dea0;box-shadow:0 10px 24px #0b223840}
 	.qp-cd.is-low{color:#ffb4a8;background:linear-gradient(150deg,#5a1212,#8a1f1f)}
-	.qp-cd.is-over{font-size:40px;background:#5d6870;color:#fff}
+	.qp-cd.is-over{font-size:22px;background:#5d6870;color:#fff}
 	.qp-info dl{margin:0;display:grid}.qp-info dl>div{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #eef1f3;font-size:14.5px}
 	.qp-info dt{color:#5a6c79}.qp-info dd{margin:0;font-weight:bold;text-align:right}
 	.qp-info .is-key dd span{font-size:18px;color:#a3360f;letter-spacing:.5px}
@@ -189,7 +189,7 @@ function cvc_qp_render( array $a ): void {
 	@keyframes qpspin{to{transform:rotate(360deg)}}
 	.qp-done{text-align:center;padding:20px 0}
 	.qp-ok{display:inline-grid;place-items:center;width:64px;height:64px;border-radius:50%;background:#0e645d;color:#fff;font-size:28px}
-	@media (max-width:640px){.qp-box{padding:20px 16px}.qp-pay{grid-template-columns:1fr}.qp-qrwrap{max-width:260px;margin:0 auto}.qp-cd{font-size:20vw}}
+	@media (max-width:640px){.qp-box{padding:20px 16px}.qp-pay{grid-template-columns:1fr}.qp-qrwrap{max-width:260px;margin:0 auto}.qp-cd{font-size:10vw}}
 	@media (prefers-reduced-motion:reduce){.qp *{transition:none!important;animation:none!important}}
 	</style>
 	<script>

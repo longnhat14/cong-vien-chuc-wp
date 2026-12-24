@@ -133,12 +133,12 @@ get_header();
 .cvp-status a{font-weight:bold;text-decoration:underline}
 .cvp-cdbox{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
 .cvp-cdbox small{font-size:14px;font-weight:bold;letter-spacing:.14em;text-transform:uppercase;color:#8a6a2c}
-.cvp-cd{display:block;font:800 clamp(110px,22vw,230px)/.92 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;letter-spacing:-.02em;padding:18px 34px 22px;border-radius:28px;
+.cvp-cd{display:block;font:800 clamp(56px,11vw,115px)/.92 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;letter-spacing:-.02em;padding:10px 20px 12px;border-radius:18px;
 	background:linear-gradient(150deg,#0b2238,#17364d);color:#f3dea0;box-shadow:0 18px 40px #0b223840,inset 0 0 0 2px #c99c4366;text-shadow:0 4px 0 #0006}
 .cvp-cd.is-low{color:#ffb4a8;background:linear-gradient(150deg,#5a1212,#8a1f1f);animation:cvpBlink 1s steps(2) infinite}
 @keyframes cvpBlink{50%{opacity:.75}}
-.cvp-cd.is-over{font-size:clamp(40px,8vw,72px);padding:16px 26px;color:#e6edf2;background:#5d6870;animation:none}
-@media (max-width:640px){.cvp-cd{font-size:21vw;padding:12px 18px 16px;border-radius:20px}}
+.cvp-cd.is-over{font-size:clamp(24px,4vw,36px);padding:10px 18px;color:#e6edf2;background:#5d6870;animation:none}
+@media (max-width:640px){.cvp-cd{font-size:11vw;padding:8px 14px 10px;border-radius:14px}}
 @media (prefers-reduced-motion:reduce){.cvp-cd.is-low{animation:none}}
 .cvp-sub{flex-basis:100%}
 .cvp-qrbox{position:relative;max-width:300px;margin:0 auto}
