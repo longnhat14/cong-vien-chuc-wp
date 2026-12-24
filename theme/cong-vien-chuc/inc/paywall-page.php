@@ -245,6 +245,8 @@ function cvc_paywall_page( array $c ): void {
 		</div>
 	</section>
 
+	<?php if ( function_exists( 'cvc_mb_services_section' ) ) { cvc_mb_services_section(); } // 24/12/2026 M2: chuyên gia đồng hành ?>
+
 	<section class="gp-sec" id="so-sanh">
 		<div class="gp-wrap">
 			<header class="gp-head">

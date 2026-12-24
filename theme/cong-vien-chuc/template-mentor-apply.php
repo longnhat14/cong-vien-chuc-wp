@@ -91,6 +91,13 @@ get_header();
 		<p class="mt-hint" style="margin-top:6px">Không chia sẻ đề thi, không nhận "chạy điểm", không liên hệ người tập ngoài nền tảng để thu tiền riêng – vi phạm sẽ bị dừng hợp tác.</p>
 	</div>
 
+	<?php
+	// 24/12/2026 M2: cộng tác viên đã duyệt (hoặc từng nhận lượt) thấy "Việc được giao".
+	if ( $cvc_mt_me && in_array( $cvc_mt_me['status'], array( 'active', 'paused' ), true ) && function_exists( 'cvc_mb_jobs_box' ) ) {
+		cvc_mb_jobs_box();
+	}
+	?>
+
 	<section aria-labelledby="mt-form-h" class="space-y-3" id="dang-ky">
 		<h2 id="mt-form-h" class="text-xl font-black"><?php echo $cvc_mt_me ? 'Hồ sơ giáo viên góp ý của bạn' : 'Đăng ký giáo viên góp ý'; ?></h2>
 		<?php if ( $cvc_mt_me ) : ?>

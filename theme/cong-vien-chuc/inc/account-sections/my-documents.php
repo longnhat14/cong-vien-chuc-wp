@@ -31,6 +31,12 @@ $reads = $reads['ok'] ? (array) ( $reads['data']['data'] ?? array() ) : array();
 	}
 	?>
 
+	<?php
+	if ( function_exists( 'cvc_mb_my_box' ) ) {
+		cvc_mb_my_box(); // 24/12/2026 M2: lịch hẹn chuyên gia
+	}
+	?>
+
 	<?php if ( $reads ) : ?>
 		<hr class="ax-sep">
 		<section aria-labelledby="cvc-reading-h">

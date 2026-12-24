@@ -114,7 +114,44 @@ function cvc_admin_render_mentors(): void {
 		</article>
 	<?php endforeach; ?>
 	<?php
+	cvc_admin_render_mentor_bookings(); // 24/12/2026 M2
 }
+
+/** 24/12/2026 (M2): lượt đặt dịch vụ chuyên gia đã thanh toán + xếp lại khi thiếu người. */
+function cvc_admin_render_mentor_bookings(): void {
+	if ( ! cvc_admin_can( 'order.view' ) ) {
+		return;
+	}
+	$res  = cvc_admin_api_get( '/api/admin/mentor-bookings' );
+	$rows = $res['ok'] ? (array) ( $res['data']['data'] ?? array() ) : array();
+	?>
+	<section class="dz-card space-y-3" id="luot-chuyen-gia">
+		<h2 class="text-base font-black text-ink">Lượt dịch vụ chuyên gia đã thanh toán (<?php echo count( $rows ); ?>)</h2>
+		<?php if ( ! $rows ) : ?><p class="text-sm text-ink-2">Chưa có lượt nào.</p><?php endif; ?>
+		<?php foreach ( $rows as $b ) : ?>
+			<article class="border border-slate-200 rounded-xl p-3 text-sm space-y-1">
+				<p><b>#<?php echo (int) $b['id']; ?> <?php echo esc_html( (string) $b['title'] ); ?></b> · <?php echo esc_html( number_format( (int) $b['price'], 0, ',', '.' ) ); ?> ₫ · <span class="font-bold"><?php echo esc_html( (string) $b['status_label'] ); ?></span></p>
+				<p class="text-ink-2">Người đặt: <?php echo esc_html( (string) $b['account_email'] ); ?> · trả lúc <?php echo esc_html( (string) $b['paid_at'] ); ?> · cộng tác viên: <?php echo esc_html( implode( ', ', array_map( static fn ( $m ) => $m['name'] . ( 'lead' === $m['role'] ? ' (chính)' : '' ) . ( $m['done'] ? ' ✓' : '' ), (array) ( $b['mentors'] ?? array() ) ) ) ?: '— chưa xếp' ); ?> · thù lao <?php echo esc_html( number_format( (int) $b['payout_total'], 0, ',', '.' ) ); ?> ₫</p>
+				<p class="text-ink-2"><?php echo ! empty( $b['scheduled_at'] ) ? 'Lịch: ' . esc_html( (string) $b['scheduled_at'] ) . ' · ' : ''; ?>Yêu cầu: <?php echo esc_html( wp_trim_words( (string) $b['note'], 30 ) ); ?></p>
+				<?php if ( 'paid' === $b['status'] ) : ?>
+					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+						<?php wp_nonce_field( 'cvc_admin_mb_assign' ); ?><input type="hidden" name="action" value="cvc_admin_mb_assign"><input type="hidden" name="id" value="<?php echo (int) $b['id']; ?>">
+						<button class="px-3 py-1.5 rounded-xl font-bold bg-emerald-600 text-white">Xếp người lại</button>
+					</form>
+				<?php endif; ?>
+			</article>
+		<?php endforeach; ?>
+	</section>
+	<?php
+}
+
+add_action( 'admin_post_cvc_admin_mb_assign', static function (): void {
+	check_admin_referer( 'cvc_admin_mb_assign' );
+	$token = cvc_admin_require_staff();
+	$back  = cvc_amt_url() . '#luot-chuyen-gia';
+	$res   = ( new CVC_Api_Client( null, 20 ) )->post( '/api/admin/mentor-bookings/' . absint( $_POST['id'] ?? 0 ) . '/assign', array(), $token );
+	$res['ok'] ? cvc_admin_redirect( $back, 'success', (string) ( $res['data']['message'] ?? 'Đã xếp người.' ) ) : cvc_admin_redirect( $back, 'error', cvc_admin_error_message( $res ) );
+} );
 
 add_action( 'admin_post_cvc_admin_mt', 'cvc_admin_handle_mt' );
 add_action( 'admin_post_nopriv_cvc_admin_mt', 'cvc_admin_handle_mt' );

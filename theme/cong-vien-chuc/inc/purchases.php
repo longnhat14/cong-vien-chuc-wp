@@ -65,6 +65,9 @@ function cvc_purchase_actions( array $types, ?array $plans ): array {
 			case 'document':
 				$add( 'Mở tài liệu đã mua', cvc_account_url( 'my-documents' ), 'fa-file-pdf' );
 				break;
+			case 'mentor_booking':
+				$add( 'Xem lịch hẹn chuyên gia', cvc_account_url( 'my-documents' ) . '#lich-chuyen-gia', 'fa-user-tie' );
+				break;
 			case 'course':
 				$add( 'Vào khóa học', cvc_account_url( 'my-courses' ), 'fa-graduation-cap' );
 				break;
