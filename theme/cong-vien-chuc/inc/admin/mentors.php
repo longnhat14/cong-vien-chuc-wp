@@ -184,6 +184,8 @@ function cvc_admin_render_mentor_payouts(): void {
 	$d     = $res['ok'] ? (array) ( $res['data']['data'] ?? array() ) : array();
 	$rows  = (array) ( $d['rows'] ?? array() );
 	$m     = static fn ( $n ) => number_format( (float) $n, 0, ',', '.' );
+	$tmin  = (int) ( $d['tax_min'] ?? 5000000 );
+	$tflag = array_filter( $rows, static fn ( $r ) => ! empty( $r['tax_flag'] ) );
 	?>
 	<section class="dz-card space-y-3" id="chi-tra">
 		<div class="flex flex-wrap items-end justify-between gap-2">
@@ -193,13 +195,14 @@ function cvc_admin_render_mentor_payouts(): void {
 			</form>
 		</div>
 		<?php if ( ! $res['ok'] ) : ?><p class="text-sm text-red-700"><?php echo esc_html( cvc_admin_error_message( $res ) ); ?></p><?php endif; ?>
+		<?php if ( $tflag ) : ?><p class="text-sm rounded-lg border border-red-300 bg-red-50 text-red-800 p-2"><b>Cảnh báo thuế:</b> <?php echo count( $tflag ); ?> cộng tác viên có thù lao tháng từ <?php echo esc_html( $m( $tmin ) ); ?> ₫ trở lên. Chi một lần từ mức này phải khấu trừ 10% thuế TNCN, trừ khi người nhận nộp bản cam kết thu nhập chưa đến mức chịu thuế (Nghị định 253/2026/NĐ-CP – kế toán xác nhận). Không chia nhỏ khoản chi để né ngưỡng.</p><?php endif; ?>
 		<?php if ( $res['ok'] && ! $rows ) : ?><p class="text-sm text-ink-2">Không có lượt hoàn thành trong tháng này.</p><?php endif; ?>
 		<?php if ( $rows ) : ?>
 			<table class="w-full text-sm tabular-nums"><thead class="text-xs text-ink-muted"><tr><th class="text-left p-2">Cộng tác viên</th><th class="p-2 text-right">Lượt</th><th class="p-2 text-right">Thù lao</th><th class="p-2">Trạng thái</th></tr></thead><tbody>
 			<?php foreach ( $rows as $r ) : ?>
-				<tr class="border-t border-slate-200"><td class="p-2"><?php echo esc_html( (string) $r['name'] ); ?><small class="block text-ink-muted"><?php echo esc_html( (string) $r['email'] . ' · ' . ( 'thu_khoa' === $r['role'] ? 'thủ khoa' : 'giáo viên' ) ); ?></small></td><td class="p-2 text-right"><?php echo (int) $r['items']; ?></td><td class="p-2 text-right font-bold"><?php echo esc_html( $m( $r['amount'] ) ); ?> ₫</td>
+				<tr class="border-t border-slate-200"><td class="p-2"><?php echo esc_html( (string) $r['name'] ); ?><small class="block text-ink-muted"><?php echo esc_html( (string) $r['email'] . ' · ' . ( 'thu_khoa' === $r['role'] ? 'thủ khoa' : 'giáo viên' ) ); ?></small></td><td class="p-2 text-right"><?php echo (int) $r['items']; ?></td><td class="p-2 text-right font-bold<?php echo empty( $r['tax_flag'] ) ? '' : ' text-red-700'; ?>"><?php echo esc_html( $m( $r['amount'] ) ); ?> ₫<?php if ( ! empty( $r['tax_flag'] ) ) : ?><small class="block font-bold text-red-700">≥ <?php echo esc_html( $m( $tmin ) ); ?> ₫: trừ 10% hoặc có cam kết</small><?php endif; ?></td>
 					<td class="p-2"><?php if ( $r['paid'] ) : ?>Đã chi <?php echo esc_html( (string) $r['paid_at'] ); ?><?php echo $r['changed'] ? ' <b class="text-red-700">(số đã đổi: đã chi ' . esc_html( $m( $r['paid_amount'] ) ) . ' ₫)</b>' : ''; ?><?php else : ?>
-						<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="flex gap-2"><?php wp_nonce_field( 'cvc_admin_mb_paid' ); ?><input type="hidden" name="action" value="cvc_admin_mb_paid"><input type="hidden" name="mentor_id" value="<?php echo (int) $r['mentor_id']; ?>"><input type="hidden" name="thang" value="<?php echo esc_attr( $month ); ?>"><input type="text" name="note" placeholder="Mã giao dịch / ghi chú" class="border border-slate-300 rounded-lg px-2 py-1" style="max-width:180px"><button class="px-3 py-1 rounded-lg bg-emerald-600 text-white font-bold" onclick="return confirm('Xác nhận đã chuyển <?php echo esc_attr( $m( $r['amount'] ) ); ?> ₫?')">Đã chi</button></form>
+						<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="flex gap-2"><?php wp_nonce_field( 'cvc_admin_mb_paid' ); ?><input type="hidden" name="action" value="cvc_admin_mb_paid"><input type="hidden" name="mentor_id" value="<?php echo (int) $r['mentor_id']; ?>"><input type="hidden" name="thang" value="<?php echo esc_attr( $month ); ?>"><input type="text" name="note" placeholder="Mã giao dịch / ghi chú" class="border border-slate-300 rounded-lg px-2 py-1" style="max-width:180px"><button class="px-3 py-1 rounded-lg bg-emerald-600 text-white font-bold" onclick="return confirm('<?php echo esc_attr( empty( $r['tax_flag'] ) ? 'Xác nhận đã chuyển ' . $m( $r['amount'] ) . ' ₫?' : 'Khoản ' . $m( $r['amount'] ) . ' ₫ từ ngưỡng khấu trừ thuế. Đã trừ 10% thuế TNCN hoặc đã có bản cam kết của người nhận? Ghi rõ vào ô ghi chú.' ); ?>')">Đã chi</button></form>
 					<?php endif; ?></td></tr>
 			<?php endforeach; ?>
 			<tr class="border-t-2 border-slate-300 font-bold"><td class="p-2">Tổng</td><td></td><td class="p-2 text-right"><?php echo esc_html( $m( $d['total'] ?? 0 ) ); ?> ₫</td><td></td></tr>
@@ -232,9 +235,9 @@ foreach ( array( 'admin_post_cvc_admin_mb_csv', 'admin_post_nopriv_cvc_admin_mb_
 		header( 'Content-Disposition: attachment; filename="thu-lao-cong-tac-vien-' . $month . '.csv"' );
 		$out = fopen( 'php://output', 'w' );
 		fwrite( $out, "\xEF\xBB\xBF" );
-		fputcsv( $out, array( 'Tháng', 'Mã CTV', 'Họ tên', 'Email', 'Vai trò', 'Số lượt', 'Thù lao (VND)', 'Đã chi', 'Ngày chi', 'Ghi chú' ) );
+		fputcsv( $out, array( 'Tháng', 'Mã CTV', 'Họ tên', 'Email', 'Vai trò', 'Số lượt', 'Thù lao (VND)', 'Đã chi', 'Ngày chi', 'Ghi chú', 'Cảnh báo thuế' ) );
 		foreach ( $rows as $r ) {
-			fputcsv( $out, array( $month, $r['mentor_id'], $r['name'], $r['email'], 'thu_khoa' === $r['role'] ? 'Thủ khoa' : 'Giáo viên', $r['items'], $r['amount'], $r['paid'] ? 'Có' : 'Chưa', (string) $r['paid_at'], (string) $r['note'] ) );
+			fputcsv( $out, array( $month, $r['mentor_id'], $r['name'], $r['email'], 'thu_khoa' === $r['role'] ? 'Thủ khoa' : 'Giáo viên', $r['items'], $r['amount'], $r['paid'] ? 'Có' : 'Chưa', (string) $r['paid_at'], (string) $r['note'], empty( $r['tax_flag'] ) ? '' : 'Từ ngưỡng khấu trừ 10% TNCN' ) );
 		}
 		fclose( $out );
 		exit;
