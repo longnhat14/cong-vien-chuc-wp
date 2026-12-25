@@ -253,6 +253,7 @@ get_header();
 
 		</div>
 
+		<?php if ( ! $is_preview && function_exists( 'cvc_ts_companion_render' ) ) { cvc_ts_companion_render( $doc, $is_logged_in ); } // 25/12/2026 Tủ sách: tóm tắt kỳ thi, lịch ôn, điểm yếu ?>
 		<?php if ( ! empty( $doc['reader']['pages'] ) ) : // 01/11/2026: trình đọc bản gốc (ảnh trang) + nút chuyển bản chữ. ?>
 			<?php cvc_doc_reader_render( $doc, $slug, $is_logged_in, $price_txt ); ?>
 		<?php elseif ( ! empty( $doc['content_html'] ) ) : // 31/10/2026: bản đọc chữ (tài liệu chưa có PDF / chọn kiểu bản chữ). ?>

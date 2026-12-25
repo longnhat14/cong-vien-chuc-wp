@@ -137,3 +137,163 @@ function cvc_ts_doc_buybox( array $doc, bool $logged_in ): bool {
 	}
 	return true;
 }
+
+/**
+ * 25/12/2026 – Phần đi kèm mỗi cuốn Tủ sách (tính lúc xem, theo tin): tóm tắt kỳ thi, lịch ôn theo tuần (in được),
+ * điểm yếu của riêng người đọc. Người chưa mua thấy tóm tắt + tuần đầu của lịch ôn.
+ */
+function cvc_ts_companion( string $slug ): array {
+	$res = ( new CVC_Api_Client( null, 6 ) )->get( '/api/documents/' . rawurlencode( $slug ) . '/companion', array(), cvc_auth_token() );
+	return $res['ok'] ? (array) ( $res['data']['data'] ?? array() ) : array();
+}
+
+function cvc_ts_companion_render( array $doc, bool $logged_in ): void {
+	if ( empty( $doc['ts'] ) || empty( $doc['slug'] ) ) {
+		return;
+	}
+	$c = cvc_ts_companion( (string) $doc['slug'] );
+	if ( ! $c ) {
+		return;
+	}
+	$sum   = (array) ( $c['summary'] ?? array() );
+	$plan  = (array) ( $c['plan'] ?? array() );
+	$weak  = (array) ( $c['weak'] ?? array() );
+	$owned = ! empty( $doc['ts']['owned'] );
+	$read_url = static fn ( string $anchor ): string => '#' . $anchor;
+	?>
+	<section class="dz-panel ts-kem" id="ts-kem" aria-label="Đi kèm sách: tóm tắt kỳ thi, lịch ôn, điểm yếu">
+		<div class="ts-kem-grid">
+			<div class="ts-kem-box" id="ts-tomtat">
+				<h2 class="ts-kem-h">Tóm tắt kỳ thi</h2>
+				<?php if ( ! empty( $sum['slug'] ) ) : ?><p class="ts-kem-sub"><a href="<?php echo esc_url( cvc_recruitment_url( (string) $sum['slug'] ) ); ?>"><?php echo esc_html( (string) ( $sum['title'] ?? '' ) ); ?></a></p><?php endif; ?>
+				<dl class="ts-kem-dl">
+					<?php foreach ( (array) ( $sum['rows'] ?? array() ) as $row ) : ?>
+						<dt><?php echo esc_html( (string) $row['k'] ); ?></dt><dd><?php echo esc_html( (string) $row['v'] ); ?></dd>
+					<?php endforeach; ?>
+				</dl>
+				<p class="ts-kem-note">Lấy từ thông báo và đề cương của tin, tự cập nhật khi có lịch thi mới.</p>
+			</div>
+
+			<div class="ts-kem-box" id="ts-yeu">
+				<h2 class="ts-kem-h">Điểm yếu của bạn</h2>
+				<?php if ( ! empty( $weak['login'] ) ) : ?>
+					<p>Đăng nhập để xem chủ đề và điều luật bạn hay sai, tính từ chính các bài thi thử của bạn.</p>
+					<a class="ts-kem-btn" href="<?php echo esc_url( cvc_login_url( cvc_document_url( (string) $doc['slug'] ) . '#ts-yeu' ) ); ?>">Đăng nhập</a>
+				<?php elseif ( empty( $weak['enough'] ) ) : ?>
+					<p>Bạn mới làm <?php echo (int) ( $weak['answered'] ?? 0 ); ?> câu trắc nghiệm – cần ít nhất 10 câu để thấy điểm yếu. Làm một đề thi thử, phần này tự cập nhật.</p>
+				<?php else : ?>
+					<p class="ts-kem-sub">Từ <?php echo (int) $weak['answered']; ?> câu bạn đã làm<?php echo 'tin' === ( $weak['scope'] ?? '' ) ? ' ở các đề của tin này' : ' trong 4 tháng gần đây'; ?> · đúng <?php echo (int) $weak['acc']; ?>%</p>
+					<?php if ( ! empty( $weak['topics'] ) ) : ?>
+						<ul class="ts-kem-bars">
+							<?php foreach ( (array) $weak['topics'] as $t ) : $acc = max( 0, min( 100, (int) $t['acc'] ) ); ?>
+								<li>
+									<span class="ts-kem-bar-l"><?php if ( ! empty( $t['slug'] ) ) : ?><a href="<?php echo esc_url( cvc_topic_url( (string) $t['slug'] ) ); ?>"><?php echo esc_html( (string) $t['name'] ); ?></a><?php else : ?><?php echo esc_html( (string) $t['name'] ); ?><?php endif; ?></span>
+									<span class="ts-kem-bar" aria-hidden="true"><i class="<?php echo $acc < 60 ? 'is-low' : ( $acc < 80 ? 'is-mid' : 'is-ok' ); ?>" style="width:<?php echo (int) $acc; ?>%"></i></span>
+									<b><?php echo (int) $acc; ?>%</b><small><?php echo (int) $t['n']; ?> câu</small>
+								</li>
+							<?php endforeach; ?>
+						</ul>
+					<?php endif; ?>
+					<?php if ( ! empty( $weak['articles'] ) ) : ?>
+						<p class="ts-kem-sub"><b>Điều luật bạn hay sai</b></p>
+						<ul class="ts-kem-arts">
+							<?php foreach ( (array) $weak['articles'] as $a ) : ?>
+								<li><a href="<?php echo esc_url( home_url( (string) $a['url'] ) ); ?>"><?php echo esc_html( (string) $a['label'] ); ?></a> <span><?php echo esc_html( (string) $a['title'] ); ?></span> <small>sai <?php echo (int) $a['misses']; ?> lần</small></li>
+							<?php endforeach; ?>
+						</ul>
+					<?php endif; ?>
+				<?php endif; ?>
+			</div>
+		</div>
+
+		<div class="ts-kem-box ts-plan" id="ts-plan">
+			<div class="ts-plan-head">
+				<h2 class="ts-kem-h">Lịch ôn <?php echo (int) ( $plan['weeks_total'] ?? 0 ); ?> tuần<?php echo ! empty( $plan['exam_date'] ) ? ' tới ngày thi ' . esc_html( (string) $plan['exam_date'] ) : ''; ?></h2>
+				<?php if ( $owned ) : ?><button type="button" class="ts-kem-btn" data-ts-print>In lịch ôn</button><?php endif; ?>
+			</div>
+			<p class="ts-kem-sub"><?php echo esc_html( (string) ( $doc['title'] ?? '' ) ); ?><?php echo ! empty( $plan['sample'] ) ? ' · Chưa có ngày thi: đây là lịch mẫu 6 tuần, tự chia lại khi tin công bố lịch thi.' : ''; ?></p>
+			<ol class="ts-weeks">
+				<?php foreach ( (array) ( $plan['weeks'] ?? array() ) as $w ) : ?>
+					<li class="ts-week">
+						<div class="ts-week-h"><b>Tuần <?php echo (int) $w['n']; ?></b> <span><?php echo esc_html( (string) $w['from'] . ' – ' . (string) $w['to'] ); ?></span></div>
+						<p class="ts-week-f"><?php echo esc_html( (string) $w['focus'] ); ?></p>
+						<?php if ( ! empty( $w['read'] ) ) : ?>
+							<ul>
+								<?php foreach ( (array) $w['read'] as $ch ) : ?>
+									<li><span class="ts-box" aria-hidden="true"></span> Đọc: <a href="<?php echo esc_url( $read_url( (string) $ch['anchor'] ) ); ?>"><?php echo (int) $ch['idx']; ?>. <?php echo esc_html( (string) $ch['title'] ); ?></a></li>
+								<?php endforeach; ?>
+							</ul>
+						<?php endif; ?>
+						<?php if ( ! empty( $w['practice'] ) ) : ?>
+							<ul>
+								<?php foreach ( (array) $w['practice'] as $p ) : $purl = 'essay' === ( $p['type'] ?? '' ) ? cvc_essay_set_url( (string) $p['slug'] ) : cvc_exam_url( (string) $p['slug'] ); ?>
+									<li><span class="ts-box" aria-hidden="true"></span> Luyện: <a href="<?php echo esc_url( $purl ); ?>"><?php echo esc_html( (string) $p['title'] ); ?></a></li>
+								<?php endforeach; ?>
+							</ul>
+						<?php endif; ?>
+					</li>
+				<?php endforeach; ?>
+			</ol>
+			<?php if ( ! empty( $plan['locked'] ) ) : ?>
+				<div class="ts-plan-lock">
+					<p><b>Xem trọn lịch <?php echo (int) ( $plan['weeks_total'] ?? 0 ); ?> tuần và in ra giấy</b> kèm Vé kỳ thi của tin hoặc gói ôn thi.</p>
+					<?php if ( $logged_in ) : ?><button type="button" class="ts-kem-btn is-gold" data-qp-open>Mua Vé kỳ thi</button><?php else : ?><a class="ts-kem-btn is-gold" href="<?php echo esc_url( cvc_login_url( cvc_document_url( (string) $doc['slug'] ) . '#ts-plan' ) ); ?>">Đăng nhập để mua Vé</a><?php endif; ?>
+				</div>
+			<?php endif; ?>
+			<p class="ts-kem-note ts-print-only">congvienchuc.com · In ngày <?php echo esc_html( wp_date( 'd/m/Y' ) ); ?> · Đánh dấu ô vuông khi xong từng việc.</p>
+		</div>
+		<style>
+		.ts-kem{display:flex;flex-direction:column;gap:14px}
+		.ts-kem-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px}
+		.ts-kem-box{border:1px solid var(--line,#e3e7e9);border-radius:12px;padding:14px 16px;background:#fff}
+		.ts-kem-h{font-weight:800;font-size:17px;line-height:1.3;color:#0b2238;margin:0 0 6px}
+		.ts-kem-sub{font-size:13.5px;color:#55657a;margin:0 0 8px}
+		.ts-kem-sub a{color:#0b5c8a;font-weight:700}
+		.ts-kem-dl{display:grid;grid-template-columns:minmax(110px,max-content) 1fr;gap:6px 12px;margin:0;font-size:14px}
+		.ts-kem-dl dt{color:#55657a}.ts-kem-dl dd{margin:0;color:#0b2238;font-weight:600}
+		.ts-kem-note{font-size:12.5px;color:#7a8796;margin:8px 0 0}
+		.ts-kem-btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:10px;border:1px solid #0b5c8a;color:#0b5c8a;background:#fff;font-weight:800;font-size:13.5px;cursor:pointer;text-decoration:none}
+		.ts-kem-btn.is-gold{background:#b8862b;border-color:#b8862b;color:#fff}
+		.ts-kem-btn:focus-visible{outline:2px solid #0b5c8a;outline-offset:2px}
+		.ts-kem-bars{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
+		.ts-kem-bars li{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(60px,1fr) 42px 52px;gap:8px;align-items:center;font-size:13.5px}
+		.ts-kem-bar-l{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+		.ts-kem-bar{height:8px;border-radius:99px;background:#eef1f4;overflow:hidden}.ts-kem-bar i{display:block;height:100%}
+		.ts-kem-bar .is-low{background:#c2410c}.ts-kem-bar .is-mid{background:#b8862b}.ts-kem-bar .is-ok{background:#15803d}
+		.ts-kem-bars small,.ts-kem-arts small{color:#7a8796}
+		.ts-kem-arts{margin:0;padding-left:18px;font-size:13.5px;display:flex;flex-direction:column;gap:4px}.ts-kem-arts span{color:#55657a}
+		.ts-plan-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
+		.ts-weeks{list-style:none;margin:6px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:10px}
+		.ts-week{border:1px solid #e8ecef;border-radius:10px;padding:10px 12px;break-inside:avoid}
+		.ts-week-h{display:flex;justify-content:space-between;font-size:14px;color:#0b2238}.ts-week-h span{color:#7a8796;font-variant-numeric:tabular-nums}
+		.ts-week-f{font-size:13px;color:#8a6a1f;font-weight:700;margin:3px 0 6px}
+		.ts-week ul{list-style:none;margin:0 0 4px;padding:0;font-size:13.5px;display:flex;flex-direction:column;gap:4px}
+		.ts-week a{color:#0b2238}
+		.ts-box{display:inline-block;width:11px;height:11px;border:1.5px solid #9aa6b2;border-radius:2px;vertical-align:-1px;margin-right:2px}
+		.ts-plan-lock{margin-top:10px;padding:12px;border-radius:10px;background:#fbf6ea;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+		.ts-plan-lock p{margin:0;font-size:14px}
+		.ts-print-only{display:none}
+		@media print{
+			body.ts-printing *{visibility:hidden}
+			body.ts-printing #ts-plan,body.ts-printing #ts-plan *{visibility:visible}
+			body.ts-printing #ts-plan{position:absolute;left:0;top:0;width:100%;border:0;padding:0}
+			body.ts-printing [data-ts-print]{display:none}
+			body.ts-printing .ts-print-only{display:block}
+			body.ts-printing .ts-weeks{grid-template-columns:1fr 1fr}
+			body.ts-printing .ts-week a{text-decoration:none}
+		}
+		</style>
+		<script>
+		(function () {
+			var b = document.querySelector('[data-ts-print]');
+			if (!b) { return; }
+			b.addEventListener('click', function () {
+				document.body.classList.add('ts-printing');
+				window.print();
+				setTimeout(function () { document.body.classList.remove('ts-printing'); }, 500);
+			});
+		})();
+		</script>
+	</section>
+	<?php
+}
