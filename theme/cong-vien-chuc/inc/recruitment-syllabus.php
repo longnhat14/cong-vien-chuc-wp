@@ -144,7 +144,7 @@ function cvc_rd_render_essay_syllabus( array $plan, array $recruitment ): void {
 			<?php if ( $esets ) : ?>
 				<div class="rd-block rd-esets" id="de-tu-luan-mau">
 					<h3>Đề thi thử tự luận có dàn ý và biểu điểm (<?php echo (int) $es_cnt; ?> đề)</h3>
-					<p class="rd-small rd-muted"><?php if ( $pref ) : ?>Mỗi vị trí một đề 180 phút theo cấu trúc tham khảo<?php echo $parts ? ' (' . esc_html( implode( ' + ', array_map( static fn ( $p ) => (int) ( $p['points'] ?? 0 ) . 'đ', $parts ) ) ) . ')' : ''; ?>, chỉ hỏi trong phạm vi khung ôn tập ở trên.<?php else : ?>Mỗi vị trí một đề, đúng cấu trúc của kỳ này<?php echo $parts ? ' (' . esc_html( implode( ' + ', array_map( static fn ( $p ) => (int) ( $p['points'] ?? 0 ) . 'đ', $parts ) ) ) . ')' : ''; ?> và chỉ hỏi trong phạm vi đề cương.<?php endif; ?> Đề do Công Viên Chức biên soạn, đã qua kiểm tra – là đề luyện tập, không phải đề chính thức.</p>
+					<p class="rd-small rd-muted"><?php if ( $pref ) : ?>Mỗi vị trí có các đề 180 phút theo cấu trúc tham khảo<?php echo $parts ? ' (' . esc_html( implode( ' + ', array_map( static fn ( $p ) => (int) ( $p['points'] ?? 0 ) . 'đ', $parts ) ) ) . ')' : ''; ?>, chỉ hỏi trong phạm vi khung ôn tập ở trên.<?php else : ?>Mỗi vị trí có các đề đúng cấu trúc của kỳ này<?php echo $parts ? ' (' . esc_html( implode( ' + ', array_map( static fn ( $p ) => (int) ( $p['points'] ?? 0 ) . 'đ', $parts ) ) ) . ')' : ''; ?> và chỉ hỏi trong phạm vi đề cương.<?php endif; ?> Đề do Công Viên Chức biên soạn, đã qua kiểm tra – là đề luyện tập, không phải đề chính thức.</p>
 					<?php foreach ( $esets as $lv => $list ) : ?>
 						<p class="rd-esets-lv"><b><?php echo esc_html( $label[ $lv ] ?? 'Vị trí khác' ); ?></b></p>
 						<div class="rd-linkgrid">
