@@ -75,6 +75,7 @@ cvc_honor_css();
 	</div>
 
 	<section aria-labelledby="in-form-h" class="space-y-3" id="dang-ky">
+		<p style="margin:0;font-size:13.5px;color:#5c6672">Một tài khoản dùng cho mọi vai trò. <a href="<?php echo esc_url( home_url( '/hop-tac-cung-cong-vien-chuc/' ) ); ?>" style="font-weight:700">Xem cả 3 cách hợp tác ›</a></p>
 		<h2 id="in-form-h" class="text-xl font-black"><?php echo $cvc_in_me ? 'Hồ sơ chuyên gia của bạn' : 'Đăng ký chuyên gia'; ?></h2>
 		<?php if ( $cvc_in_me ) : ?>
 			<p class="in-st"><b><?php echo esc_html( $cvc_in_st[ $cvc_in_me['status'] ] ?? $cvc_in_me['status'] ); ?></b><?php echo 'approved' === $cvc_in_me['status'] ? ' · đã xác minh ' . (int) $cvc_in_me['verified'] . ' câu · <a href="' . esc_url( cvc_ins_url( 'queue' ) ) . '"><b>Mở hàng câu cần xác minh →</b></a>' : ''; ?><?php echo 'rejected' === $cvc_in_me['status'] && ! empty( $cvc_in_me['review_note'] ) ? ' · Lý do: ' . esc_html( (string) $cvc_in_me['review_note'] ) . ' – bổ sung rồi gửi lại.' : ''; ?></p>

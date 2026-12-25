@@ -99,6 +99,7 @@ get_header();
 	?>
 
 	<section aria-labelledby="mt-form-h" class="space-y-3" id="dang-ky">
+		<p style="margin:0;font-size:13.5px;color:#5c6672">Một tài khoản dùng cho mọi vai trò. <a href="<?php echo esc_url( home_url( '/hop-tac-cung-cong-vien-chuc/' ) ); ?>" style="font-weight:700">Xem cả 3 cách hợp tác ›</a></p>
 		<h2 id="mt-form-h" class="text-xl font-black"><?php echo $cvc_mt_me ? 'Hồ sơ giáo viên góp ý của bạn' : 'Đăng ký giáo viên góp ý'; ?></h2>
 		<?php if ( $cvc_mt_me ) : ?>
 			<p class="mt-st"><b><?php echo esc_html( $cvc_mt_st[ $cvc_mt_me['status'] ] ?? $cvc_mt_me['status'] ); ?></b><?php echo ! empty( $cvc_mt_me['tier_label'] ) && 'active' === $cvc_mt_me['status'] ? ' · hạng: ' . esc_html( (string) $cvc_mt_me['tier_label'] ) : ''; ?><?php echo ! empty( $cvc_mt_me['review_note'] ) && in_array( $cvc_mt_me['status'], array( 'rejected', 'paused' ), true ) ? ' · Ghi chú: ' . esc_html( (string) $cvc_mt_me['review_note'] ) : ''; ?></p>

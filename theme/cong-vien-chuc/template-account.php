@@ -138,6 +138,21 @@ get_header();
 		</div>
 	<?php endif; ?>
 	<?php
+	if ( 'overview' === $section ) : // 25/12/2026: trạng thái các vai trò hợp tác (giáo viên góp ý / thủ khoa / chuyên gia)
+		$cvc_hz_mt  = function_exists( 'cvc_mt_me' ) ? cvc_mt_me() : null;
+		$cvc_hz_ins = function_exists( 'cvc_ins_me' ) ? cvc_ins_me() : null;
+		if ( $cvc_hz_mt || $cvc_hz_ins ) :
+			$cvc_hz_lab = array( 'pending' => 'đang chờ duyệt', 'active' => 'đã duyệt', 'approved' => 'đã duyệt', 'paused' => 'tạm dừng', 'rejected' => 'chưa được duyệt' );
+			?>
+			<p class="ad-collab" style="margin:0 0 14px;padding:10px 14px;border-radius:12px;background:#f4f8fb;border:1px solid #d6e3ee;font-size:14px">
+				<b>Hợp tác cùng Công Viên Chức:</b>
+				<?php if ( $cvc_hz_mt ) : ?> <?php echo 'thu_khoa' === ( $cvc_hz_mt['role'] ?? '' ) ? 'Thủ khoa hướng dẫn' : 'Giáo viên góp ý'; ?> – <?php echo esc_html( $cvc_hz_lab[ $cvc_hz_mt['status'] ] ?? (string) $cvc_hz_mt['status'] ); ?>.<?php endif; ?>
+				<?php if ( $cvc_hz_ins ) : ?> Chuyên gia xác minh – <?php echo esc_html( $cvc_hz_lab[ $cvc_hz_ins['status'] ] ?? (string) $cvc_hz_ins['status'] ); ?>.<?php endif; ?>
+				<a href="<?php echo esc_url( home_url( '/hop-tac-cung-cong-vien-chuc/' ) ); ?>" style="font-weight:700">Xem hồ sơ ›</a>
+			</p>
+		<?php endif; ?>
+	<?php endif; ?>
+	<?php
 	cvc_render_breadcrumbs(
 		array(
 			array( 'label' => 'Trang chủ', 'url' => home_url( '/' ) ),
