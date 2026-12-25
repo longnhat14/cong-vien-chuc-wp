@@ -361,7 +361,7 @@ get_header();
 			<?php endif; ?>
 			<?php
 			// 19/12/2026: lối vào nhanh đề kiến thức chung (đo: có xem nhưng gần như không ai làm vì khối đề nằm cuối trang).
-			$rd_ktc = array_values( array_filter( $gen_sets, static fn ( $e ) => (bool) preg_match( '/^GEN-KTC-\d+$/', (string) ( $e['code'] ?? '' ) ) && 'reference' !== ( $e['link_type'] ?? '' ) ) );
+			$rd_ktc = array_values( array_filter( $gen_sets, static fn ( $e ) => (bool) preg_match( '/^GEN-KT(?:C|CC|VC)-\d+$/', (string) ( $e['code'] ?? '' ) ) && 'reference' !== ( $e['link_type'] ?? '' ) ) );
 			if ( $rd_ktc ) :
 				?>
 				<a class="rd-btn is-white is-lg" href="#de-on-tap-chung" data-cvc-go="rd-hero-ktc">✎ <?php echo (int) count( $rd_ktc ); ?> đề kiến thức chung · miễn phí</a>

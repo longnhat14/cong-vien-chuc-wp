@@ -553,7 +553,7 @@ function cvc_rd_render_general_sets( array $gen, bool $has_official, bool $expir
 		$groups[ $m[1] ]['kind']                 = (array) ( $e['kind'] ?? array() );
 		$groups[ $m[1] ]['basis']                = (string) ( $e['link_basis'] ?? '' );
 	}
-	uksort( $groups, static fn ( $a, $b ) => ( in_array( $a, array( 'GEN-KTC', 'GEN-HD' ), true ) ? 0 : 1 ) <=> ( in_array( $b, array( 'GEN-KTC', 'GEN-HD' ), true ) ? 0 : 1 ) ?: strcmp( $a, $b ) );
+	uksort( $groups, static fn ( $a, $b ) => ( in_array( $a, array( 'GEN-KTC', 'GEN-KTCC', 'GEN-KTVC', 'GEN-HD' ), true ) ? 0 : 1 ) <=> ( in_array( $b, array( 'GEN-KTC', 'GEN-KTCC', 'GEN-KTVC', 'GEN-HD' ), true ) ? 0 : 1 ) ?: strcmp( $a, $b ) );
 	// 13/12/2026: tin hợp đồng – liên kết "reference" (chỉ tham khảo), không phải đề ôn tập chung cho công chức, viên chức.
 	$is_ref = (bool) array_filter( $gen, static fn ( $e ) => 'reference' === ( $e['link_type'] ?? '' ) );
 	if ( $is_ref ) {
