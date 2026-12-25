@@ -150,15 +150,18 @@ function cvc_render_recruitment_study_plan( array $plan ): void {
 				<label for="cvc-study-position" class="block text-xs font-bold text-ink-2">Chọn vị trí bạn dự tuyển</label>
 				<select id="cvc-study-position" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-acc-line border-slate-400 bg-white">
 					<?php foreach ( $round2 as $i => $sec ) : ?>
-						<option value="<?php echo esc_attr( (string) ( $sec['id'] ?? $i ) ); ?>"><?php echo esc_html( trim( ( ! empty( $sec['code'] ) && empty( $sec['lesson_count'] ) ? $sec['code'] . '. ' : '' ) . wp_trim_words( (string) ( $sec['title'] ?? '' ), 26 ) ) ); ?></option>
+						<option value="<?php echo esc_attr( (string) ( $sec['id'] ?? $i ) ); ?>"><?php echo esc_html( trim( ( ! empty( $sec['code'] ) && empty( $sec['lesson_count'] ) && empty( $sec['scope_items'] ) ? $sec['code'] . '. ' : '' ) . wp_trim_words( (string) ( $sec['title'] ?? '' ), 26 ) ) ); ?></option>
 					<?php endforeach; ?>
 				</select>
 				<?php cvc_render_round2_info( (array) ( $plan['round_2_info'] ?? array() ) ); ?>
+				<?php cvc_render_round2_practice_plan( (array) ( $plan['round_2_info'] ?? array() ) ); // 25/12/2026: thi giảng – yêu cầu từng câu, kế hoạch ôn ?>
 				<?php foreach ( $round2 as $i => $sec ) : ?>
 					<div class="space-y-3" data-cvc-study-section="<?php echo esc_attr( (string) ( $sec['id'] ?? $i ) ); ?>" <?php echo 0 === $i ? '' : 'hidden'; ?>>
 						<p class="text-sm text-ink font-semibold leading-snug"><?php echo esc_html( (string) ( $sec['title'] ?? '' ) ); ?></p>
 						<?php $has_lessons = ! empty( $sec['books'] ) || ! empty( $sec['topics'] ); ?>
-						<?php if ( $has_lessons ) : ?>
+						<?php if ( ! empty( $sec['scope_items'] ) || ! empty( $sec['essay_sets'] ) ) : ?>
+							<?php cvc_render_round2_practice_section( $sec, (array) ( $plan['round_2_info'] ?? array() ) ); ?>
+						<?php elseif ( $has_lessons ) : ?>
 							<?php cvc_render_round2_lessons( $sec, (array) ( $plan['round_2_info'] ?? array() ) ); ?>
 						<?php elseif ( ! empty( $sec['exam'] ) ) : ?>
 							<div class="grid sm:grid-cols-2 gap-3"><?php cvc_render_study_exam_link( (array) $sec['exam'], 'amber' ); ?></div>
@@ -207,11 +210,14 @@ function cvc_render_round2_info( array $info ): void {
 	$src = 'Danh mục vòng 2 theo ' . ( '' !== (string) ( $info['notice_number'] ?? '' ) ? 'văn bản ' . preg_replace( '/^số\s+/iu', '', (string) $info['notice_number'] ) : 'văn bản của Hội đồng tuyển dụng' ) . ( ! empty( $info['issued_date'] ) ? ' ngày ' . cvc_format_date_vn( (string) $info['issued_date'] ) : '' );
 	echo '<p>' . esc_html( $src ) . ( ! empty( $info['source_url'] ) ? ' · <a class="text-acc hover:underline" href="' . esc_url( (string) $info['source_url'] ) . '" target="_blank" rel="noopener nofollow">văn bản gốc ↗</a>' : '' ) . '</p>';
 	if ( $p ) {
-		$bits = array( 'Thực hành giảng dạy' . ( ! empty( $p['draw'] ) ? ', bốc thăm 1 bài trong danh sách' : '' ) );
+		$bits = array( 'Thực hành giảng dạy' . ( ! empty( $p['draw'] ) ? ', ' . ( ! empty( $p['draw_label'] ) ? (string) $p['draw_label'] : 'bốc thăm 1 bài trong danh sách' ) : '' ) );
 		if ( ! empty( $p['prep_minutes'] ) ) {
 			$bits[] = 'chuẩn bị tối đa ' . (int) $p['prep_minutes'] . ' phút';
 		}
-		if ( ! empty( $p['teach_minutes'] ) ) {
+		if ( ! empty( $p['teach_minutes_by_level'] ) && is_array( $p['teach_minutes_by_level'] ) ) {
+			$lvn = array( 'MN' => 'mầm non', 'TH' => 'tiểu học', 'THCS' => 'THCS', 'THPT' => 'THPT' );
+			$bits[] = 'thi tối đa ' . implode( ', ', array_map( static fn ( $k, $m ) => (int) $m . ' phút (' . ( $lvn[ $k ] ?? $k ) . ')', array_keys( $p['teach_minutes_by_level'] ), $p['teach_minutes_by_level'] ) );
+		} elseif ( ! empty( $p['teach_minutes'] ) ) {
 			$bits[] = 'giảng tối đa ' . (int) $p['teach_minutes'] . ' phút';
 		}
 		if ( ! empty( $p['judges'] ) ) {
@@ -221,13 +227,145 @@ function cvc_render_round2_info( array $info ): void {
 			$bits[] = 'không mang tài liệu, điện thoại vào phòng';
 		}
 		$src2 = (array) ( $p['source'] ?? array() );
-		echo '<p><b>Hình thức vòng 2:</b> ' . esc_html( implode( '; ', $bits ) . '.' ) . ( ! empty( $src2['number'] ) ? ' <span class="text-ink-muted">(' . esc_html( 'Hướng dẫn ' . $src2['number'] . ( ! empty( $src2['date'] ) ? ' ngày ' . cvc_format_date_vn( (string) $src2['date'] ) : '' ) ) . ')</span>' : '' ) . '</p>';
+		echo '<p><b>Hình thức vòng 2:</b> ' . esc_html( implode( '; ', $bits ) . '.' ) . ( ! empty( $src2['number'] ) ? ' <span class="text-ink-muted">(' . esc_html( ( ! empty( $src2['label'] ) ? (string) $src2['label'] : 'Hướng dẫn' ) . ' ' . $src2['number'] . ( ! empty( $src2['date'] ) ? ' ngày ' . cvc_format_date_vn( (string) $src2['date'] ) : '' ) ) . ')</span>' : '' ) . '</p>';
 		if ( ! empty( $p['held'] ) ) {
 			echo '<p class="text-acc font-semibold">' . esc_html( (string) ( $p['held_note'] ?? 'Vòng 2 đã thi.' ) ) . ' Danh sách bài được giữ lại để tham khảo cho các kỳ thi giảng sau.</p>';
 		}
 	}
 	echo '<p class="text-ink-muted">Sách giáo khoa: đọc bản điện tử miễn phí trên taphuan.nxbgd.vn (NXB Giáo dục Việt Nam – dùng cho giảng dạy, học tập). Công Viên Chức chỉ liệt kê tên bài theo văn bản, không đăng lại nội dung sách.</p>';
 	echo '</div>';
+}
+
+/**
+ * 25/12/2026 (Khương Đình TB 31/TB-HĐTD): thi giảng 3 câu – yêu cầu từng câu (chép thông báo), kế hoạch ôn (Công Viên Chức soạn), lưu ý thí sinh.
+ */
+function cvc_render_round2_practice_plan( array $info ): void {
+	$req   = is_array( $info['requirements'] ?? null ) ? $info['requirements'] : array();
+	$plan  = is_array( $info['study_plan'] ?? null ) ? $info['study_plan'] : array();
+	$notes = array_values( array_filter( (array) ( $info['candidate_notes'] ?? array() ), 'is_string' ) );
+	$refs  = array_values( array_filter( (array) ( $info['references'] ?? array() ), 'is_string' ) );
+	$p     = is_array( $info['practice'] ?? null ) ? $info['practice'] : array();
+	if ( ! $req && ! $plan ) {
+		return;
+	}
+	$lv_name = array( 'MN' => 'Mầm non', 'TH' => 'Tiểu học', 'THCS' => 'THCS' );
+	echo '<div class="border border-slate-300 rounded-2xl bg-white p-4 space-y-3 text-sm text-ink-2" id="ke-hoach-on-thi-giang">';
+	if ( ! empty( $p['teach_minutes_by_level'] ) ) {
+		$t = array();
+		foreach ( (array) $p['teach_minutes_by_level'] as $lv => $m ) {
+			$t[] = ( $lv_name[ $lv ] ?? $lv ) . ' ' . (int) $m . ' phút';
+		}
+		echo '<p class="text-xs"><b>Thời gian thi tối đa theo cấp:</b> ' . esc_html( implode( ' · ', $t ) ) . '. Thang điểm ' . (int) ( $p['max_score'] ?? 100 ) . '.</p>';
+	}
+	foreach ( (array) ( $p['notes'] ?? array() ) as $n ) {
+		echo '<p class="text-xs">' . esc_html( (string) $n ) . '</p>';
+	}
+	if ( $req ) {
+		$by = (array) ( $p['by_level'] ?? array() );
+		echo '<details class="group"><summary class="cursor-pointer font-bold text-ink">Yêu cầu của Hội đồng đối với từng câu</summary><div class="mt-2 space-y-2 text-xs">';
+		$shown = array();
+		foreach ( $req as $lv => $list ) {
+			$key = md5( wp_json_encode( $list ) . wp_json_encode( $by[ $lv ] ?? array() ) );
+			if ( isset( $shown[ $key ] ) ) {
+				$shown[ $key ][] = $lv_name[ $lv ] ?? $lv;
+				continue;
+			}
+			$shown[ $key ] = array( $lv_name[ $lv ] ?? $lv );
+		}
+		foreach ( $shown as $key => $lvs ) {
+			$lv   = array_search( $lvs[0], $lv_name, true ) ?: $lvs[0];
+			$list = (array) ( $req[ $lv ] ?? array() );
+			echo '<p class="font-bold">' . esc_html( implode( ', ', $lvs ) ) . '</p><ol class="list-decimal pl-5 space-y-1">';
+			foreach ( $list as $i => $txt ) {
+				$nm = (string) ( $by[ $lv ][ $i ]['name'] ?? '' );
+				$pt = (int) ( $by[ $lv ][ $i ]['points'] ?? 0 );
+				echo '<li>' . ( '' !== $nm ? '<b>' . esc_html( $nm . ( $pt ? ' (' . $pt . ' điểm)' : '' ) ) . ':</b> ' : '' ) . esc_html( (string) $txt ) . '</li>';
+			}
+			echo '</ol>';
+		}
+		echo '<p class="text-ink-muted">Chép từ thông báo của Hội đồng.</p></div></details>';
+	}
+	if ( $plan ) {
+		echo '<div><p class="font-bold text-ink">Kế hoạch ôn thi giảng</p>';
+		if ( ! empty( $plan['intro'] ) ) {
+			echo '<p class="text-xs">' . esc_html( (string) $plan['intro'] ) . '</p>';
+		}
+		foreach ( (array) ( $plan['phases'] ?? array() ) as $ph ) {
+			echo '<details class="mt-2"><summary class="cursor-pointer font-semibold text-ink">' . esc_html( (string) ( $ph['title'] ?? '' ) ) . '</summary><ul class="list-disc pl-5 mt-1 space-y-1 text-xs">';
+			foreach ( (array) ( $ph['items'] ?? array() ) as $it ) {
+				echo '<li>' . esc_html( (string) $it ) . '</li>';
+			}
+			echo '</ul></details>';
+		}
+		if ( ! empty( $plan['time_split'] ) ) {
+			echo '<p class="text-xs mt-2"><b>Gợi ý chia thời gian khi thi (theo điểm từng câu):</b></p><ul class="list-disc pl-5 text-xs">';
+			foreach ( (array) $plan['time_split'] as $line ) {
+				echo '<li>' . esc_html( (string) $line ) . '</li>';
+			}
+			echo '</ul>';
+		}
+		if ( ! empty( $plan['by'] ) ) {
+			echo '<p class="text-[11px] text-ink-muted mt-2">' . esc_html( (string) $plan['by'] ) . '</p>';
+		}
+		if ( function_exists( 'cvc_tp_url' ) ) {
+			echo '<p class="text-xs mt-1"><a class="text-acc font-bold hover:underline" href="' . esc_url( cvc_tp_url() ) . '">Mở Phòng tập giảng: bốc thăm, bấm giờ, nhận nhận xét →</a></p>';
+		}
+		echo '</div>';
+	}
+	if ( $refs ) {
+		echo '<details><summary class="cursor-pointer font-bold text-ink">Tài liệu ôn tập theo thông báo</summary><ul class="list-disc pl-5 mt-1 space-y-1 text-xs">';
+		foreach ( $refs as $r ) {
+			echo '<li>' . esc_html( $r ) . '</li>';
+		}
+		echo '</ul></details>';
+	}
+	if ( $notes ) {
+		echo '<details><summary class="cursor-pointer font-bold text-ink">Lưu ý đối với thí sinh</summary><ul class="list-disc pl-5 mt-1 space-y-1 text-xs">';
+		foreach ( $notes as $n ) {
+			echo '<li>' . esc_html( $n ) . '</li>';
+		}
+		echo '</ul></details>';
+	}
+	echo '</div>';
+}
+
+/** Một vị trí thi giảng: cấu trúc 3 câu, phạm vi ôn tập (phụ lục nguyên văn), đề luyện số 1–3. */
+function cvc_render_round2_practice_section( array $sec, array $info ): void {
+	$p     = is_array( $info['practice'] ?? null ) ? $info['practice'] : array();
+	$lv    = cvc_round2_level( (string) ( $sec['code'] ?? '' ) );
+	$parts = (array) ( $p['by_level'][ $lv ] ?? $p['by_level']['ALL'] ?? array() );
+	if ( $parts ) {
+		$i = 0;
+		echo '<p class="text-xs text-ink-2"><b>Cấu trúc bài thi của vị trí này:</b> ' . esc_html( implode( ' + ', array_map( static function ( $x ) use ( &$i ) { $i++; return 'Câu ' . $i . ' ' . (string) $x['name'] . ' (' . (int) $x['points'] . ' điểm)'; }, $parts ) ) ) . '.</p>';
+	}
+	$sets = array_values( array_filter( (array) ( $sec['essay_sets'] ?? array() ), static fn ( $x ) => ! empty( $x['slug'] ) ) );
+	if ( $sets && function_exists( 'cvc_essay_set_url' ) ) {
+		echo '<div class="flex flex-wrap items-center gap-2"><span class="text-xs font-bold text-ink-2">Đề luyện thi giảng (có hướng dẫn, biểu điểm):</span>';
+		foreach ( $sets as $x ) {
+			echo '<a class="text-xs font-bold text-acc border border-acc-line bg-acc-soft rounded-lg px-2.5 py-1 hover:underline" href="' . esc_url( cvc_essay_set_url( (string) $x['slug'] ) ) . '">Đề ' . (int) $x['variant'] . '</a>';
+		}
+		echo '</div><p class="text-[11px] text-ink-muted">Đề do Công Viên Chức biên soạn theo phạm vi ôn tập và cấu trúc trong thông báo, đã qua kiểm tra – là đề luyện tập, không phải đề của Hội đồng.</p>';
+	} else {
+		echo '<p class="text-xs text-ink-muted">Đề luyện thi giảng của vị trí này đang được soạn và kiểm tra.</p>';
+	}
+	$items = array_values( array_filter( (array) ( $sec['scope_items'] ?? array() ), 'is_array' ) );
+	if ( $items ) {
+		echo '<details class="border border-slate-300 rounded-2xl bg-white px-4 py-2.5" open><summary class="cursor-pointer text-sm font-bold text-ink">Phạm vi ôn tập (phụ lục, chép nguyên văn)</summary><ul class="list-disc pl-5 mt-2 space-y-1.5 text-xs text-ink-2">';
+		foreach ( $items as $it ) {
+			$cau = array_map( 'intval', (array) ( $it['cau'] ?? array() ) );
+			if ( array( 3 ) === $cau ) {
+				continue; // dòng tình huống (Câu 3) đã có ở yêu cầu từng câu
+			}
+			$txt = (string) ( $it['text'] ?? '' );
+			$tag = 'MN' === $lv && array( 2 ) === $cau ? ' <span class="text-[10px] text-ink-muted">(chỉ Câu 2)</span>' : '';
+			if ( preg_match( '/^(.{2,80}?) – (.*)$/us', $txt, $m ) ) {
+				echo '<li><b>' . esc_html( $m[1] ) . ':</b> ' . esc_html( $m[2] ) . $tag . '</li>';
+			} else {
+				echo '<li>' . esc_html( $txt ) . $tag . '</li>';
+			}
+		}
+		echo '</ul></details>';
+	}
 }
 
 /** So sánh bỏ dấu câu / khoảng trắng (ẩn dòng chủ đề trùng tên bài). */
