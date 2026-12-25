@@ -1,6 +1,6 @@
 <?php
 /**
- * /dieu-khoan-su-dung/ - Điều khoản sử dụng (28/10/2026).
+ * /dieu-khoan-su-dung/ - Điều khoản sử dụng (28/10/2026; 25/12/2026 thêm dịch vụ có phí, thiết bị, dịch vụ chuyên gia – anh Nhật chốt).
  * Mô tả đúng các chức năng đang có (tài khoản email/Google, xác minh email, ôn thi, tải đề PDF, AI Coach,
  * tin tuyển dụng thu thập từ nguồn chính thức, tài khoản đơn vị, đề có phí). Cập nhật khi thay đổi.
  */
@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-$cvc_tos_updated = '28/10/2026';
+$cvc_tos_updated = '25/12/2026';
 cvc_seo_set_title( 'Điều khoản sử dụng' );
 cvc_seo_set_description( 'Điều khoản sử dụng congvienchuc.com: tài khoản, nội dung tham khảo, đề thi và AI Coach, quyền sở hữu nội dung, hành vi bị cấm, đơn vị tuyển dụng, dịch vụ có phí và liên hệ.' );
 cvc_seo_set_canonical( home_url( '/dieu-khoan-su-dung/' ) );
@@ -56,6 +56,7 @@ get_header();
 					<li><a href="#cam">Hành vi không được phép</a></li>
 					<li><a href="#don-vi">Tài khoản đơn vị tuyển dụng</a></li>
 					<li><a href="#co-phi">Dịch vụ có phí</a></li>
+					<li><a href="#chuyen-gia">Dịch vụ chuyên gia</a></li>
 					<li><a href="#email">Email và thông báo</a></li>
 					<li><a href="#cham-dut">Tạm ngừng, chấm dứt</a></li>
 					<li><a href="#trach-nhiem">Giới hạn trách nhiệm</a></li>
@@ -69,7 +70,9 @@ get_header();
 
 			<h2 id="tai-khoan">2. Tài khoản</h2>
 			<ul>
-				<li>Bạn cung cấp họ tên và email chính xác, thuộc quyền sử dụng của bạn. Mỗi người dùng một tài khoản; không chia sẻ, cho mượn hoặc mua bán tài khoản.</li>
+				<li>Bạn cung cấp họ tên và email chính xác, thuộc quyền sử dụng của bạn. Mỗi tài khoản chỉ dành cho <b>một người</b>; không chia sẻ, cho mượn, cho thuê hoặc mua bán tài khoản, kể cả tài khoản đã mua gói ôn thi, Vé kỳ thi hay lượt AI chấm.</li>
+				<li>Tài khoản miễn phí đăng nhập trên <b>1 thiết bị</b> tại một thời điểm. Tài khoản có gói ôn thi hoặc Vé kỳ thi còn hạn dùng đồng thời trên <b>tối đa 2 thiết bị</b>; khi đăng nhập thêm thiết bị mới, thiết bị dùng lâu nhất sẽ bị đăng xuất.</li>
+				<li>Bạn xem và đăng xuất từ xa các thiết bị tại Tài khoản → Bảo mật &amp; thiết bị. Để giới hạn này hoạt động, hệ thống ghi nhận loại thiết bị, trình duyệt, địa chỉ IP và thời điểm đăng nhập (xem <a href="<?php echo esc_url( home_url( '/chinh-sach-bao-mat/' ) ); ?>">Chính sách bảo mật</a>).</li>
 				<li>Bạn tự bảo mật mật khẩu và chịu trách nhiệm về hoạt động phát sinh từ tài khoản của mình. Khi phát hiện tài khoản bị dùng trái phép, hãy đổi mật khẩu và báo cho chúng tôi.</li>
 				<li>Tài khoản đăng ký bằng email cần <b>xác minh email</b> trước khi làm bài thi, dùng ngân hàng câu hỏi, tải đề PDF và nhận bản tin. Tài khoản đăng nhập bằng Google được xác minh qua Google.</li>
 				<li>Đăng nhập bằng Google: chúng tôi chỉ nhận họ tên, email và mã định danh tài khoản Google để tạo / đăng nhập tài khoản; không nhận mật khẩu Google của bạn.</li>
@@ -113,20 +116,65 @@ get_header();
 			</ul>
 
 			<h2 id="co-phi">8. Dịch vụ có phí</h2>
+			<p>Giá cụ thể không ghi trong Điều khoản vì có thể thay đổi; trang Gói ôn thi và trang thanh toán luôn hiện giá, phạm vi và thời hạn trước khi bạn trả tiền.</p>
+			<p><b>8.1. Các loại dịch vụ</b></p>
 			<ul>
-				<li>Một số nội dung (ví dụ đề luyện cá nhân hóa theo tin tuyển dụng) có thu phí. Giá, phạm vi và thời hạn sử dụng được hiển thị trước khi bạn thanh toán.</li>
-				<li>Thanh toán qua các phương thức hiển thị tại trang thanh toán. Công Viên Chức không lưu thông tin thẻ ngân hàng của bạn.</li>
-				<li>Nếu đã thanh toán nhưng chưa được mở quyền sử dụng, hãy liên hệ <a href="mailto:info@congvienchuc.com">info@congvienchuc.com</a> kèm nội dung chuyển khoản / mã giao dịch để được kiểm tra và xử lý.</li>
+				<li><b>Gói ôn thi 30 / 90 / 365 ngày:</b> mở cho mọi tin tuyển dụng – đề riêng theo tin, đề bám danh mục, phòng thi viết, tải PDF, ôn Sổ câu sai, AI Coach tới 40 câu/ngày; kèm 30 / 90 / 300 lượt AI chấm, hết hạn cùng gói. Thời hạn tính từ lúc mở quyền.</li>
+				<li><b>Vé kỳ thi:</b> một vị trí của một tin tuyển dụng – đề riêng, đề bám danh mục, phòng thi viết đề số 1–10 và PDF của đề đó; kèm 30 lượt AI chấm. Dùng đến hết ngày thi; chưa có lịch thi chính thức thì 180 ngày.</li>
+				<li><b>Thêm 10 lượt AI chấm:</b> chấm bài tự luận theo hướng dẫn chấm; dùng trong 365 ngày.</li>
+				<li><b>Dịch vụ chuyên gia:</b> theo từng lượt (xem Mục 8a).</li>
 			</ul>
+			<p><b>8.2. Giá Vé và quyền trừ tiền khi nâng cấp</b></p>
+			<ul>
+				<li>Giá Vé tăng theo mốc thời gian tới ngày thi (mua sớm rẻ hơn). Mốc và giá hiện tại hiển thị trên thẻ Vé.</li>
+				<li>Vé thứ hai trở đi được giảm theo tỷ lệ hiển thị tại thời điểm mua.</li>
+				<li>Khi nâng cấp từ Vé lên gói ôn thi: trừ 100% tiền Vé nếu nâng cấp trong 14 ngày kể từ ngày mua Vé, sau đó trừ 50%. Số tiền được trừ hiện trên thẻ gói trước khi thanh toán.</li>
+			</ul>
+			<p><b>8.3. Phần miễn phí</b></p>
+			<p>Một số nội dung luôn miễn phí (Ôn nhanh 10 câu, Bài ôn hôm nay, đề 1 của mỗi bộ đề PDF, email báo tin tuyển dụng). Phần làm thử của các tính năng thu phí do Công Viên Chức quy định và có thể thay đổi; mức đang áp dụng hiện ở bảng so sánh trên trang <a href="<?php echo esc_url( home_url( '/goi-on-thi/' ) ); ?>">Gói ôn thi</a>.</p>
+			<p><b>8.4. Thanh toán và mở quyền</b></p>
+			<ul>
+				<li>Bên nhận tiền và cung cấp các gói, Vé, lượt AI, dịch vụ chuyên gia: cá nhân <b>KHONG VAN NHAT</b>, vận hành Công Viên Chức. Liên hệ: <a href="mailto:info@congvienchuc.com">info@congvienchuc.com</a>.</li>
+				<li>Thanh toán bằng chuyển khoản VietQR (qua đơn vị trung gian SePay) hoặc VNPay khi cổng này đang mở. Công Viên Chức không lưu thông tin thẻ, tài khoản ngân hàng hay mật khẩu ngân hàng của bạn.</li>
+				<li>Quyền được mở tự động khi hệ thống nhận đủ tiền với đúng nội dung chuyển khoản (mã đơn dạng CVC + 6 ký tự).</li>
+				<li>Mã QR của mỗi đơn dùng trong 24 giờ; quá thời hạn, đơn chuyển sang “hết hạn”. Tiền chuyển muộn vào đơn đã hết hạn, đúng nội dung và đủ số tiền, vẫn được ghi nhận và mở quyền.</li>
+				<li>Chuyển thiếu: quyền chưa mở; bạn chuyển bổ sung phần còn thiếu với cùng nội dung.</li>
+				<li>Ghi sai, thiếu nội dung hoặc đã trả mà chưa được mở quyền: liên hệ <a href="mailto:info@congvienchuc.com">info@congvienchuc.com</a> kèm mã đơn và biên lai để được khớp thủ công.</li>
+			</ul>
+			<p><b>8.5. Hoàn tiền</b></p>
+			<ul>
+				<li>Dịch vụ số đã mở quyền sử dụng thì không hoàn tiền, trừ các trường hợp dưới.</li>
+				<li>Hoàn lại phần chuyển thừa, hoặc toàn bộ khoản chuyển trùng cho một đơn đã thanh toán, vào đúng tài khoản đã chuyển, trong 7 ngày làm việc kể từ khi bạn liên hệ.</li>
+				<li>Đã trả đủ nhưng do lỗi hệ thống không mở được quyền trong 3 ngày: bạn chọn mở quyền thủ công (cộng bù thời hạn đã mất) hoặc hoàn tiền.</li>
+				<li>Tài khoản bị thu hồi quyền vì chia sẻ, cho thuê, mua bán tài khoản (Mục 10) thì không hoàn tiền.</li>
+			</ul>
+
+			<h2 id="chuyen-gia">8a. Dịch vụ chuyên gia</h2>
+			<p>Gồm các dịch vụ trả theo lượt: giáo viên chấm video tập giảng, gọi 1-1 với giáo viên (60 phút), hội đồng thi thử 3 giám khảo, hướng dẫn ôn vòng 1 với thủ khoa.</p>
+			<ol>
+				<li>Người thực hiện là cộng tác viên độc lập của Công Viên Chức: giáo viên đang dạy, hoặc người đạt thủ khoa / điểm cao vòng 1 trong 24 tháng gần nhất. Công Viên Chức đối chiếu minh chứng và yêu cầu cộng tác viên ký cam kết liêm chính trước khi nhận lượt.</li>
+				<li>Nhận xét, điểm của cộng tác viên chỉ để tham khảo khi ôn tập; không phải điểm hay ý kiến của hội đồng thi thật, không bảo đảm kết quả kỳ thi. Cộng tác viên không cung cấp, không hứa hẹn đề thi hay thông tin ngoài phạm vi công khai.</li>
+				<li>Giá theo hạng cộng tác viên hiển thị trước khi đặt và được giữ nguyên cho lượt đã đặt.</li>
+				<li>Chấm video: bạn gửi đường dẫn video do bạn quản lý quyền chia sẻ; cộng tác viên gửi nhận xét trong 48 giờ kể từ khi nhận lượt. Bạn có thể tắt chia sẻ video sau khi nhận nhận xét.</li>
+				<li>Gọi 1-1, hội đồng, thủ khoa: bạn chọn 2–3 khung giờ; cộng tác viên chốt một khung và gửi đường dẫn phòng họp (Google Meet hoặc Zoom). Buổi trao đổi không được ghi hình, trừ khi cả hai bên đồng ý.</li>
+				<li>Hủy, đổi lịch: báo trước giờ hẹn ít nhất 12 giờ qua <a href="mailto:info@congvienchuc.com">info@congvienchuc.com</a> thì được đổi lịch hoặc hoàn tiền; báo muộn hơn hoặc vắng mặt không báo thì lượt được tính là đã dùng.</li>
+				<li>Cộng tác viên trễ hạn nhận xét, vắng mặt hoặc không có người nhận lượt: bạn được giao lại cho người khác hoặc hoàn toàn bộ tiền, tùy bạn chọn.</li>
+				<li>Sau khi hoàn thành, bạn có thể chấm sao cho lượt; cộng tác viên có điểm trung bình thấp có thể bị tạm dừng nhận lượt.</li>
+			</ol>
 
 			<h2 id="email">9. Email và thông báo</h2>
 			<p>Chúng tôi gửi email cần thiết cho tài khoản (mã xác minh, đặt lại mật khẩu, xác nhận thanh toán) và một số email tùy chọn (chào mừng, bản tin tuần, nhắc ôn, tin tuyển dụng phù hợp). Bạn có thể tắt email tùy chọn tại Tài khoản → Thông báo hoặc bằng liên kết "Hủy nhận" trong mỗi email.</p>
+			<ul>
+				<li>Email về đơn hàng và quyền đã mua là email giao dịch, gửi cả khi bạn đã tắt email tùy chọn: nhắc đơn đang chờ thanh toán (một lần, khoảng 1 giờ sau khi tạo đơn), xác nhận đã mở quyền, nhắc gói ôn thi còn 7 ngày và còn 1 ngày, lịch hẹn và nhận xét của dịch vụ chuyên gia.</li>
+			</ul>
 
 			<h2 id="cham-dut">10. Tạm ngừng, chấm dứt</h2>
 			<ul>
 				<li>Chúng tôi có thể tạm khóa hoặc chấm dứt tài khoản vi phạm Điều khoản này, sau khi thông báo khi có thể.</li>
 				<li>Bạn có thể ngừng sử dụng bất kỳ lúc nào và yêu cầu xóa tài khoản theo hướng dẫn tại Chính sách bảo mật.</li>
 				<li>Dịch vụ có thể tạm gián đoạn để bảo trì, nâng cấp hoặc do sự cố ngoài tầm kiểm soát.</li>
+				<li>Khi có dấu hiệu tài khoản được chia sẻ, cho thuê hoặc mua bán (ví dụ đăng nhập luân phiên trên nhiều thiết bị khác nhau với tần suất bất thường), Công Viên Chức có thể yêu cầu xác minh, giới hạn thiết bị hoặc thu hồi quyền đã mua; trường hợp thu hồi vì lý do này không hoàn tiền.</li>
+				<li>Quyết định thu hồi được báo qua email kèm lý do; bạn có 7 ngày để phản hồi trước khi quyết định có hiệu lực.</li>
 			</ul>
 
 			<h2 id="trach-nhiem">11. Giới hạn trách nhiệm</h2>
@@ -136,7 +184,7 @@ get_header();
 			<p>Khi Điều khoản thay đổi, ngày cập nhật ở đầu trang sẽ được thay đổi; thay đổi quan trọng sẽ được thông báo qua email hoặc trên trang. Việc tiếp tục sử dụng sau thời điểm cập nhật đồng nghĩa với việc bạn chấp nhận Điều khoản mới. Điều khoản được hiểu và áp dụng theo pháp luật Việt Nam.</p>
 
 			<h2 id="lien-he">13. Liên hệ</h2>
-			<p>Mọi câu hỏi về Điều khoản sử dụng, vui lòng gửi tới <a href="mailto:info@congvienchuc.com">info@congvienchuc.com</a>.</p>
+			<p>Công Viên Chức do cá nhân <b>KHONG VAN NHAT</b> vận hành. Mọi câu hỏi về Điều khoản sử dụng, vui lòng gửi tới <a href="mailto:info@congvienchuc.com">info@congvienchuc.com</a>.</p>
 		</article>
 	</div>
 </main>

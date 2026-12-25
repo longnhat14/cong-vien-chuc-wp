@@ -8,7 +8,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-$cvc_pp_updated = '28/10/2026';
+$cvc_pp_updated = '25/12/2026';
 cvc_seo_set_title( 'Chính sách bảo mật' );
 cvc_seo_set_description( 'Công Viên Chức thu thập những dữ liệu nào, dùng vào việc gì, chia sẻ với ai, lưu trữ thế nào và quyền của bạn đối với dữ liệu cá nhân khi dùng congvienchuc.com.' );
 cvc_seo_set_canonical( home_url( '/chinh-sach-bao-mat/' ) );
@@ -73,6 +73,10 @@ get_header();
 				<li><b>Thanh toán:</b> mã đơn hàng, gói đã mua, số tiền, trạng thái và mã giao dịch do cổng thanh toán trả về. Chúng tôi <b>không</b> nhận và không lưu số thẻ, mật khẩu hay thông tin đăng nhập ngân hàng của bạn — các thông tin này nhập trực tiếp tại cổng thanh toán hoặc ứng dụng ngân hàng.</li>
 				<li><b>Nhật ký sử dụng (từ 28/10/2026):</b> thời điểm đăng nhập, cách đăng nhập (email hoặc Google), loại thiết bị, hệ điều hành và trình duyệt (ví dụ "Điện thoại · Android · Chrome"), tỉnh/thành ước tính từ địa chỉ IP; các trang bạn xem và thời gian bạn dùng website mỗi ngày (chỉ tính khi tab đang mở và có thao tác), từ khóa tìm kiếm (thống kê chung, không gắn với tài khoản); nguồn bạn đến website lần đầu (ví dụ từ Google, Zalo, Facebook) khi đăng ký. Với khách chưa đăng nhập, chúng tôi chỉ đếm theo một mã ngẫu nhiên của trình duyệt, không biết bạn là ai.</li>
 				<li><b>Dữ liệu kỹ thuật:</b> địa chỉ IP và thông tin trình duyệt khi bạn làm bài, tải đề PDF hoặc khi quản trị viên thao tác (để chống gian lận, bảo mật và giới hạn truy cập bất thường). Địa chỉ IP có thể được dùng để ước tính tỉnh/thành nhằm gợi ý tin tuyển dụng gần bạn. Khi bạn mở site từ liên kết trong file PDF, ảnh chia sẻ hoặc email, chúng tôi ghi nhận lượt truy cập kèm địa chỉ IP đã mã hóa một chiều để đo hiệu quả, không dùng để nhận diện bạn.</li>
+				<li><b>Thiết bị đăng nhập (từ 24/12/2026):</b> một mã ngẫu nhiên của trình duyệt (cookie <code>cvc_did</code>) gắn với phiên đăng nhập, cùng loại thiết bị, hệ điều hành, trình duyệt và thời điểm dùng gần nhất, để áp dụng giới hạn thiết bị và cho bạn đăng xuất từ xa.</li>
+				<li><b>Thanh toán chuyển khoản:</b> số tiền, thời điểm, mã tham chiếu, tên ngân hàng và nội dung chuyển khoản do đơn vị trung gian (SePay) gửi về khi tài khoản nhận tiền có giao dịch, để khớp đúng đơn hàng.</li>
+				<li><b>Dịch vụ chuyên gia:</b> nội dung bạn mô tả, đường dẫn video tập giảng, khung giờ bạn chọn, lịch đã chốt, nhận xét và số sao bạn chấm.</li>
+				<li><b>Cộng tác viên:</b> họ tên, đơn vị công tác, email Google, môn – cấp dạy hoặc thành tích kỳ thi, minh chứng, đường dẫn phòng họp cố định, thời điểm cam kết và ký thỏa thuận, số lượt và thù lao.</li>
 			</ul>
 
 			<h2 id="muc-dich">3. Mục đích sử dụng</h2>
@@ -97,6 +101,7 @@ get_header();
 			<ul>
 				<li><b>Cookie đăng nhập</b> (HttpOnly, chỉ máy chủ đọc được) để giữ phiên đăng nhập; cookie ngắn hạn để hiển thị thông báo sau thao tác.</li>
 				<li><b>Cookie đo hoạt động của chính website:</b> <code>cvc_ta</code> (mã đã ký gắn với tài khoản khi bạn đăng nhập, xóa khi đăng xuất), <code>cvc_vid</code> (mã ngẫu nhiên cho khách chưa đăng nhập, 12 tháng), <code>cvc_src</code> (nguồn đến lần đầu, 90 ngày). Dữ liệu chỉ gửi về máy chủ của Công Viên Chức, không chia sẻ cho bên quảng cáo.</li>
+				<li><b>Cookie thiết bị</b> <code>cvc_did</code>: mã thiết bị ngẫu nhiên, chỉ đặt khi bạn đăng nhập hoặc gửi biểu mẫu đăng nhập; dùng cho giới hạn thiết bị.</li>
 				<li><b>Bộ nhớ trình duyệt</b> (localStorage / sessionStorage) để nhớ lựa chọn giao diện, một số trạng thái tạm thời, AI bạn chọn và hội thoại AI Coach trong phiên.</li>
 				<li>Chúng tôi hiện <b>không</b> dùng công cụ quảng cáo hay theo dõi của bên thứ ba (như pixel quảng cáo). Nếu thay đổi, chính sách này sẽ được cập nhật trước.</li>
 			</ul>
@@ -104,10 +109,12 @@ get_header();
 			<h2 id="chia-se">7. Chia sẻ dữ liệu</h2>
 			<p>Chúng tôi chỉ chia sẻ dữ liệu ở mức cần thiết với:</p>
 			<ul>
-				<li><b>Nhà cung cấp hạ tầng:</b> máy chủ, lưu trữ và dịch vụ gửi email (Hostinger).</li>
+				<li><b>Nhà cung cấp hạ tầng:</b> máy chủ và lưu trữ (Hostinger); dịch vụ gửi email (Amazon SES, máy chủ tại Singapore).</li>
 				<li><b>Cổng thanh toán</b> (VNPay, SePay/VietQR) khi bạn thanh toán — chỉ thông tin đơn hàng cần cho giao dịch.</li>
 				<li><b>Nhà cung cấp AI</b> khi bạn dùng AI Coach (mục 5).</li>
 				<li><b>Công khai theo lựa chọn của bạn:</b> tên hiển thị và điểm trên bảng xếp hạng (có thể ẩn trong hồ sơ); thông tin đơn vị tuyển dụng trên tin đăng.</li>
+				<li><b>Cộng tác viên được giao lượt dịch vụ chuyên gia:</b> tên hiển thị của bạn, nội dung bạn mô tả, đường dẫn video và khung giờ. Không chia sẻ email, số điện thoại của bạn; mọi trao đổi qua phòng họp hoặc qua Công Viên Chức.</li>
+				<li><b>Người đặt dịch vụ chuyên gia:</b> họ tên cộng tác viên, hạng hoặc danh hiệu đã được đối chiếu, nhận xét của họ.</li>
 				<li><b>Cơ quan nhà nước có thẩm quyền</b> khi có yêu cầu hợp pháp theo quy định của pháp luật.</li>
 			</ul>
 			<p>Một số nhà cung cấp có thể xử lý dữ liệu trên máy chủ đặt ngoài Việt Nam; chúng tôi chỉ chuyển phần dữ liệu cần cho dịch vụ đó.</p>
@@ -119,6 +126,7 @@ get_header();
 				<li>Địa chỉ IP trong nhật ký đăng nhập chỉ giữ 30 ngày (sau đó chỉ còn tỉnh/thành ước tính); số liệu thời gian sử dụng theo từng người / từng khách giữ 180 ngày; số liệu tổng hợp theo trang và theo từ khóa (không gắn với người) được giữ lâu hơn để so sánh.</li>
 				<li>Liên kết tải file PDF chỉ có hiệu lực 10 phút; file in tên người tải (đã che bớt) và mã tải để hạn chế phát tán.</li>
 				<li>Dữ liệu tài khoản và lịch sử học được lưu trong thời gian tài khoản còn hoạt động; khi bạn yêu cầu xóa tài khoản, dữ liệu gắn với tài khoản sẽ bị xóa hoặc ẩn danh, trừ dữ liệu giao dịch phải lưu theo quy định về kế toán, thuế.</li>
+				<li>Hồ sơ đơn hàng, giao dịch và thù lao cộng tác viên được lưu 10 năm kể từ ngày phát sinh, rồi xóa hoặc ẩn danh.</li>
 			</ul>
 			<p>Không có hệ thống nào an toàn tuyệt đối. Nếu phát hiện sự cố ảnh hưởng đến dữ liệu của bạn, chúng tôi sẽ thông báo và xử lý theo quy định.</p>
 
@@ -133,7 +141,7 @@ get_header();
 			<p>Chính sách có thể được cập nhật khi tính năng hoặc quy định thay đổi. Ngày cập nhật ghi ở đầu trang; với thay đổi quan trọng, chúng tôi sẽ thông báo trên website hoặc qua email.</p>
 
 			<h2 id="lien-he">11. Liên hệ</h2>
-			<p>Mọi câu hỏi về dữ liệu cá nhân và chính sách này, vui lòng liên hệ: <a href="mailto:info@congvienchuc.com">info@congvienchuc.com</a>.</p>
+			<p>Bên chịu trách nhiệm xử lý dữ liệu: cá nhân <b>KHONG VAN NHAT</b>, vận hành Công Viên Chức. Mọi câu hỏi về dữ liệu cá nhân và chính sách này, vui lòng liên hệ: <a href="mailto:info@congvienchuc.com">info@congvienchuc.com</a>.</p>
 		</article>
 	</div>
 </main>
