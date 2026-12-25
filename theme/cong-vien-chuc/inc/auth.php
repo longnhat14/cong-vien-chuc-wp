@@ -505,7 +505,7 @@ function cvc_register_url( ?string $redirect_to = null ): string {
  */
 function cvc_intent_clean( ?string $raw ): string {
 	$raw = trim( (string) $raw );
-	if ( '' === $raw || ! str_starts_with( $raw, '/' ) || str_starts_with( $raw, '//' ) || preg_match( '#^/(dang-nhap|dang-ky|dang-xuat|quen-mat-khau)#', $raw ) ) {
+	if ( '' === $raw || ! str_starts_with( $raw, '/' ) || str_starts_with( $raw, '//' ) || preg_match( '#^/(dang-nhap|dang-ky|dang-xuat|quen-mat-khau)(/|\?|$)#', $raw ) ) {
 		return '';
 	}
 	return substr( $raw, 0, 300 );
