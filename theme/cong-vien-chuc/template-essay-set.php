@@ -56,7 +56,7 @@ $num      = trim( (string) preg_replace( '/^số\s+/iu', '', (string) ( $syl['no
 $part_txt = implode( ', ', array_map( static fn ( $p ) => (string) ( $p['name'] ?? '' ) . ' ' . cvc_essay_pts( $p['points'] ?? 0 ), $bp_parts ) );
 $desc     = 'Đề thi thử tự luận ' . $label . ( '' !== $prov ? ' ' . $prov : '' ) . ( ! empty( $d['year'] ) ? ' ' . (int) $d['year'] : '' )
 	. ': ' . $n_q . ' câu đúng cấu trúc kỳ thi' . ( $minutes ? ' (' . $minutes . ' phút' . ( $max ? ', ' . $max . ' điểm' : '' ) . ')' : '' )
-	. ', có dàn ý và biểu điểm gợi ý, bám đề cương ôn tập chính thức.';
+	. ', có dàn ý và biểu điểm gợi ý, ' . ( ! empty( $syl['framework'] ) ? 'theo nội dung thi trong thông báo tuyển dụng.' : 'bám đề cương ôn tập chính thức.' );
 
 $crumbs = array(
 	array( 'label' => 'Trang chủ', 'url' => home_url( '/' ) ),
@@ -140,7 +140,7 @@ if ( function_exists( 'cvc_tc_styles' ) ) {
 					<li><b><?php echo esc_html( cvc_essay_pts( $p['points'] ?? 0 ) ); ?></b><span>Phần <?php echo esc_html( (string) ( $p['part'] ?? '' ) ); ?>: <?php echo esc_html( (string) ( $p['name'] ?? '' ) ); ?></span></li>
 				<?php endforeach; ?>
 			</ul>
-			<p class="es-note"><b>Đây là đề luyện tập, không phải đề chính thức.</b> Đề do Công Viên Chức biên soạn theo đề cương ôn tập của kỳ thi và đã qua kiểm tra. Hãy tự viết bài trong <?php echo $minutes ? (int) $minutes . ' phút' : 'đúng thời gian thi'; ?> rồi mới mở dàn ý để tự chấm theo biểu điểm.</p>
+			<p class="es-note"><b>Đây là đề luyện tập, không phải đề chính thức.</b> Đề do Công Viên Chức biên soạn theo <?php echo ! empty( $syl['framework'] ) ? 'khung ôn tập (Hội đồng không ban hành đề cương; cơ cấu điểm từng phần là tham khảo)' : 'đề cương ôn tập của kỳ thi'; ?> và đã qua kiểm tra. Hãy tự viết bài trong <?php echo $minutes ? (int) $minutes . ' phút' : 'đúng thời gian thi'; ?> rồi mới mở dàn ý để tự chấm theo biểu điểm.</p>
 		</header>
 
 		<?php if ( function_exists( 'cvc_study_diff_box' ) ) { cvc_study_diff_box( (int) ( $d['recruitment']['id'] ?? 0 ), (string) ( $d['target_code'] ?? '' ), 'essay_exam' ); } // 24/12/2026 ?>
@@ -168,7 +168,7 @@ if ( function_exists( 'cvc_tc_styles' ) ) {
 									<?php endif; ?>
 									<details class="es-ans">
 										<summary>Xem dàn ý và biểu điểm gợi ý</summary>
-										<?php if ( ! empty( $q['basis'] ) ) : ?><p class="es-basis">Mục đề cương: <?php echo esc_html( (string) $q['basis'] ); ?></p><?php endif; ?>
+										<?php if ( ! empty( $q['basis'] ) ) : ?><p class="es-basis"><?php echo ! empty( $syl['framework'] ) ? 'Mục khung ôn tập' : 'Mục đề cương'; ?>: <?php echo esc_html( (string) $q['basis'] ); ?></p><?php endif; ?>
 										<h4>Dàn ý gợi ý</h4>
 										<?php echo cvc_essay_emph_legend(); // phpcs:ignore WordPress.Security.EscapeOutput -- HTML cố định ?>
 										<ol class="es-ol es-emph"><?php foreach ( (array) $q['outline'] as $o ) : ?><li><?php echo cvc_essay_emph( (string) $o ); // phpcs:ignore WordPress.Security.EscapeOutput -- đã escape trong hàm ?></li><?php endforeach; ?></ol>
@@ -188,8 +188,12 @@ if ( function_exists( 'cvc_tc_styles' ) ) {
 
 				<?php if ( $outline ) : ?>
 					<section class="pds-box" aria-labelledby="es-dc">
-						<h2 id="es-dc">Đề cương ôn tập của vị trí này</h2>
+						<h2 id="es-dc"><?php echo ! empty( $syl['framework'] ) ? 'Khung ôn tập của vị trí này' : 'Đề cương ôn tập của vị trí này'; ?></h2>
+						<?php if ( ! empty( $syl['framework'] ) ) : ?>
+						<p class="es-muted">Hội đồng không ban hành đề cương. Khung do Công Viên Chức biên soạn theo nội dung thi tại <?php echo esc_html( '' !== $num ? 'văn bản số ' . $num : 'thông báo tuyển dụng' ); ?><?php echo ! empty( $syl['issued_date'] ) ? esc_html( ' ngày ' . $fmt_date( (string) $syl['issued_date'] ) ) : ''; ?> và chương trình giáo dục hiện hành – để định hướng ôn.</p>
+						<?php else : ?>
 						<p class="es-muted">Chép nguyên văn từ <?php echo esc_html( '' !== $num ? 'văn bản số ' . $num : 'đề cương của Hội đồng tuyển dụng' ); ?><?php echo ! empty( $syl['issued_date'] ) ? esc_html( ' ngày ' . $fmt_date( (string) $syl['issued_date'] ) ) : ''; ?>. Đề thi thật có thể hỏi bất kỳ mục nào dưới đây.</p>
+						<?php endif; ?>
 						<?php
 						$names = array();
 						foreach ( $bp_parts as $p ) {
