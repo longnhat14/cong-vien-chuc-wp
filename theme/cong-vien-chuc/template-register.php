@@ -18,6 +18,12 @@ if ( cvc_is_logged_in() ) {
 	exit;
 }
 
+$cvc_rt   = cvc_intent_clean( isset( $_GET['redirect_to'] ) ? sanitize_text_field( wp_unslash( $_GET['redirect_to'] ) ) : '' ); // 25/12/2026
+if ( '' !== $cvc_rt ) {
+	cvc_intent_remember( $cvc_rt );
+} else {
+	$cvc_rt = cvc_intent_get();
+}
 $old      = cvc_consume_old_input();
 $set      = function_exists( 'cvc_employer_public_settings' ) ? cvc_employer_public_settings() : array();
 $emp_open = ! isset( $set['enabled'] ) || ! empty( $set['enabled'] );
@@ -54,11 +60,15 @@ cvc_auth_start(
 ?>
 <div class="au-panel">
 	<?php if ( function_exists( 'cvc_trust_strip' ) ) { cvc_trust_strip( 'inline', 'Tạo tài khoản miễn phí để luyện' ); } // 04/11/2026 ?>
-	<?php if ( function_exists( 'cvc_google_button' ) ) { cvc_google_button( isset( $_GET['redirect_to'] ) ? sanitize_text_field( wp_unslash( $_GET['redirect_to'] ) ) : '', 'signup' ); } ?>
+	<?php if ( function_exists( 'cvc_google_button' ) ) { cvc_google_button( $cvc_rt, 'signup' ); } ?>
 
 	<form class="au-form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" id="cvc-register-form">
 		<?php wp_nonce_field( 'cvc_register' ); ?>
 		<input type="hidden" name="action" value="cvc_register">
+		<?php if ( '' !== $cvc_rt ) : ?>
+			<input type="hidden" name="redirect_to" value="<?php echo esc_attr( $cvc_rt ); ?>">
+			<p class="au-intent" style="margin:0 0 12px;padding:10px 12px;border-radius:10px;background:#eef7f1;border:1px solid #bfe0cc;font-size:14px">Đăng ký xong, bạn quay lại ngay <b><?php echo esc_html( cvc_intent_label( $cvc_rt ) ); ?></b> để làm tiếp.</p>
+		<?php endif; ?>
 
 		<?php if ( $emp_open ) : ?>
 			<fieldset class="au-types">
@@ -201,7 +211,7 @@ cvc_auth_start(
 	</form>
 
 	<p class="au-switch">
-		Đã có tài khoản? <a href="<?php echo esc_url( cvc_login_url() ); ?>">Đăng nhập</a>
+		Đã có tài khoản? <a href="<?php echo esc_url( cvc_login_url( '' !== $cvc_rt ? $cvc_rt : null ) ); ?>">Đăng nhập</a>
 		<?php if ( $emp_open ) : ?> · <a href="<?php echo esc_url( home_url( '/don-vi-tuyen-dung/' ) ); ?>">Tìm hiểu về đăng tin cho đơn vị</a><?php endif; ?>
 	</p>
 </div>

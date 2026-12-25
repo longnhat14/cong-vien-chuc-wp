@@ -186,7 +186,8 @@ function cvc_handle_login(): void {
 
 	$email    = sanitize_email( wp_unslash( $_POST['email'] ?? '' ) );
 	$password = (string) ( $_POST['password'] ?? '' );
-	$redirect = cvc_safe_redirect_target( isset( $_POST['redirect_to'] ) ? wp_unslash( $_POST['redirect_to'] ) : null );
+	$cvc_rt   = isset( $_POST['redirect_to'] ) && '' !== $_POST['redirect_to'] ? wp_unslash( $_POST['redirect_to'] ) : ( cvc_intent_get() ?: null ); // 25/12/2026: việc đang dở
+	$redirect = cvc_safe_redirect_target( $cvc_rt );
 
 	if ( '' === $email || '' === $password ) {
 		cvc_redirect_with_notice( cvc_login_url(), 'error', 'Vui lòng nhập đầy đủ email và mật khẩu.', $redirect );
@@ -217,6 +218,7 @@ function cvc_handle_login(): void {
 	if ( empty( $_POST['redirect_to'] ) && ! empty( $result['data']['user']['employer'] ) ) {
 		$redirect = home_url( '/don-vi/' );
 	}
+	cvc_intent_forget(); // đã quay lại đúng việc đang dở
 	wp_safe_redirect( $redirect );
 	exit;
 }
@@ -243,11 +245,20 @@ function cvc_handle_register(): void {
 		'terms'                 => $agree ? '1' : '0',
 	);
 	$old  = array( 'name' => $name, 'email' => $email, 'account_type' => $type, 'agree_terms' => $agree );
+	// 25/12/2026: trang cần quay lại sau khi đăng ký (ô ẩn, hoặc cookie việc đang dở).
+	$intent = cvc_intent_clean( isset( $_POST['redirect_to'] ) ? wp_unslash( $_POST['redirect_to'] ) : '' );
+	if ( '' === $intent ) {
+		$intent = cvc_intent_get();
+	}
+	$reg_back = static function () use ( $type, $intent ): string {
+		$u = cvc_register_url( '' !== $intent ? $intent : null );
+		return 'employer' === $type ? add_query_arg( 'loai', 'don-vi', $u ) : $u;
+	};
 
 	// 28/10/2026: bắt buộc đồng ý Chính sách bảo mật + Điều khoản sử dụng.
 	if ( ! $agree ) {
 		cvc_flash_old_input( $old );
-		cvc_redirect_with_notice( 'employer' === $type ? add_query_arg( 'loai', 'don-vi', cvc_register_url() ) : cvc_register_url(), 'error', 'Vui lòng đồng ý với Chính sách bảo mật và Điều khoản sử dụng để đăng ký.', null );
+		cvc_redirect_with_notice( $reg_back(), 'error', 'Vui lòng đồng ý với Chính sách bảo mật và Điều khoản sử dụng để đăng ký.', null );
 		return;
 	}
 
@@ -272,8 +283,7 @@ function cvc_handle_register(): void {
 
 	if ( ! $result['ok'] ) {
 		cvc_flash_old_input( $old );
-		$back = 'employer' === $type ? add_query_arg( 'loai', 'don-vi', cvc_register_url() ) : cvc_register_url();
-		cvc_redirect_with_notice( $back, 'error', cvc_api_error_message( $result ), null );
+		cvc_redirect_with_notice( $reg_back(), 'error', cvc_api_error_message( $result ), null );
 		return;
 	}
 
@@ -282,7 +292,7 @@ function cvc_handle_register(): void {
 	if ( empty( $token ) ) {
 		// Backend đăng ký thành công nhưng không cấp token luôn (thiết kế
 		// khác) - đưa người dùng sang trang đăng nhập thay vì coi là lỗi.
-		cvc_redirect_with_notice( cvc_login_url(), 'success', 'Đăng ký thành công, vui lòng đăng nhập.', null );
+		cvc_redirect_with_notice( cvc_login_url(), 'success', 'Đăng ký thành công, vui lòng đăng nhập.', '' !== $intent ? $intent : null );
 		return;
 	}
 
@@ -298,6 +308,11 @@ function cvc_handle_register(): void {
 		return;
 	}
 
+	if ( '' !== $intent ) {
+		cvc_intent_forget();
+		cvc_redirect_with_notice( home_url( $intent ), 'success', 'Đã tạo tài khoản. Bạn tiếp tục ngay tại đây – không cần làm lại từ đầu.', null );
+		return;
+	}
 	wp_safe_redirect( home_url( '/tai-khoan/' ) );
 	exit;
 }
@@ -476,8 +491,63 @@ function cvc_login_url( ?string $redirect_to = null ): string {
 	return $url;
 }
 
-function cvc_register_url(): string {
-	return home_url( '/dang-ky/' );
+function cvc_register_url( ?string $redirect_to = null ): string {
+	$url = home_url( '/dang-ky/' );
+	if ( $redirect_to ) {
+		$url = add_query_arg( 'redirect_to', rawurlencode( wp_make_link_relative( $redirect_to ) ), $url );
+	}
+	return $url;
+}
+
+/**
+ * 25/12/2026 – Giữ "việc đang làm dở" qua đăng nhập / đăng ký (lỗi: người mới bấm "Đăng nhập để đăng ký cộng tác viên / mua Vé",
+ * sang Đăng ký thì mất trang cần quay lại, đăng ký xong bị đưa về /tai-khoan/). Lưu đường dẫn nội bộ vào cookie 2 giờ.
+ */
+function cvc_intent_clean( ?string $raw ): string {
+	$raw = trim( (string) $raw );
+	if ( '' === $raw || ! str_starts_with( $raw, '/' ) || str_starts_with( $raw, '//' ) || preg_match( '#^/(dang-nhap|dang-ky|dang-xuat|quen-mat-khau)#', $raw ) ) {
+		return '';
+	}
+	return substr( $raw, 0, 300 );
+}
+
+function cvc_intent_remember( ?string $raw ): void {
+	$path = cvc_intent_clean( $raw );
+	if ( '' === $path || headers_sent() ) {
+		return;
+	}
+	setcookie( 'cvc_intent', $path, array( 'expires' => time() + 2 * HOUR_IN_SECONDS, 'path' => '/', 'secure' => is_ssl(), 'httponly' => true, 'samesite' => 'Lax' ) );
+	$_COOKIE['cvc_intent'] = $path;
+}
+
+function cvc_intent_get(): string {
+	return cvc_intent_clean( isset( $_COOKIE['cvc_intent'] ) ? sanitize_text_field( wp_unslash( $_COOKIE['cvc_intent'] ) ) : '' );
+}
+
+function cvc_intent_forget(): void {
+	if ( isset( $_COOKIE['cvc_intent'] ) && ! headers_sent() ) {
+		setcookie( 'cvc_intent', '', array( 'expires' => time() - 3600, 'path' => '/', 'secure' => is_ssl(), 'httponly' => true, 'samesite' => 'Lax' ) );
+	}
+	unset( $_COOKIE['cvc_intent'] );
+}
+
+/** Nhãn việc đang dở theo đường dẫn (hiện ở trang tài khoản). */
+function cvc_intent_label( string $path ): string {
+	$map = array(
+		'#^/dang-ky-giao-vien-gop-y#'          => 'hồ sơ cộng tác viên (giáo viên góp ý / thủ khoa hướng dẫn)',
+		'#^/tuyen-dung/cong-tac-vien#'         => 'đăng ký cộng tác viên Công Viên Chức',
+		'#^/dang-ky-chuyen-gia#'               => 'hồ sơ chuyên gia xác minh đáp án',
+		'#^/goi-on-thi#'                       => 'chọn gói ôn thi',
+		'#^/tuyen-dung/#'                      => 'tin tuyển dụng bạn đang xem (Vé kỳ thi, Tủ sách, đề luyện)',
+		'#^/tai-lieu/#'                        => 'tài liệu bạn đang đọc',
+		'#^/(thi-trac-nghiem|de-thi-thu-tu-luan)/#' => 'đề thi bạn đang làm',
+	);
+	foreach ( $map as $re => $label ) {
+		if ( preg_match( $re, $path ) ) {
+			return $label;
+		}
+	}
+	return 'trang bạn đang xem trước khi đăng nhập';
 }
 
 function cvc_forgot_password_url(): string {

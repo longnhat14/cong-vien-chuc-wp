@@ -80,7 +80,8 @@ cvc_honor_css();
 			<p class="in-st"><b><?php echo esc_html( $cvc_in_st[ $cvc_in_me['status'] ] ?? $cvc_in_me['status'] ); ?></b><?php echo 'approved' === $cvc_in_me['status'] ? ' · đã xác minh ' . (int) $cvc_in_me['verified'] . ' câu · <a href="' . esc_url( cvc_ins_url( 'queue' ) ) . '"><b>Mở hàng câu cần xác minh →</b></a>' : ''; ?><?php echo 'rejected' === $cvc_in_me['status'] && ! empty( $cvc_in_me['review_note'] ) ? ' · Lý do: ' . esc_html( (string) $cvc_in_me['review_note'] ) . ' – bổ sung rồi gửi lại.' : ''; ?></p>
 		<?php endif; ?>
 		<?php if ( ! $cvc_in_in ) : ?>
-			<p><a class="cvc-honor-btn" href="<?php echo esc_url( cvc_login_url( cvc_ins_url() . '#dang-ky' ) ); ?>">Đăng nhập để đăng ký chuyên gia</a></p>
+			<p><a class="cvc-honor-btn" href="<?php echo esc_url( cvc_register_url( cvc_ins_url() . '#dang-ky' ) ); ?>">Tạo tài khoản và đăng ký chuyên gia</a></p>
+			<p class="in-hint">Đã có tài khoản? <a href="<?php echo esc_url( cvc_login_url( cvc_ins_url() . '#dang-ky' ) ); ?>"><b>Đăng nhập</b></a> – xong bạn quay lại đúng form này.</p>
 		<?php else : ?>
 			<form class="in-form" data-in-form>
 				<input type="hidden" name="action" value="cvc_ins_apply">

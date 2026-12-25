@@ -105,7 +105,9 @@ get_header();
 			<p class="mt-hint">Đổi hạng, môn, cấp, email Google hoặc đường dẫn phòng họp sẽ đưa hồ sơ về trạng thái chờ duyệt lại.</p>
 		<?php endif; ?>
 		<?php if ( ! $cvc_mt_in ) : ?>
-			<p><a class="mt-btn" href="<?php echo esc_url( cvc_login_url( cvc_mt_url() . '#dang-ky' ) ); ?>">Đăng nhập để đăng ký</a></p>
+			<?php $cvc_mt_back = add_query_arg( 'vai-tro', 'thu-khoa' === sanitize_key( (string) ( $_GET['vai-tro'] ?? '' ) ) ? 'thu-khoa' : 'giao-vien', cvc_mt_url() ) . '#dang-ky'; // phpcs:ignore WordPress.Security.NonceVerification ?>
+			<p><a class="mt-btn" href="<?php echo esc_url( cvc_register_url( $cvc_mt_back ) ); ?>">Tạo tài khoản và đăng ký (1 phút)</a></p>
+			<p class="mt-hint">Đã có tài khoản? <a href="<?php echo esc_url( cvc_login_url( $cvc_mt_back ) ); ?>"><b>Đăng nhập</b></a> – xong bạn quay lại đúng form này.</p>
 		<?php else : ?>
 			<?php $me = (array) $cvc_mt_me; $sel = (array) ( $me['subjects'] ?? array() ); $lv = (array) ( $me['levels'] ?? array() ); ?>
 			<?php

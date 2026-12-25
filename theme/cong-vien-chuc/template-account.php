@@ -120,11 +120,23 @@ $section_act = 'my-documents' === $section ? '<a class="ax-btn is-gold" href="' 
 
 // 24/12/2026: dùng chung khung tài khoản cao cấp với trang Tổng quan (inc/account-shell.php).
 cvc_account_shell_begin();
+$cvc_intent = function_exists( 'cvc_intent_get' ) ? cvc_intent_get() : ''; // 25/12/2026: hiện 1 lần rồi xóa (trước khi gửi header)
+if ( '' !== $cvc_intent ) {
+	cvc_intent_forget();
+}
 get_header();
 ?>
 
 <main id="main" class="ad">
 <div class="ad-wrap">
+	<?php
+	if ( '' !== $cvc_intent ) : // 25/12/2026: người dùng mới tạo tài khoản nhưng chưa quay lại việc đang làm
+		?>
+		<div class="ad-intent" role="status" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:0 0 14px;padding:12px 14px;border-radius:12px;background:#fbf6ea;border:1px solid #e6d3a3">
+			<span>Bạn đang dở: <b><?php echo esc_html( cvc_intent_label( $cvc_intent ) ); ?></b>.</span>
+			<a href="<?php echo esc_url( home_url( $cvc_intent ) ); ?>" style="display:inline-flex;padding:8px 14px;border-radius:10px;background:#b8862b;color:#fff;font-weight:800;text-decoration:none">Tiếp tục →</a>
+		</div>
+	<?php endif; ?>
 	<?php
 	cvc_render_breadcrumbs(
 		array(

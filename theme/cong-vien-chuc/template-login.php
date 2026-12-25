@@ -16,6 +16,7 @@ if ( cvc_is_logged_in() ) {
 }
 
 $redirect_to = isset( $_GET['redirect_to'] ) ? sanitize_text_field( wp_unslash( $_GET['redirect_to'] ) ) : '';
+cvc_intent_remember( $redirect_to ); // 25/12/2026: giữ việc đang dở nếu người mới chuyển sang Đăng ký
 $cvc_to_emp  = str_starts_with( $redirect_to, '/don-vi' );
 
 cvc_seo_set_title( 'Đăng nhập' );
@@ -80,7 +81,7 @@ cvc_auth_start(
 
 	<p class="au-switch">
 		Chưa có tài khoản?
-		<a href="<?php echo esc_url( $cvc_to_emp ? add_query_arg( 'loai', 'don-vi', cvc_register_url() ) : cvc_register_url() ); ?>"><?php echo $cvc_to_emp ? 'Đăng ký tài khoản đơn vị' : 'Đăng ký ngay'; ?></a>
+		<a href="<?php echo esc_url( $cvc_to_emp ? add_query_arg( 'loai', 'don-vi', cvc_register_url( $redirect_to ?: null ) ) : cvc_register_url( $redirect_to ?: null ) ); ?>"><?php echo $cvc_to_emp ? 'Đăng ký tài khoản đơn vị' : 'Đăng ký ngay'; ?></a>
 	</p>
 </div>
 <?php
