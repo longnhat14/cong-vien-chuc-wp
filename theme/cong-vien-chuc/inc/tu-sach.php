@@ -273,6 +273,8 @@ function cvc_ts_companion_render( array $doc, bool $logged_in ): void {
 		.ts-plan-lock{margin-top:10px;padding:12px;border-radius:10px;background:#fbf6ea;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
 		.ts-plan-lock p{margin:0;font-size:14px}
 		.ts-print-only{display:none}
+		.ts-kem-box p{font-size:14px;line-height:1.55}
+		@media (max-width:520px){.ts-kem-dl{grid-template-columns:1fr;gap:2px}.ts-kem-dl dd{margin-bottom:6px}.ts-kem-bars li{grid-template-columns:minmax(0,1fr) 60px 40px}.ts-kem-bars small{display:none}}
 		@media print{
 			body.ts-printing *{visibility:hidden}
 			body.ts-printing #ts-plan,body.ts-printing #ts-plan *{visibility:visible}
