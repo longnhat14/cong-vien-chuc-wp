@@ -10,7 +10,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 $slug = sanitize_title( (string) get_query_var( 'cvc_essay_slug' ) );
-$raw  = '' !== $slug ? cvc_ci_api( '/api/essay-sets/' . $slug, array(), null, 15, 600 ) : array();
+// 26/12/2026: người đăng nhập gửi token (Vé / gói mở dàn ý đề sau) – không dùng bộ nhớ đệm chung; khách dùng bản đã khóa, lưu 10 phút.
+$es_tok = function_exists( 'cvc_auth_token' ) ? cvc_auth_token() : null;
+$raw    = '' !== $slug ? cvc_ci_api( '/api/essay-sets/' . $slug, array(), $es_tok, 15, $es_tok ? 0 : 600 ) : array();
 $d    = ! empty( $raw['ok'] ) && is_array( $raw['data']['data'] ?? null ) ? (array) $raw['data']['data'] : array();
 
 if ( empty( $d['slug'] ) ) {
@@ -24,6 +26,12 @@ if ( empty( $d['slug'] ) ) {
 }
 
 $rec      = (array) ( $d['recruitment'] ?? array() );
+// 26/12/2026 thu phí đề tự luận: đề số 1…N miễn phí; đề sau ẩn dàn ý + biểu điểm (đề 2–3) hoặc cả đề bài (đề 4+) nếu chưa có Vé / gói.
+$es_acc   = is_array( $d['access'] ?? null ) ? (array) $d['access'] : array( 'answers' => true, 'content' => true );
+$es_ans   = ! empty( $es_acc['answers'] );
+$es_body  = ! empty( $es_acc['content'] );
+$es_free  = max( 1, (int) ( $es_acc['free_variants'] ?? 1 ) );
+$es_buy   = function_exists( 'cvc_paywall_url' ) ? cvc_paywall_url( 'essay_exam', (string) wp_parse_url( home_url( add_query_arg( array() ) ), PHP_URL_PATH ), 0, (int) ( $es_acc['ticket']['rid'] ?? 0 ), (string) ( $es_acc['ticket']['vt'] ?? '' ) ) : home_url( '/goi-on-thi/' );
 $syl      = (array) ( $d['syllabus'] ?? array() );
 $bp       = (array) ( $d['blueprint'] ?? array() );
 $parts    = array_values( array_filter( (array) ( $d['parts'] ?? array() ), 'is_array' ) );
@@ -167,18 +175,26 @@ if ( function_exists( 'cvc_tc_styles' ) ) {
 						<p class="es-exam-cta"><a class="es-exam-btn" href="<?php echo esc_url( cvc_tp_url() ); ?>">🎤 Tập giảng có bấm giờ ở Phòng tập giảng</a> <span class="es-muted">Chuẩn bị <?php echo $pr_prep ? (int) $pr_prep : 15; ?> phút, giảng tối đa <?php echo $pr_teach ? (int) $pr_teach : 45; ?> phút, tự quay video và nhận nhận xét.</span></p>
 						<style>.es-exam-cta{margin:4px 0 14px}.es-exam-btn{display:inline-block;padding:11px 16px;border-radius:10px;background:#14365a;color:#fff;text-decoration:none;font:700 15px Arial,sans-serif}.es-exam-btn:hover,.es-exam-btn:focus-visible{background:#0f2a4a;outline:2px solid #c9a05a;outline-offset:2px}</style>
 						<?php if ( function_exists( 'cvc_essay_paper_viewer' ) ) : ?>
-							<div class="es-pv"><?php echo cvc_essay_paper_viewer( $d, cvc_tp_url() ); // phpcs:ignore WordPress.Security.EscapeOutput ?><p class="es-muted">Bấm vào tờ đề để xem như phiếu đề thi giảng: khổ A4, có biểu điểm từng câu, có hướng dẫn chấm, in được.</p></div>
+							<div class="es-pv"><?php echo cvc_essay_paper_viewer( $d, cvc_tp_url(), $es_ans ); // phpcs:ignore WordPress.Security.EscapeOutput ?><p class="es-muted">Bấm vào tờ đề để xem như phiếu đề thi giảng: khổ A4, có biểu điểm từng câu, có hướng dẫn chấm, in được.</p></div>
 							<style>.es-pv{display:flex;gap:14px;align-items:center;margin:0 0 16px}.es-pv .cvp-thumb{flex:0 0 auto;width:220px;height:170px}.es-pv .cvp-thumb .cvp-paper{transform:scale(.26)}.es-pv>p{margin:0}@media (max-width:480px){.es-pv{flex-direction:column;align-items:flex-start}.es-pv .cvp-thumb{width:100%;max-width:none}}</style>
 						<?php endif; ?>
 					<?php elseif ( function_exists( 'cvc_ee_url' ) ) : // 22/12/2026 PR3 ?>
 						<p class="es-exam-cta"><a class="es-exam-btn" href="<?php echo esc_url( cvc_ee_url( (string) ( $d['slug'] ?? $slug ) ) ); ?>">⏱ Vào phòng thi – làm trọn đề có tính giờ và nhận điểm từng câu</a><?php if ( (int) ( $d['position_total'] ?? 0 ) > 1 ) : ?> <span class="es-muted">Phòng thi có <?php echo (int) $d['position_total']; ?> đề cho vị trí này.</span><?php endif; ?></p>
 						<style>.es-exam-cta{margin:4px 0 14px}.es-exam-btn{display:inline-block;padding:11px 16px;border-radius:10px;background:#14365a;color:#fff;text-decoration:none;font:700 15px Arial,sans-serif}.es-exam-btn:hover,.es-exam-btn:focus-visible{background:#0f2a4a;outline:2px solid #c9a05a;outline-offset:2px}</style>
 						<?php if ( function_exists( 'cvc_essay_paper_viewer' ) ) : // 24/12/2026: tờ đề giống đề thật ?>
-							<div class="es-pv"><?php echo cvc_essay_paper_viewer( $d, cvc_ee_url( (string) ( $d['slug'] ?? $slug ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?><p class="es-muted">Bấm vào tờ đề để xem như đề thi thật: khổ A4, có biểu điểm từng câu, có hướng dẫn chấm, in được.</p></div>
+							<?php if ( $es_body ) : ?><div class="es-pv"><?php echo cvc_essay_paper_viewer( $d, cvc_ee_url( (string) ( $d['slug'] ?? $slug ) ), $es_ans ); // phpcs:ignore WordPress.Security.EscapeOutput ?><p class="es-muted">Bấm vào tờ đề để xem như đề thi thật: khổ A4, có biểu điểm từng câu<?php echo $es_ans ? ', có hướng dẫn chấm' : ''; ?>, in được.</p></div><?php endif; ?>
 							<style>.es-pv{display:flex;gap:14px;align-items:center;margin:0 0 16px}.es-pv .cvp-thumb{flex:0 0 auto;width:220px;height:170px}.es-pv .cvp-thumb .cvp-paper{transform:scale(.26)}.es-pv>p{margin:0}@media (max-width:480px){.es-pv{flex-direction:column;align-items:flex-start}.es-pv .cvp-thumb{width:100%;max-width:none}}</style>
 						<?php endif; ?>
 					<?php endif; ?>
-					<?php foreach ( $parts as $p ) : ?>
+					<?php if ( ! $es_ans ) : ?>
+						<div class="es-lock" role="note"><b>🔒 <?php echo $es_body ? 'Dàn ý, biểu điểm, file PDF và phòng thi của đề số ' . (int) ( $d['variant'] ?? 0 ) . ' cần Vé kỳ thi hoặc gói ôn thi.' : 'Đề số ' . (int) ( $d['variant'] ?? 0 ) . ' dùng trong phòng thi viết – mở bằng Vé kỳ thi hoặc gói ôn thi.'; ?></b>
+							<span>Đề số 1<?php echo $es_free > 1 ? '–' . (int) $es_free : ''; ?> của vị trí này miễn phí trọn vẹn: đề, dàn ý, biểu điểm, PDF và phòng thi có AI chấm. Vé kỳ thi mở cả <?php echo (int) ( $d['position_total'] ?? 10 ); ?> đề của vị trí<?php echo empty( $es_acc['logged_in'] ) ? '; đã có Vé thì đăng nhập để xem' : ''; ?>.</span>
+							<a class="es-exam-btn" href="<?php echo esc_url( $es_buy ); ?>">Xem Vé kỳ thi của vị trí này</a>
+							<?php if ( empty( $es_acc['logged_in'] ) && function_exists( 'cvc_login_url' ) ) : ?> <a class="pds-link" href="<?php echo esc_url( cvc_login_url( home_url( add_query_arg( array() ) ) ) ); ?>">Đăng nhập</a><?php endif; ?>
+						</div>
+						<style>.es-lock{display:flex;flex-direction:column;gap:8px;align-items:flex-start;margin:0 0 16px;padding:14px 16px;border:1px dashed #c9a05a;border-radius:12px;background:#fffaf0}.es-lock span{color:#5b4a2a;line-height:1.5}</style>
+					<?php endif; ?>
+					<?php foreach ( ( $es_body ? $parts : array() ) as $p ) : ?>
 						<div class="es-part">
 							<h3><?php if ( ! $is_pr ) : ?>Phần <?php echo esc_html( (string) $p['part'] ); ?>. <?php endif; ?><?php echo esc_html( (string) ( $p['name'] ?? '' ) ); ?> <span>(<?php echo esc_html( cvc_essay_pts( $p['points'] ?? 0 ) ); ?>)</span></h3>
 							<?php foreach ( (array) ( $p['questions'] ?? array() ) as $q ) : ?>
@@ -188,6 +204,7 @@ if ( function_exists( 'cvc_tc_styles' ) ) {
 										<p class="es-write"><a class="pds-link" href="<?php echo esc_url( cvc_eg_url( 0, (string) ( $d['slug'] ?? $slug ), (int) $q['id'] ) ); ?>">✍ Viết bài câu này và nhận chấm theo hướng dẫn chấm (<?php echo (int) cvc_eg_minutes( (float) ( $q['points'] ?? 0 ) ); ?> phút)</a></p>
 										<?php if ( function_exists( 'cvc_em_ids' ) && in_array( (int) $q['id'], $em_ids ??= cvc_em_ids(), true ) ) : // 22/12/2026 PR6 ?><p class="es-write"><a class="pds-link" href="<?php echo esc_url( cvc_em_url( (int) $q['id'] ) ); ?>">📑 Xem bài mẫu tốt và bài yếu có chú giải chấm của câu này</a></p><?php endif; ?>
 									<?php endif; ?>
+									<?php if ( $es_ans ) : ?>
 									<details class="es-ans">
 										<summary><?php echo $is_pr ? 'Xem hướng dẫn trả lời và biểu điểm gợi ý' : 'Xem dàn ý và biểu điểm gợi ý'; ?></summary>
 										<?php if ( ! empty( $q['basis'] ) ) : ?><p class="es-basis"><?php echo $is_pr ? 'Mục phạm vi ôn tập / yêu cầu' : ( ! empty( $syl['framework'] ) ? 'Mục khung ôn tập' : 'Mục đề cương' ); ?>: <?php echo esc_html( (string) $q['basis'] ); ?></p><?php endif; ?>
@@ -201,6 +218,7 @@ if ( function_exists( 'cvc_tc_styles' ) ) {
 											<?php endforeach; ?>
 										</table></div>
 									</details>
+									<?php else : ?><p class="es-muted">🔒 Dàn ý và biểu điểm câu này mở bằng Vé kỳ thi hoặc gói ôn thi.</p><?php endif; ?>
 								</div>
 							<?php endforeach; ?>
 						</div>
