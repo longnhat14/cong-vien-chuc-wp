@@ -72,10 +72,10 @@ get_header();
 	.ht-hero p{margin:0;color:#4a3d28;line-height:1.6}
 	.ht-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
 	.ht-card{background:#fff;border:1px solid #e3e8ee;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px}
-	.ht-card h2{margin:0;font:800 18px/1.35 inherit;color:#0b2238}
+	.ht-card h2{margin:0;font-weight:800;font-size:18px;line-height:1.35;color:#0b2238}
 	.ht-who{margin:0;font-size:13.5px;color:#5c6672}
 	.ht-card h3{margin:4px 0 0;font-size:12.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#7a5a1e}
-	.ht-card ul{margin:0;padding-left:18px;display:grid;gap:4px;font-size:14px;line-height:1.5;color:#33404d}
+	.ht-card ul{margin:0;padding-left:18px;list-style:disc;display:grid;gap:4px;font-size:14px;line-height:1.5;color:#33404d}
 	.ht-gain{list-style:none;padding:0!important}.ht-gain li::before{content:"✓ ";color:#1d5c3a;font-weight:800}
 	.ht-st{margin:0;padding:8px 10px;border-radius:10px;background:#eef7f1;border:1px solid #bfe0cc;font-size:13.5px}
 	.ht-act{margin-top:auto;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
