@@ -280,6 +280,12 @@ function cvc_admin_render_imports_index(): void {
 					<label class="flex items-center gap-2"><input type="radio" name="personal_exams" value="<?php echo esc_attr( $k ); ?>" class="accent-acc-2" <?php checked( 'inherit', $k ); ?>> <?php echo esc_html( $lbl ); ?></label>
 				<?php endforeach; ?>
 			</fieldset>
+			<fieldset class="flex flex-wrap items-center gap-3 text-sm">
+				<legend class="text-sm font-bold text-ink mb-1">Tủ sách kỳ thi cho tin <span class="font-normal text-ink-muted">(sổ tay ôn thi riêng theo đề cương – tự viết, tự đăng khi qua kiểm chứng, khoảng 15–25 nghìn ₫/cuốn)</span></legend>
+				<?php foreach ( array( 'inherit' => 'Theo nhu cầu (mặc định: khi có Vé hoặc đủ lượt lưu tin)', 'on' => 'Bật – dựng ngay khi có đề cương', 'off' => 'Tắt' ) as $k => $lbl ) : ?>
+					<label class="flex items-center gap-2"><input type="radio" name="tu_sach" value="<?php echo esc_attr( $k ); ?>" class="accent-acc-2" <?php checked( 'inherit', $k ); ?>> <?php echo esc_html( $lbl ); ?></label>
+				<?php endforeach; ?>
+			</fieldset>
 			<?php if ( cvc_admin_can( 'recruitment.publish' ) ) : ?>
 				<label class="flex items-start gap-2 text-sm text-ink-2">
 					<input type="checkbox" name="auto_publish" value="1" class="mt-1 accent-acc-2">
@@ -477,6 +483,10 @@ function cvc_admin_render_import_detail( int $id ): void {
 			<?php foreach ( array( 'inherit' => 'Không tạo (mặc định)', 'on' => 'Tạo đề riêng', 'off' => 'Tắt hẳn' ) as $k => $lbl ) : ?>
 				<label class="flex items-center gap-2"><input type="radio" name="personal_exams" value="<?php echo esc_attr( $k ); ?>" class="accent-acc-2" <?php checked( (string) ( $d['personal_exams'] ?? 'inherit' ), $k ); ?>> <?php echo esc_html( $lbl ); ?></label>
 			<?php endforeach; ?>
+			<span class="font-bold text-ink ml-3">Tủ sách kỳ thi:</span>
+			<?php foreach ( array( 'inherit' => 'Theo nhu cầu', 'on' => 'Bật', 'off' => 'Tắt' ) as $k => $lbl ) : ?>
+				<label class="flex items-center gap-2"><input type="radio" name="tu_sach" value="<?php echo esc_attr( $k ); ?>" class="accent-acc-2" <?php checked( (string) ( $d['tu_sach'] ?? 'inherit' ), $k ); ?>> <?php echo esc_html( $lbl ); ?></label>
+			<?php endforeach; ?>
 			<button type="submit" class="<?php echo esc_attr( $btn ); ?> bg-white border border-slate-300 text-ink hover:bg-acc-soft">Lưu</button>
 		</form>
 	<?php endif; ?>
@@ -522,6 +532,7 @@ function cvc_admin_handle_import(): void {
 					'province_id'    => absint( $_POST['province_id'] ?? 0 ) ?: null,
 					'title'          => sanitize_text_field( wp_unslash( (string) ( $_POST['title'] ?? '' ) ) ),
 					'personal_exams' => sanitize_key( (string) ( $_POST['personal_exams'] ?? 'inherit' ) ),
+					'tu_sach'        => sanitize_key( (string) ( $_POST['tu_sach'] ?? 'inherit' ) ),
 					'allow_duplicate' => empty( $_POST['allow_duplicate'] ) ? null : '1',
 					'auto_publish'    => empty( $_POST['auto_publish'] ) || ! cvc_admin_can( 'recruitment.publish' ) ? null : '1',
 				),
@@ -584,7 +595,7 @@ function cvc_admin_handle_import(): void {
 			$msg    = (string) ( $result['data']['message'] ?? 'Đã gắn tệp.' );
 			break;
 		case 'mode':
-			$result = $api->put( '/api/admin/recruitment-imports/' . $id, array( 'personal_exams' => sanitize_key( (string) ( $_POST['personal_exams'] ?? 'inherit' ) ) ), $token );
+			$result = $api->put( '/api/admin/recruitment-imports/' . $id, array( 'personal_exams' => sanitize_key( (string) ( $_POST['personal_exams'] ?? 'inherit' ) ), 'tu_sach' => sanitize_key( (string) ( $_POST['tu_sach'] ?? 'inherit' ) ) ), $token );
 			$msg    = 'Đã lưu lựa chọn tự tạo đề.';
 			break;
 		default:

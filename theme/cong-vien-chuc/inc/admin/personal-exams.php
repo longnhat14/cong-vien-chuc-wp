@@ -67,3 +67,24 @@ function cvc_admin_handle_personal_exams(): void {
 	}
 	cvc_admin_redirect( $back, 'success', ( 'mode' === $op ? 'Đã đổi công tắc. ' : 'Đã chạy dựng đề. ' ) . implode( ' · ', array_slice( $lines, 0, 4 ) ) );
 }
+
+// 25/12/2026: công tắc Tủ sách kỳ thi của tin (panel tu_sach).
+foreach ( array( 'admin_post_cvc_admin_tu_sach', 'admin_post_nopriv_cvc_admin_tu_sach' ) as $cvc_hook ) { // đăng nhập site là token riêng, không phải tài khoản WP
+	add_action(
+		$cvc_hook,
+		static function (): void {
+			check_admin_referer( 'cvc_admin_tu_sach' );
+			$token = cvc_admin_require_staff();
+			$id    = absint( $_POST['id'] ?? 0 );
+			$back  = $id ? cvc_admin_url( 'recruitments', $id ) . '#tu-sach-kt' : cvc_admin_url( 'recruitments' );
+			if ( ! $id || ! cvc_admin_can( 'recruitment.update' ) ) {
+				cvc_admin_redirect( $back, 'error', 'Bạn không có quyền sửa tin tuyển dụng.' );
+				return;
+			}
+			$build = ! empty( $_POST['build_now'] );
+			$mode  = $build ? 'on' : sanitize_key( (string) ( $_POST['mode'] ?? 'inherit' ) );
+			$res   = ( new CVC_Api_Client( null, 60 ) )->put( '/api/admin/recruitments/' . $id . '/tu-sach', array( 'mode' => $mode, 'build_now' => $build ), $token );
+			$res['ok'] ? cvc_admin_redirect( $back, 'success', (string) ( $res['data']['message'] ?? 'Đã lưu.' ) ) : cvc_admin_redirect( $back, 'error', cvc_admin_error_message( $res ) );
+		}
+	);
+}
