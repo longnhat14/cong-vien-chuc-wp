@@ -1245,4 +1245,16 @@ get_header();
 </div>
 </main>
 <?php
+// 25/12/2026: bấm "Mua gói để tải" ở hộp tải đề PDF -> mở hộp QR tại chỗ (trước đây chỉ báo lỗi). Chỉ dựng cho người đã đăng nhập.
+if ( $rid > 0 && function_exists( 'cvc_qp_render' ) && cvc_is_logged_in() ) {
+	cvc_qp_render(
+		array(
+			'rid'     => $rid,
+			'feature' => 'pdf_download',
+			'back'    => $here_url,
+			'title'   => 'Mua gói để tải đề PDF',
+			'sub'     => 'Chọn một gói, quét mã QR – tiền về là tải đề được ngay, kèm làm bài trực tuyến.',
+		)
+	);
+}
 get_footer();
