@@ -134,12 +134,12 @@ if ( function_exists( 'cvc_tc_styles' ) ) {
 								<?php if ( $is_cur ) : ?>
 									<span class="es-num is-cur" aria-current="page" title="Đề số <?php echo $n; ?> (đang xem)"><?php echo $n; ?></span>
 								<?php else : ?>
-									<a class="es-num<?php echo empty( $x['public'] ) ? ' is-room' : ''; ?>" href="<?php echo esc_url( cvc_essay_set_url( (string) $x['slug'] ) ); ?>"<?php echo empty( $x['public'] ) ? ' rel="nofollow"' : ''; ?> title="<?php echo esc_attr( 'Đề số ' . $n . ( empty( $x['public'] ) ? ' – làm trong phòng thi viết' : '' ) ); ?>"><?php echo $n; ?></a>
+									<a class="es-num<?php echo empty( $x['public'] ) ? ' is-room' : ''; ?>" href="<?php echo esc_url( cvc_essay_set_url( (string) $x['slug'] ) ); ?>"<?php echo empty( $x['public'] ) ? ' rel="nofollow"' : ''; ?> title="<?php echo esc_attr( 'Đề số ' . $n . ( empty( $x['public'] ) ? ( $is_pr ? ' – đề luyện thêm' : ' – làm trong phòng thi viết' ) : '' ) ); ?>"><?php echo $n; ?></a>
 								<?php endif; ?>
 							</li>
 						<?php endforeach; ?>
 					</ol>
-					<?php if ( $es_room > 0 ) : ?><span class="es-nums-note"><i class="es-dot" aria-hidden="true"></i> làm trong phòng thi viết, AI chấm từng câu</span><?php endif; ?>
+					<?php if ( $es_room > 0 ) : ?><span class="es-nums-note"><i class="es-dot" aria-hidden="true"></i> <?php echo $is_pr ? 'đề luyện thêm để tập giảng' : 'làm trong phòng thi viết, AI chấm từng câu'; // 26/12/2026: thi giảng không có phòng thi viết ?></span><?php endif; ?>
 				</nav>
 			<?php endif; ?>
 			<ul class="es-facts">
