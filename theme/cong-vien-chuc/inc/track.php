@@ -61,6 +61,14 @@ function cvc_track_assets(): void {
 function cvc_track_signup_fields(): array {
 	$raw = isset( $_COOKIE['cvc_src'] ) ? json_decode( wp_unslash( (string) $_COOKIE['cvc_src'] ), true ) : null;
 	$ref = function_exists( 'cvc_growth_signup_fields' ) ? cvc_growth_signup_fields() : array(); // 12/11/2026: mã giới thiệu
+	// 25/12/2026: việc đang dở lúc đăng ký (ô ẩn redirect_to hoặc cookie cvc_intent) -> đo tỷ lệ quay lại hoàn tất.
+	$intent = function_exists( 'cvc_intent_clean' ) ? cvc_intent_clean( isset( $_POST['redirect_to'] ) ? wp_unslash( (string) $_POST['redirect_to'] ) : '' ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
+	if ( '' === $intent && function_exists( 'cvc_intent_get' ) ) {
+		$intent = cvc_intent_get();
+	}
+	if ( '' !== $intent ) {
+		$ref['signup_intent'] = $intent;
+	}
 	if ( ! is_array( $raw ) ) {
 		return $ref;
 	}
