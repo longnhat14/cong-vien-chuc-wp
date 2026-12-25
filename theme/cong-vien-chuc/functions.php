@@ -79,6 +79,7 @@ require_once __DIR__ . '/inc/admin/employers.php';
 require_once __DIR__ . '/inc/paywall.php'; // Trang Gói ôn thi /goi-on-thi/ (03/11/2026)
 require_once __DIR__ . '/inc/paywall-page.php'; // Giao diện trang Gói ôn thi bản cao cấp (24/12/2026)
 require_once __DIR__ . '/inc/quick-pay.php'; // Thanh toán nhanh tại chỗ: hết làm thử -> QR ngay (24/12/2026)
+require_once __DIR__ . '/inc/tu-sach.php'; // Tủ sách kỳ thi theo tin (25/12/2026)
 require_once __DIR__ . '/inc/mentor-booking.php'; // M2 dịch vụ chuyên gia: đặt lượt, lịch hẹn, việc được giao (24/12/2026)
 require_once __DIR__ . '/inc/personal-exams.php';
 require_once __DIR__ . '/inc/exam-pdf.php'; // Tải đề trắc nghiệm PDF (26/10/2026)

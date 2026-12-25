@@ -119,8 +119,8 @@ get_header();
 			<p>Giá cụ thể không ghi trong Điều khoản vì có thể thay đổi; trang Gói ôn thi và trang thanh toán luôn hiện giá, phạm vi và thời hạn trước khi bạn trả tiền.</p>
 			<p><b>8.1. Các loại dịch vụ</b></p>
 			<ul>
-				<li><b>Gói ôn thi 30 / 90 / 365 ngày:</b> mở cho mọi tin tuyển dụng – đề riêng theo tin, đề bám danh mục, phòng thi viết, tải PDF, ôn Sổ câu sai, AI Coach tới 40 câu/ngày; kèm 30 / 90 / 300 lượt AI chấm, hết hạn cùng gói. Thời hạn tính từ lúc mở quyền.</li>
-				<li><b>Vé kỳ thi:</b> một vị trí của một tin tuyển dụng – đề riêng, đề bám danh mục, phòng thi viết đề số 1–10 và PDF của đề đó; kèm 30 lượt AI chấm. Dùng đến hết ngày thi; chưa có lịch thi chính thức thì 180 ngày.</li>
+				<li><b>Gói ôn thi 30 / 90 / 365 ngày:</b> mở cho mọi tin tuyển dụng – đề riêng theo tin, đề bám danh mục, phòng thi viết, tải PDF, Tủ sách kỳ thi, ôn Sổ câu sai, AI Coach tới 40 câu/ngày; kèm 30 / 90 / 300 lượt AI chấm, hết hạn cùng gói. Thời hạn tính từ lúc mở quyền.</li>
+				<li><b>Vé kỳ thi:</b> một vị trí của một tin tuyển dụng – đề riêng, đề bám danh mục, phòng thi viết đề số 1–10, PDF của đề đó và Tủ sách kỳ thi của tin (nếu có); kèm 30 lượt AI chấm. Dùng đến hết ngày thi; chưa có lịch thi chính thức thì 180 ngày.</li>
 				<li><b>Thêm 10 lượt AI chấm:</b> chấm bài tự luận theo hướng dẫn chấm; dùng trong 365 ngày.</li>
 				<li><b>Dịch vụ chuyên gia:</b> theo từng lượt (xem Mục 8a).</li>
 			</ul>

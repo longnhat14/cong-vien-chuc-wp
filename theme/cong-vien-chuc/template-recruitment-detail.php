@@ -755,6 +755,10 @@ get_header();
 	?>
 
 	<?php
+	// 25/12/2026: Tủ sách kỳ thi – tự hiện khi tin có sách đã xuất bản.
+	if ( function_exists( 'cvc_ts_render_block' ) ) {
+		cvc_ts_render_block( $rid, $here_url );
+	}
 	// Vòng 7: đề ôn tập do Công Viên Chức biên soạn (kiến thức chung / nhóm ngành).
 	if ( $gen_sets && function_exists( 'cvc_rd_render_general_sets' ) ) {
 		cvc_rd_render_general_sets( $gen_sets, (bool) $rd_has_official, 'expired' === $status );
