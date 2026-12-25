@@ -1059,8 +1059,11 @@ function cvc_ci_render_related( array $res, bool $logged_in, bool $compact = fal
 			<span><?php echo cvc_ci_tier_pill( 'curated' ); // phpcs:ignore WordPress.Security.EscapeOutput ?> quản trị viên đã gắn</span>
 			<span><?php echo cvc_ci_tier_pill( 'suggested' ); // phpcs:ignore WordPress.Security.EscapeOutput ?> gợi ý theo nhóm vị trí — chưa xác nhận là nội dung thi chính thức</span>
 		</div>
-		<h4 class="ci-subh">Đề thi liên quan (<?php echo count( $exams ); ?>)</h4>
-		<?php if ( empty( $exams ) ) : ?>
+		<?php $ci_essay = ! empty( $d['essay'] ); // 25/12/2026: kỳ thi viết / vấn đáp / thực hành - API không gợi ý đề trắc nghiệm. ?>
+		<h4 class="ci-subh">Đề thi liên quan<?php echo $ci_essay && empty( $exams ) ? '' : ' (' . count( $exams ) . ')'; ?></h4>
+		<?php if ( empty( $exams ) && $ci_essay ) : ?>
+			<div class="ci-empty">Kỳ này không thi trắc nghiệm nên không gợi ý đề trắc nghiệm. Đề thi thử tự luận có dàn ý, biểu điểm nằm ở mục ôn tập của tin<?php echo $compact ? ' (phía trên)' : ''; ?>.</div>
+		<?php elseif ( empty( $exams ) ) : ?>
 			<div class="ci-empty">Chưa có đề phù hợp cho cơ hội này.</div>
 		<?php else : ?>
 			<div class="ci-exam-list">
