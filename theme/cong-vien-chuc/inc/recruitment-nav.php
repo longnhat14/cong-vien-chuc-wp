@@ -476,7 +476,8 @@ function cvc_rd_print_column( array $b, array $phase, array $pick, array $plan, 
 			continue;
 		}
 		$tag = $is_cur && ! empty( $phase['active'] ) ? '<span class="rd-tag is-ok">Đang ôn</span>' : ( ! empty( $r['past'] ) ? '<span class="rd-tag is-off">Đã thi</span>' : '' );
-		echo '<div class="rd-round' . ( $is_cur ? ' is-cur' : '' ) . '" id="' . esc_attr( $r['anchor'] ) . '"><p class="rd-round-h"><b>' . esc_html( $r['label'] ) . '</b><span>' . esc_html( $name . ( '' !== $r['when'] ? ' · ' . $r['when'] : '' ) ) . '</span>' . $tag . '</p>' . $html . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput
+		$sub = 0 === mb_stripos( $r['label'], 'Ôn ' . $r['name'] ) && '' === $r['when'] ? '' : $name . ( '' !== $r['when'] ? ' · ' . $r['when'] : '' ); // "Ôn vòng 1" không lặp "Vòng 1"
+		echo '<div class="rd-round' . ( $is_cur ? ' is-cur' : '' ) . '" id="' . esc_attr( $r['anchor'] ) . '"><p class="rd-round-h"><b>' . esc_html( $r['label'] ) . '</b>' . ( '' !== $sub ? '<span>' . esc_html( $sub ) . '</span>' : '' ) . $tag . '</p>' . $html . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput
 	}
 	$study = (string) ob_get_clean();
 	ob_start();
