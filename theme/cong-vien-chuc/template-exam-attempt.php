@@ -376,11 +376,12 @@ $doc_icon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H
 					<div class="sx-notes-head"><strong>Ghi chú cá nhân</strong><span class="sx-muted">Chỉ lưu trên thiết bị này</span></div>
 					<textarea id="sx-note" placeholder="Ghi lại điều cần nhớ hoặc xem lại sau..."></textarea>
 				</div>
-				<div class="sx-nav">
+				<div class="sx-nav" data-fb-norage>
 					<button type="button" class="sx-btn" id="sx-prev">← Câu trước</button>
 					<div class="sx-group">
 						<button type="button" class="sx-btn" id="sx-clear">× Bỏ chọn</button>
 						<button type="button" class="sx-btn" id="sx-flagBtn">⚑ Đánh dấu</button>
+						<button type="button" class="sx-btn" id="sx-reportBtn" data-fb-open="question" data-fb-attempt="<?php echo (int) $real_attempt_id; ?>" title="Báo câu hỏi này có vấn đề">⚐ Báo sai</button>
 					</div>
 					<button type="button" class="sx-btn sx-primary" id="sx-next">Câu tiếp theo →</button>
 				</div>

@@ -563,6 +563,7 @@
 		var total = Math.round(GROUPS.reduce(function (s, g) { return s + by[g.k]; }, 0) * 2) / 2;
 		var weak = GROUPS.slice().sort(function (a, b) { return by[a.k] / a.max - by[b.k] / b.max; })[0];
 		ev('scored', total);
+		if (window.CVCFeedback) { setTimeout(function () { window.CVCFeedback.ux({ where: 'tap-giang', tp: POS() ? POS().title : (S.subject || '') + ' ' + (S.grade || ''), question: 'Lượt tập giảng vừa rồi có chỗ nào khó thao tác không?' }); }, 4000); } // 26/12/2026
 		var hist = lsGet('cvc_tp_hist', []); hist.unshift({ date: new Date().toLocaleDateString('vi-VN'), label: POS() ? POS().title : subjLabel(S.subject, S.grade) + ' ' + S.grade, bai: P.bai, score: total, dev: mmss(A.totalDev) }); lsSet('cvc_tp_hist', hist.slice(0, 10));
 		var prev = hist[1] && hist[1].label === hist[0].label ? hist[1].score : null;
 		app.innerHTML = '<p class="tp-step">Bước 5/5 · Kết quả</p><h2>“' + esc(P.bai) + '”</h2>'

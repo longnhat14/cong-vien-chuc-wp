@@ -634,38 +634,56 @@ function cvc_rd_render_official_syllabus( array $plan, array $recruitment ): voi
 	<?php
 }
 
-/** Form gui tai lieu on tap (nguoi dung dang nhap). */
+/**
+ * Form "Bổ sung thông tin tin tuyển dụng" (người dùng đăng nhập).
+ * 11/12/2026: gửi tài liệu ôn tập -> /syllabus-submissions (quản trị duyệt, đọc chữ, trích danh mục).
+ * 26/12/2026: thêm lịch thi, danh sách / kết quả, văn bản mới của đơn vị, thông tin khác -> Hộp góp ý (cvc_fb_submit).
+ */
 function cvc_rd_render_syllabus_submit( array $recruitment, bool $has_plan ): void {
 	$rid = (int) ( $recruitment['id'] ?? 0 );
 	if ( $rid <= 0 ) {
 		return;
 	}
 	$logged = function_exists( 'cvc_auth_token' ) && null !== cvc_auth_token();
+	$types  = array(
+		'syllabus' => 'Danh mục / tài liệu ôn tập',
+		'schedule' => 'Lịch thi, địa điểm thi',
+		'list'     => 'Danh sách dự thi, kết quả',
+		'document' => 'Thông báo / văn bản mới của đơn vị',
+		'other'    => 'Thông tin khác',
+	);
 	?>
 	<section class="rd-card rd-syl-send" id="gui-tai-lieu" aria-labelledby="rd-sylsend-h">
-		<div class="rd-card-head"><h2 id="rd-sylsend-h"><span class="rd-ico" aria-hidden="true">⇪</span><?php echo esc_html( $has_plan ? 'Có tài liệu ôn tập mới hơn?' : 'Đã có tài liệu ôn tập của kỳ này?' ); ?></h2></div>
+		<div class="rd-card-head"><h2 id="rd-sylsend-h"><span class="rd-ico" aria-hidden="true">⇪</span>Bổ sung thông tin tin tuyển dụng</h2></div>
 		<div class="rd-card-body">
-			<p class="rd-muted">Hội đồng thường công bố nội dung ôn tập sau thông báo vài tuần. Nếu bạn thấy trước (ảnh chụp, PDF), gửi cho Công Viên Chức – quản trị kiểm tra, đối chiếu nguồn rồi dựng đề bám sát danh mục cho mọi người. Người gửi được duyệt có tên ở mục <a href="<?php echo esc_url( home_url( '/vinh-danh/#bao-tin' ) ); ?>">Người báo tin</a>.</p>
+			<p class="rd-muted"><?php echo esc_html( $has_plan ? 'Có tài liệu ôn tập mới hơn, lịch thi, danh sách dự thi hay văn bản mới của đơn vị?' : 'Bạn thấy tài liệu ôn tập, lịch thi, danh sách dự thi hay văn bản mới của đơn vị?' ); ?> Gửi ảnh chụp, tệp hoặc link cho Công Viên Chức. Ban biên tập đối chiếu nguồn rồi cập nhật trang tin cho mọi người. Người gửi được duyệt có tên ở mục <a href="<?php echo esc_url( home_url( '/vinh-danh/#bao-tin' ) ); ?>">Người báo tin</a> và được tặng thêm ngày gói tháng.</p>
 			<?php if ( ! $logged ) : ?>
-				<a class="rd-btn" href="<?php echo esc_url( add_query_arg( 'redirect_to', rawurlencode( (string) cvc_recruitment_url( (string) ( $recruitment['slug'] ?? '' ) ) . '#gui-tai-lieu' ), home_url( '/dang-nhap/' ) ) ); ?>">Đăng nhập để gửi tài liệu</a>
+				<a class="rd-btn" href="<?php echo esc_url( add_query_arg( 'redirect_to', rawurlencode( (string) cvc_recruitment_url( (string) ( $recruitment['slug'] ?? '' ) ) . '#gui-tai-lieu' ), home_url( '/dang-nhap/' ) ) ); ?>">Đăng nhập để gửi thông tin</a>
 			<?php else : ?>
 				<form class="rd-syl-form" data-syl-form enctype="multipart/form-data" novalidate>
 					<input type="hidden" name="action" value="cvc_syllabus_submit">
 					<input type="hidden" name="rid" value="<?php echo (int) $rid; ?>">
 					<?php wp_nonce_field( 'cvc_syllabus_submit', 'n', false ); ?>
-					<label for="rd-syl-files">Ảnh chụp / PDF / Word (tối đa 10 tệp, mỗi tệp ≤ 15MB)</label>
-					<input id="rd-syl-files" type="file" name="files[]" multiple accept=".jpg,.jpeg,.png,.webp,.heic,.pdf,.docx">
+					<label for="rd-syl-type">Loại thông tin</label>
+					<select id="rd-syl-type" name="info_type">
+						<?php foreach ( $types as $k => $l ) : ?><option value="<?php echo esc_attr( $k ); ?>"><?php echo esc_html( $l ); ?></option><?php endforeach; ?>
+					</select>
+					<label for="rd-syl-files">Ảnh chụp / PDF / Word / Excel (tối đa <span data-syl-max>10</span> tệp, mỗi tệp ≤ 15MB)</label>
+					<input id="rd-syl-files" type="file" name="files[]" multiple accept=".jpg,.jpeg,.png,.webp,.heic,.pdf,.docx,.doc,.xlsx,.xls">
 					<label for="rd-syl-url">Link nguồn (nếu có)</label>
 					<input id="rd-syl-url" type="url" name="source_url" placeholder="https://...">
-					<label for="rd-syl-note">Ghi chú (không bắt buộc)</label>
-					<input id="rd-syl-note" type="text" name="note" maxlength="300" placeholder="VD: ảnh chụp từ bảng tin của trường">
-					<button class="rd-btn" type="submit">Gửi tài liệu</button>
+					<label for="rd-syl-note" data-syl-notelbl>Ghi chú (không bắt buộc)</label>
+					<textarea id="rd-syl-note" name="note" maxlength="1500" rows="2" placeholder="VD: ảnh chụp từ bảng tin của trường; thi ngày 10/01 tại..."></textarea>
+					<button class="rd-btn" type="submit">Gửi thông tin</button>
 					<p class="rd-small" data-syl-msg aria-live="polite"></p>
 				</form>
 				<script>
-				(function(){var f=document.querySelector('[data-syl-form]');if(!f)return;var m=f.querySelector('[data-syl-msg]'),b=f.querySelector('button');
-				f.addEventListener('submit',function(e){e.preventDefault();var fl=f.querySelector('input[type=file]').files;if(!fl.length){m.textContent='Chọn ít nhất 1 tệp.';return;}if(fl.length>10){m.textContent='Tối đa 10 tệp.';return;}
-				b.disabled=true;m.textContent='Đang gửi...';fetch(<?php echo wp_json_encode( admin_url( 'admin-ajax.php' ) ); ?>,{method:'POST',body:new FormData(f),credentials:'same-origin'}).then(function(r){return r.json();}).then(function(j){m.textContent=(j&&j.data&&j.data.message)||(j&&j.success?'Đã gửi.':'Gửi chưa được, thử lại sau.');if(j&&j.success){f.reset();}}).catch(function(){m.textContent='Lỗi mạng, thử lại sau.';}).finally(function(){b.disabled=false;});});})();
+				(function(){var f=document.querySelector('[data-syl-form]');if(!f)return;var m=f.querySelector('[data-syl-msg]'),b=f.querySelector('button'),ty=f.querySelector('select'),mx=f.querySelector('[data-syl-max]'),nl=f.querySelector('[data-syl-notelbl]'),t0=Date.now();
+				function sync(){var s=ty.value==='syllabus';mx.textContent=s?'10':'5';nl.textContent=s?'Ghi chú (không bắt buộc)':'Nội dung (viết ngắn nếu không có tệp)';}ty.addEventListener('change',sync);sync();
+				f.addEventListener('submit',function(e){e.preventDefault();var fl=f.querySelector('input[type=file]').files,s=ty.value==='syllabus',note=f.note.value.trim(),url=f.source_url.value.trim();
+				if(s&&!fl.length){m.textContent='Chọn ít nhất 1 tệp.';return;}if(fl.length>(s?10:5)){m.textContent='Tối đa '+(s?10:5)+' tệp.';return;}if(!s&&!fl.length&&!note&&!url){m.textContent='Chọn tệp, dán link hoặc viết vài dòng.';return;}
+				var fd;if(s){fd=new FormData(f);}else{fd=new FormData();fd.append('action','cvc_fb_submit');fd.append('kind','recruitment_info');fd.append('reason',ty.value);fd.append('message',note+(url?'\nNguồn: '+url:''));fd.append('page_url',location.href);fd.append('t',String(Date.now()-t0));fd.append('ctx[recruitment_id]',f.rid.value);for(var i=0;i<fl.length;i++){fd.append('files[]',fl[i]);}}
+				b.disabled=true;m.textContent='Đang gửi...';fetch(<?php echo wp_json_encode( admin_url( 'admin-ajax.php' ) ); ?>,{method:'POST',body:fd,credentials:'same-origin'}).then(function(r){return r.json();}).then(function(j){m.textContent=(j&&j.data&&j.data.message)||(j&&j.success?'Đã gửi.':'Gửi chưa được, thử lại sau.');if(j&&j.success){f.reset();sync();}}).catch(function(){m.textContent='Lỗi mạng, thử lại sau.';}).finally(function(){b.disabled=false;});});})();
 				</script>
 			<?php endif; ?>
 		</div>
@@ -704,7 +722,7 @@ function cvc_ajax_syllabus_submit(): void {
 		array_filter(
 			array(
 				'source_url' => esc_url_raw( wp_unslash( (string) ( $_POST['source_url'] ?? '' ) ) ),
-				'note'       => sanitize_text_field( wp_unslash( (string) ( $_POST['note'] ?? '' ) ) ),
+				'note'       => mb_substr( sanitize_text_field( wp_unslash( (string) ( $_POST['note'] ?? '' ) ) ), 0, 500 ),
 			)
 		),
 		$files,

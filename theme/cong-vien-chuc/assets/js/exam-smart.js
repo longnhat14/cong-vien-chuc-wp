@@ -395,6 +395,8 @@
     $('#sx-clear').disabled = submitted || PRACTICE || !q.selected;
     if (PRACTICE) $('#sx-clear').title = 'Chế độ ôn tập: câu đã chọn không đổi được';
     $('#sx-flagBtn').textContent = q.flagged ? '⚑ Bỏ đánh dấu' : '⚑ Đánh dấu';
+    var rb = document.getElementById('sx-reportBtn'); // 26/12/2026: Báo sai câu đang xem (cvc-feedback.js)
+    if (rb) { rb.setAttribute('data-fb-id', q.id); rb.setAttribute('data-fb-label', String(q.text || '').slice(0, 200)); }
     grid($('#sx-grid')); grid($('#sx-largeGrid'), true);
     if (V2) v2Segs();
     if (mode === 'list') list();
