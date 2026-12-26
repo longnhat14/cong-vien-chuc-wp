@@ -753,3 +753,6 @@
 	body:has(.rd-mbar) .aic-launcher-copy{display:none!important}
 }
 .rd-fold>summary small{font-weight:normal;color:var(--m,#5a6c79);margin-left:6px}
+.rd-linkgrid>.rd-clamp-x{display:none!important}
+.rd-clamp-more{display:block;width:100%;margin:8px 0 4px;padding:10px 12px;border:1px dashed #b9c6ce;border-radius:11px;background:#f7fafb;color:#24506d;font:inherit;font-weight:bold;cursor:pointer}
+.rd-clamp-more:hover{background:#eef4f6}

@@ -538,3 +538,20 @@
 	try { saved = localStorage.getItem(key); } catch (e) {}
 	if (saved && sel.querySelector('option[value="' + saved + '"]')) { sel.value = saved; apply(saved, false); }
 })();
+
+/* 26/12/2026 (Claude) – danh sách dài (đề tự luận, văn bản cần đọc...) chỉ hiện 6 mục đầu + nút "Xem thêm N".
+   Mọi mục vẫn có trong HTML (Google đọc được); claude/ke-hoach-sap-xep-trang-tin-tuyen-dung.md nguyên tắc 5. */
+(function () {
+	'use strict';
+	var KEEP = 6;
+	document.querySelectorAll('.rd .rd-linkgrid').forEach(function (g) {
+		var items = Array.prototype.filter.call(g.children, function (a) { return a.tagName === 'A'; });
+		if (items.length <= KEEP + 2) { return; }
+		items.slice(KEEP).forEach(function (a) { a.classList.add('rd-clamp-x'); });
+		var b = document.createElement('button');
+		b.type = 'button'; b.className = 'rd-clamp-more';
+		b.textContent = 'Xem thêm ' + (items.length - KEEP) + ' mục ▾';
+		b.addEventListener('click', function () { items.forEach(function (a) { a.classList.remove('rd-clamp-x'); }); b.remove(); });
+		g.insertAdjacentElement('afterend', b);
+	});
+})();
