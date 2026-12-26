@@ -75,7 +75,7 @@ get_header();
 						$cvp_all = implode( "\n", array_filter( array( 'Ngân hàng: ' . (string) $tr['bank'], '' !== (string) $tr['account_number'] ? 'Số tài khoản: ' . (string) $tr['account_number'] : '', '' !== (string) $tr['account_name'] ? 'Chủ tài khoản: ' . (string) $tr['account_name'] : '', 'Số tiền: ' . (int) $tr['amount'], 'Nội dung: ' . (string) $tr['content'] ) ) );
 						?>
 						<div class="cvp-tools">
-							<button type="button" class="cvp-tool" data-cvp-save data-src="<?php echo esc_url( add_query_arg( array( 'action' => 'cvc_qr_img', 'code' => $code, 'nonce' => wp_create_nonce( 'cvc_qr_img' ) ), admin_url( 'admin-ajax.php' ) ) ); ?>" data-name="<?php echo esc_attr( 'QR-thanh-toan-' . $code . '.png' ); ?>">Lưu ảnh QR</button>
+							<button type="button" class="cvp-tool" data-cvp-save data-src="<?php echo esc_url( add_query_arg( array( 'action' => 'cvc_qr_img', 'code' => $code, 'nonce' => wp_create_nonce( 'cvc_qr_img' ) ), admin_url( 'admin-ajax.php' ) ) ); ?>" data-name="<?php echo esc_attr( 'QR-thanh-toan-' . $code . '.png' ); ?>" data-raw="<?php echo esc_url( (string) $tr['qr_url'] ); ?>">Lưu ảnh QR</button>
 							<button type="button" class="cvp-tool" data-cvp-copyall="<?php echo esc_attr( $cvp_all ); ?>">Sao chép thông tin chuyển khoản</button>
 						</div>
 						<p class="cvp-mhint">Đang dùng điện thoại? Lưu ảnh QR → mở app ngân hàng → Quét QR → chọn ảnh vừa lưu từ thư viện.</p>
@@ -188,7 +188,7 @@ get_header();
 	var box = document.querySelector('[data-cvp-status]');
 	var started = Date.now(), timer;
 	<?php echo function_exists( 'cvc_qr_tools_js' ) ? cvc_qr_tools_js() : ''; // phpcs:ignore WordPress.Security.EscapeOutput ?>
-	(function () { var sv = document.querySelector('[data-cvp-save]'); if (sv) { window.cvcQrTools.load(sv.getAttribute('data-src'), sv.getAttribute('data-name')); sv.addEventListener('click', function () { window.cvcQrTools.save(sv); }); }
+	(function () { var sv = document.querySelector('[data-cvp-save]'); if (sv) { window.cvcQrTools.load(sv.getAttribute('data-src'), sv.getAttribute('data-name'), sv.getAttribute('data-raw')); sv.addEventListener('click', function () { window.cvcQrTools.save(sv); }); }
 		var ca = document.querySelector('[data-cvp-copyall]'); if (ca) { ca.addEventListener('click', function () { window.cvcQrTools.copy(ca.getAttribute('data-cvp-copyall'), ca, 'Đã chép – dán vào app ngân hàng'); }); } })();
 	document.querySelectorAll('[data-cvp-copy]').forEach(function (b) {
 		b.addEventListener('click', function () {

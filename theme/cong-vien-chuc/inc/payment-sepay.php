@@ -48,6 +48,7 @@ function cvc_order_pay_url( array $result, string $back = '' ): string {
  * điện thoại mở bảng chia sẻ (Lưu hình ảnh vào thư viện), máy tính tải file PNG. Chỉ chủ đơn (token) lấy được.
  */
 add_action( 'wp_ajax_cvc_qr_img', 'cvc_ajax_qr_img' );
+add_action( 'wp_ajax_nopriv_cvc_qr_img', 'cvc_ajax_qr_img' ); // đăng nhập của site là token API, không phải tài khoản WP -> phải có nopriv (token vẫn được kiểm tra bên dưới).
 
 function cvc_ajax_qr_img(): void {
 	check_ajax_referer( 'cvc_qr_img', 'nonce' );
@@ -79,9 +80,9 @@ function cvc_ajax_qr_img(): void {
 
 /* JS dùng chung: lưu ảnh QR (tải trước khi mở để bảng chia sẻ trên iPhone không bị chặn) + sao chép. */
 function cvc_qr_tools_js(): string {
-	return 'window.cvcQrTools=window.cvcQrTools||{blob:null,name:"",load:function(u,n){var t=this;t.blob=null;t.name=n;t.url=u;fetch(u,{credentials:"same-origin"}).then(function(r){if(!r.ok)throw 0;return r.blob();}).then(function(b){if(t.url===u)t.blob=b;}).catch(function(){});},'
+	return 'window.cvcQrTools=window.cvcQrTools||{blob:null,name:"",load:function(u,n,raw){var t=this;t.blob=null;t.name=n;t.url=u;t.raw=raw||"";fetch(u,{credentials:"same-origin"}).then(function(r){if(!r.ok)throw 0;return r.blob();}).then(function(b){if(t.url===u)t.blob=b;}).catch(function(){});},'
 		. 'save:function(btn){var t=this,b=t.blob,ok=function(x){var o=btn.textContent;btn.textContent=x;setTimeout(function(){btn.textContent=o;},1800);};'
-		. 'if(!b){if(t.url)window.open(t.url,"_blank");return;}'
+		. 'if(!b){if(t.raw){window.open(t.raw,"_blank");ok("Nhấn giữ ảnh → Lưu ảnh");}return;}'
 		. 'var mob=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent),f=null;try{f=new File([b],t.name,{type:"image/png"});}catch(e){}'
 		. 'if(mob&&f&&navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:"Mã QR thanh toán"}).then(function(){ok("Đã lưu / chia sẻ");}).catch(function(){});return;}'
 		. 'var u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=t.name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u);},5000);ok("Đã tải ảnh");},'

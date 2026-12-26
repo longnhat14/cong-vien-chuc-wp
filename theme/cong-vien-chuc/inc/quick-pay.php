@@ -272,7 +272,7 @@ function cvc_qp_render( array $a ): void {
 					cur = { bank: d.bank, acc: d.account, name: d.name, amount: d.amount, content: d.content };
 					$('[data-qp-bank]').textContent = d.bank; $('[data-qp-acc]').textContent = d.account || ''; $('[data-qp-name]').textContent = d.name || '';
 					$('[data-qp-accrow]').hidden = !d.account; $('[data-qp-namerow]').hidden = !d.name; $('[data-qp-page]').href = d.page;
-					Q.load(C.ajax + '?action=cvc_qr_img&code=' + encodeURIComponent(d.code) + '&nonce=' + C.qrnonce, 'QR-thanh-toan-' + d.code + '.png');
+					Q.load(C.ajax + '?action=cvc_qr_img&code=' + encodeURIComponent(d.code) + '&nonce=' + C.qrnonce, 'QR-thanh-toan-' + d.code + '.png', d.qr);
 					step('pay'); deadline = Date.now() + LIMIT; clock(); clearInterval(tick); tick = setInterval(clock, 1000); clearTimeout(poll); watch(d.status);
 				}).catch(function () { busy = false; btn.removeAttribute('aria-busy'); err.textContent = 'Mất kết nối, vui lòng thử lại.'; err.hidden = false; });
 			});
