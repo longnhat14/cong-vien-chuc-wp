@@ -183,7 +183,7 @@ function cvc_render_candidate_kit( array $recruitment ): void {
 		<div class="space-y-3" id="mau-ho-so">
 			<h3 class="text-sm font-bold text-ink">Phiếu đăng ký dự tuyển - cách điền</h3>
 			<p class="text-xs text-ink-muted">Theo <?php echo esc_html( $form['basis'] ); ?>. Nộp đúng mẫu trong thông báo của cơ quan tuyển dụng nếu có khác biệt.</p>
-			<ol class="list-decimal pl-5 space-y-1.5 text-xs text-ink-2">
+			<ol class="list-decimal pl-5 space-y-1.5 text-xs text-ink-2" data-hs-check="<?php echo esc_attr( $slug ); ?>">
 				<li><strong class="text-ink">Vị trí việc làm và cơ quan dự tuyển:</strong> ghi đúng tên như trong thông báo/biểu chỉ tiêu. Vị trí tuyển chung cho nhiều cơ quan: ghi cơ quan có thứ tự ưu tiên cao nhất.</li>
 				<li><strong class="text-ink">Thông tin cá nhân:</strong> khớp với thẻ căn cước; số điện thoại và email phải dùng được để nhận thông báo.</li>
 				<li><strong class="text-ink">Văn bằng, chứng chỉ:</strong> ghi chuyên ngành theo <em>bảng điểm</em> và ngành đào tạo theo văn bằng; văn bằng còn giá trị tại thời điểm nộp phiếu (nếu được nộp giấy xác nhận thì phải nộp bản chính khi hoàn thiện hồ sơ).</li>
@@ -192,6 +192,20 @@ function cvc_render_candidate_kit( array $recruitment ): void {
 				<li><strong class="text-ink">Thứ tự ưu tiên (nguyện vọng):</strong> chỉ với vị trí tuyển chung - đăng ký ít nhất 1 cơ quan; cơ quan không ghi trong danh sách được hiểu là không đăng ký vào đó.</li>
 				<li><strong class="text-ink">Ký cam đoan:</strong> người đăng ký ký, ghi rõ họ tên; chịu trách nhiệm về thông tin đã khai.</li>
 			</ol>
+			<script>
+			/* 26/12/2026 (Claude, P3): biến 7 bước điền Phiếu thành danh sách tự kiểm tra – đánh dấu lưu trên máy này theo từng tin. */
+			(function () {
+				var ol = document.querySelector('[data-hs-check]'); if (!ol) return;
+				var key = 'cvc-hs-' + ol.getAttribute('data-hs-check'), done = {};
+				try { done = JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch (e) {}
+				var items = ol.querySelectorAll('li'), prog = document.createElement('p');
+				prog.className = 'cvc-hs-prog'; prog.setAttribute('aria-live', 'polite'); ol.insertAdjacentElement('afterend', prog);
+				ol.classList.add('cvc-hs-check'); ol.classList.remove('list-decimal');
+				var paint = function () { var n = 0; items.forEach(function (li, i) { li.classList.toggle('is-done', !!done[i]); li.setAttribute('aria-checked', done[i] ? 'true' : 'false'); if (done[i]) n++; }); prog.textContent = 'Đã tự kiểm tra ' + n + '/' + items.length + ' mục trên Phiếu' + (n === items.length ? ' – sẵn sàng nộp!' : ' (bấm vào từng mục để đánh dấu)'); };
+				items.forEach(function (li, i) { li.setAttribute('role', 'checkbox'); li.tabIndex = 0; var t = function () { done[i] = !done[i]; try { localStorage.setItem(key, JSON.stringify(done)); } catch (e) {} paint(); }; li.addEventListener('click', function (e) { if (e.target.closest('a')) return; t(); }); li.addEventListener('keydown', function (e) { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); t(); } }); });
+				paint();
+			})();
+			</script>
 			<div class="flex flex-wrap gap-2 text-xs">
 				<a href="<?php echo esc_url( get_theme_file_uri( '/assets/downloads/' . $form['file'] ) ); ?>" class="inline-flex items-center gap-2 px-4 py-2 bg-acc hover:bg-acc-deep text-white font-black rounded-xl"><i class="fa-solid fa-file-word" aria-hidden="true"></i> Tải Mẫu số 01 (.docx)</a>
 				<a href="<?php echo esc_url( cvc_documents_url() ); ?>" class="inline-flex items-center gap-2 px-4 py-2 bg-white hover:bg-acc-soft text-acc font-bold rounded-xl border border-acc-line">Kho tài liệu &amp; mẫu hồ sơ</a>

@@ -793,3 +793,19 @@
 	#rd-pos-table td[data-l="Điều kiện"]{grid-column:1/-1;grid-row:3;font-size:13.5px;color:#4a5a66;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 	.rd-table-wrap{overflow:visible}
 }
+
+/* ===== 26/12/2026 (Claude) – P3: nhóm vị trí theo cấp học, chip nguồn gộp, danh sách tự kiểm tra phiếu ===== */
+#rd-pos-table tr.rd-pos-lv th{padding:9px 12px;background:#eef4f6;color:#0b2238;font-size:13.5px;letter-spacing:.02em;text-transform:none;border-top:1px solid var(--line,#dfe6ea)}
+#rd-pos-table tr.rd-pos-lv th small{font-weight:normal;color:#5a6c79}
+.rd-hero a.rd-chip.is-src{color:#e6f0f2;text-decoration:none}
+.rd-hero a.rd-chip.is-src:hover{background:rgba(255,255,255,.16)}
+@media (max-width:760px){
+	#rd-pos-table tr.rd-pos-lv{display:block;padding:0;border-top:0}
+	#rd-pos-table tr.rd-pos-lv th{display:block;border-radius:8px;margin:10px 0 2px}
+}
+.cvc-hs-check li{list-style:none;position:relative;padding-left:26px;cursor:pointer}
+.cvc-hs-check li::before{content:"";position:absolute;left:0;top:2px;width:16px;height:16px;border:2px solid #9fb2bd;border-radius:4px;background:#fff}
+.cvc-hs-check li.is-done::before{background:#2f9e74;border-color:#2f9e74}
+.cvc-hs-check li.is-done::after{content:"✓";position:absolute;left:3px;top:0;color:#fff;font-size:12px;font-weight:bold}
+.cvc-hs-check li.is-done{color:#5a6c79}
+.cvc-hs-prog{margin:6px 0 0;font-size:13px;font-weight:bold;color:#24506d}

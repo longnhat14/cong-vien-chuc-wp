@@ -70,7 +70,8 @@
 	/* ---- Lọc bảng vị trí ---- */
 	var q = document.getElementById( 'rd-pos-q' );
 	var g = document.getElementById( 'rd-pos-g' );
-	var rows = root.querySelectorAll( '#rd-pos-table tbody tr' );
+	var rows = root.querySelectorAll( '#rd-pos-table tbody tr:not(.rd-pos-lv)' );
+	var lvRows = root.querySelectorAll( '#rd-pos-table tbody tr.rd-pos-lv' ); // 26/12/2026: dòng tiêu đề cấp học
 	var empty = document.getElementById( 'rd-pos-empty' );
 	function norm( s ) {
 		return ( s || '' ).toLowerCase().normalize( 'NFC' ).trim();
@@ -84,6 +85,7 @@
 			r.hidden = ! ok;
 			shown += ok ? 1 : 0;
 		} );
+		lvRows.forEach( function ( h ) { h.hidden = !! ( t || gv ); } );
 		if ( empty ) {
 			empty.hidden = shown > 0;
 		}

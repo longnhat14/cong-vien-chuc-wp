@@ -369,11 +369,14 @@ get_header();
 				<span class="rd-chip <?php echo esc_attr( $st_class ); ?>"><?php echo esc_html( $st_label ); ?></span>
 				<?php if ( $collected ) : ?>
 					<span class="rd-chip is-warn">Nguồn sưu tầm · cần xác nhận với cơ quan</span>
-				<?php elseif ( ! empty( $source_info['official'] ) ) : ?>
-					<span class="rd-chip">Nguồn chính thức của cơ quan</span>
 				<?php endif; ?>
-				<?php if ( $has_pdf ) : ?><span class="rd-chip">Có văn bản gốc PDF</span><?php endif; ?>
-				<?php if ( '' !== $doc_number ) : ?><span class="rd-chip">Số: <?php echo esc_html( $doc_number ); ?></span><?php endif; ?>
+				<?php
+				// 26/12/2026 (Claude, P3): gộp các nhãn nguồn thành 1 chip, bấm tới phần xác minh.
+				$rd_src_bits = array_filter( array( ! $collected && ! empty( $source_info['official'] ) ? '✓ Nguồn chính thức' : '', $has_pdf ? 'có PDF gốc' : '', '' !== $doc_number ? 'Số ' . $doc_number : '' ) );
+				if ( $rd_src_bits ) :
+					?>
+					<a class="rd-chip is-src" href="#xac-minh"><?php echo esc_html( implode( ' · ', $rd_src_bits ) ); ?></a>
+				<?php endif; ?>
 				<span class="rd-chip is-views" data-rd-views hidden>◉ <b></b> người đã xem</span>
 			</p>
 		</div>
@@ -741,8 +744,30 @@ get_header();
 					<table class="rd-table" id="rd-pos-table">
 						<thead><tr><th>Vị trí / mã</th><th>Nhóm</th><th class="is-num">Chỉ tiêu</th><th>Trình độ, chuyên ngành</th><th><span class="screen-reader-text">Thao tác</span></th></tr></thead>
 						<tbody>
-							<?php foreach ( $positions as $p ) : ?>
+							<?php
+							// 26/12/2026 (Claude, P3): nhóm vị trí theo cấp học (MN → TH → THCS → THPT → khác) khi tin có từ 2 cấp; giữ thứ tự gốc trong nhóm.
+							$rd_lv_name = array( 'MN' => 'Mầm non', 'TH' => 'Tiểu học', 'THCS' => 'THCS', 'THPT' => 'THPT', '' => 'Vị trí khác' );
+							$rd_pos_lv  = array();
+							foreach ( $positions as $pi => $p ) {
+								$rd_pos_lv[ $pi ] = function_exists( 'cvc_rd_level_of' ) ? cvc_rd_level_of( (string) ( $p['name'] ?? '' ) ) : '';
+							}
+							$rd_lv_used = array_unique( array_values( $rd_pos_lv ) );
+							$rd_lv_grp  = count( $rd_lv_used ) > 1;
+							$rd_pos_ord = array_keys( $positions );
+							if ( $rd_lv_grp ) {
+								$rank = array_flip( array_keys( $rd_lv_name ) );
+								usort( $rd_pos_ord, static fn ( $a, $b ) => ( ( $rank[ $rd_pos_lv[ $a ] ] ?? 9 ) <=> ( $rank[ $rd_pos_lv[ $b ] ] ?? 9 ) ) ?: ( $a <=> $b ) );
+							}
+							$rd_lv_last = null;
+							?>
+							<?php foreach ( $rd_pos_ord as $pi ) : $p = $positions[ $pi ]; ?>
 								<?php
+								if ( $rd_lv_grp && $rd_pos_lv[ $pi ] !== $rd_lv_last ) {
+									$rd_lv_last = $rd_pos_lv[ $pi ];
+									$rd_lv_rows = array_filter( $rd_pos_lv, static fn ( $l ) => $l === $rd_lv_last );
+									$rd_lv_q    = array_sum( array_map( static fn ( $k ) => (int) ( $positions[ $k ]['quantity'] ?? 0 ), array_keys( $rd_lv_rows ) ) );
+									echo '<tr class="rd-pos-lv"><th colspan="5">' . esc_html( $rd_lv_name[ $rd_lv_last ] ?? 'Vị trí khác' ) . ' <small>· ' . count( $rd_lv_rows ) . ' vị trí' . ( $rd_lv_q ? ' · ' . $rd_lv_q . ' chỉ tiêu' : '' ) . '</small></th></tr>';
+								}
 								$grp   = cvc_rd_pos_group( $p );
 								$cond  = implode( ' · ', array_filter( array( ! empty( $p['education_level'] ) ? cvc_rd_clip( (string) $p['education_level'], 60 ) : '', ! empty( $p['major_requirements'] ) ? cvc_rd_clip( (string) $p['major_requirements'], 110 ) : '' ) ) );
 								$is_me = $position && (int) ( $p['id'] ?? 0 ) === $pos_id;
