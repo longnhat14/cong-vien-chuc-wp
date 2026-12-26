@@ -119,6 +119,7 @@ function cvc_qp_render( array $a ): void {
 	$cfg = array(
 		'ajax'    => admin_url( 'admin-ajax.php' ),
 		'nonce'   => wp_create_nonce( 'cvc_qp' ),
+		'qrnonce' => wp_create_nonce( 'cvc_qr_img' ),
 		'feature' => $feature,
 		'back'    => $back,
 		'auto'    => (string) ( $a['auto'] ?? '' ),
@@ -150,11 +151,19 @@ function cvc_qp_render( array $a ): void {
 				<div class="qp-cdbox"><small>Thời gian còn lại</small><span class="qp-cd" data-qp-cd>05:00</span></div>
 				<div class="qp-pay">
 					<div class="qp-qrwrap"><img alt="Mã VietQR thanh toán" data-qp-qr width="260" height="260"><div class="qp-late" data-qp-late hidden><b>Đã quá 5 phút</b><button type="button" data-qp-more>Hiện lại mã QR</button></div></div>
+					<?php // 26/12/2026: đang làm bài trên điện thoại thì không quét được mã trên chính màn hình đó - lưu ảnh rồi quét từ thư viện, hoặc chép thông tin. ?>
+					<div class="qp-tools">
+						<button type="button" class="qp-tool" data-qp-save><i class="fa-solid fa-download" aria-hidden="true"></i> Lưu ảnh QR</button>
+						<button type="button" class="qp-tool" data-qp-copyall><i class="fa-regular fa-copy" aria-hidden="true"></i> Sao chép thông tin chuyển khoản</button>
+						<p class="qp-mhint">Đang dùng điện thoại? Bấm <b>Lưu ảnh QR</b> → mở app ngân hàng → <b>Quét QR</b> → chọn ảnh vừa lưu (biểu tượng ảnh/thư viện). Số tiền và nội dung tự điền.</p>
+					</div>
 					<div class="qp-info">
 						<dl>
-							<div><dt>Số tiền</dt><dd data-qp-amount></dd></div>
-							<div class="is-key"><dt>Nội dung</dt><dd><span data-qp-content></span> <button type="button" data-qp-copy>Sao chép</button></dd></div>
 							<div><dt>Ngân hàng</dt><dd data-qp-bank></dd></div>
+							<div data-qp-accrow><dt>Số tài khoản</dt><dd><span data-qp-acc></span> <button type="button" data-qp-cp="acc">Sao chép</button></dd></div>
+							<div data-qp-namerow><dt>Chủ tài khoản</dt><dd data-qp-name></dd></div>
+							<div><dt>Số tiền</dt><dd><span data-qp-amount></span> <button type="button" data-qp-cp="amount">Sao chép</button></dd></div>
+							<div class="is-key"><dt>Nội dung</dt><dd><span data-qp-content></span> <button type="button" data-qp-cp="content">Sao chép</button></dd></div>
 						</dl>
 						<p class="qp-wait"><i class="qp-spin" aria-hidden="true"></i> <span data-qp-msg>Đang chờ bạn chuyển khoản… trang tự cập nhật.</span></p>
 						<p class="qp-foot"><a href="#" data-qp-page target="_blank" rel="noopener">Mở trang thanh toán đầy đủ</a> · <a href="#" data-qp-back>Chọn gói khác</a></p>
@@ -191,6 +200,12 @@ function cvc_qp_render( array $a ): void {
 	.qp-pay{display:grid;grid-template-columns:260px minmax(0,1fr);gap:20px;align-items:start;margin-top:12px}
 	.qp-qrwrap{position:relative}.qp-qrwrap img{width:100%;height:auto;border-radius:14px;border:1px solid #e3e7e9;background:#fff}
 	.qp-qrwrap.is-late img{filter:blur(6px);opacity:.35}
+	.qp-tools{display:grid;gap:8px;margin-top:10px}
+	.qp-tool{width:100%;min-height:44px;padding:9px 14px;border-radius:999px;border:1px solid #cfd8dd;background:#f6f8f9;font:inherit;font-size:15px;font-weight:bold;color:#2c3e4a;cursor:pointer}
+	.qp-tool:hover{background:#eef3f5}
+	.qp-mhint{display:none;margin:2px 0 0;font-size:13px;line-height:1.45;color:#5a6c79}
+	@media (max-width:760px),(pointer:coarse){.qp-mhint{display:block}}
+	.qp-info dl>div[hidden]{display:none}
 	.qp-late{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
 	.qp-late[hidden]{display:none}
 	.qp-late button{border:0;border-radius:10px;padding:9px 14px;font:inherit;font-weight:bold;background:#0e645d;color:#fff;cursor:pointer}
@@ -232,7 +247,11 @@ function cvc_qp_render( array $a ): void {
 		}
 		$('[data-qp-more]').addEventListener('click', function () { deadline = Date.now() + LIMIT; clock(); });
 		$('[data-qp-back]').addEventListener('click', function (e) { e.preventDefault(); clearInterval(tick); clearTimeout(poll); step('pick'); });
-		$('[data-qp-copy]').addEventListener('click', function () { var b = this, v = $('[data-qp-content]').textContent; if (navigator.clipboard) { navigator.clipboard.writeText(v).then(function () { b.textContent = 'Đã chép'; setTimeout(function () { b.textContent = 'Sao chép'; }, 1500); }); } });
+		<?php echo function_exists( 'cvc_qr_tools_js' ) ? cvc_qr_tools_js() : ''; // phpcs:ignore WordPress.Security.EscapeOutput ?>
+		var Q = window.cvcQrTools, cur = {};
+		box.querySelectorAll('[data-qp-cp]').forEach(function (b) { b.addEventListener('click', function () { var k = b.getAttribute('data-qp-cp'); var v = k === 'amount' ? String(cur.amount || '') : String(cur[k] || ''); if (v) { Q.copy(v, b); } }); });
+		$('[data-qp-copyall]').addEventListener('click', function () { var t = ['Ngân hàng: ' + (cur.bank || '')]; if (cur.acc) { t.push('Số tài khoản: ' + cur.acc); } if (cur.name) { t.push('Chủ tài khoản: ' + cur.name); } t.push('Số tiền: ' + String(cur.amount || ''), 'Nội dung: ' + (cur.content || '')); Q.copy(t.join('\n'), this, 'Đã chép – dán vào app ngân hàng'); });
+		$('[data-qp-save]').addEventListener('click', function () { Q.save(this); });
 		function paid() { clearInterval(tick); step('done'); setTimeout(function () { location.href = C.back || location.href; }, 1500); }
 		function watch(url) {
 			fetch(url, { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (res) {
@@ -250,7 +269,10 @@ function cvc_qp_render( array $a ): void {
 					if (!res || !res.success) { err.textContent = (res && res.data && res.data.message) || 'Không tạo được đơn, vui lòng thử lại.'; err.hidden = false; return; }
 					var d = res.data; if (d.redirect) { location.href = d.redirect; return; }
 					$('[data-qp-qr]').src = d.qr; $('[data-qp-amount]').textContent = d.amount.toLocaleString('vi-VN') + ' ₫'; $('[data-qp-content]').textContent = d.content;
-					$('[data-qp-bank]').textContent = d.bank + (d.account ? ' · ' + d.account : '') + (d.name ? ' · ' + d.name : ''); $('[data-qp-page]').href = d.page;
+					cur = { bank: d.bank, acc: d.account, name: d.name, amount: d.amount, content: d.content };
+					$('[data-qp-bank]').textContent = d.bank; $('[data-qp-acc]').textContent = d.account || ''; $('[data-qp-name]').textContent = d.name || '';
+					$('[data-qp-accrow]').hidden = !d.account; $('[data-qp-namerow]').hidden = !d.name; $('[data-qp-page]').href = d.page;
+					Q.load(C.ajax + '?action=cvc_qr_img&code=' + encodeURIComponent(d.code) + '&nonce=' + C.qrnonce, 'QR-thanh-toan-' + d.code + '.png');
 					step('pay'); deadline = Date.now() + LIMIT; clock(); clearInterval(tick); tick = setInterval(clock, 1000); clearTimeout(poll); watch(d.status);
 				}).catch(function () { busy = false; btn.removeAttribute('aria-busy'); err.textContent = 'Mất kết nối, vui lòng thử lại.'; err.hidden = false; });
 			});

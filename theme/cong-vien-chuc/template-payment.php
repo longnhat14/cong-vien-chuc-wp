@@ -70,7 +70,15 @@ get_header();
 						<div class="cvp-late" data-cvp-late hidden><p>Đã quá 5 phút</p><button type="button" data-cvp-more>Hiện lại mã QR (thêm 5 phút)</button></div>
 						</div>
 						<p>Mở app ngân hàng → <b>Quét QR</b>. Số tiền và nội dung đã điền sẵn.</p>
-						<a class="cvp-dl" href="<?php echo esc_url( add_query_arg( 'download', 'true', (string) $tr['qr_url'] ) ); ?>" rel="nofollow noopener" target="_blank">Tải ảnh QR</a>
+						<?php
+						// 26/12/2026: lưu ảnh QR (điện thoại: bảng chia sẻ -> Lưu hình ảnh) + chép cả khối thông tin để dán vào app ngân hàng.
+						$cvp_all = implode( "\n", array_filter( array( 'Ngân hàng: ' . (string) $tr['bank'], '' !== (string) $tr['account_number'] ? 'Số tài khoản: ' . (string) $tr['account_number'] : '', '' !== (string) $tr['account_name'] ? 'Chủ tài khoản: ' . (string) $tr['account_name'] : '', 'Số tiền: ' . (int) $tr['amount'], 'Nội dung: ' . (string) $tr['content'] ) ) );
+						?>
+						<div class="cvp-tools">
+							<button type="button" class="cvp-tool" data-cvp-save data-src="<?php echo esc_url( add_query_arg( array( 'action' => 'cvc_qr_img', 'code' => $code, 'nonce' => wp_create_nonce( 'cvc_qr_img' ) ), admin_url( 'admin-ajax.php' ) ) ); ?>" data-name="<?php echo esc_attr( 'QR-thanh-toan-' . $code . '.png' ); ?>">Lưu ảnh QR</button>
+							<button type="button" class="cvp-tool" data-cvp-copyall="<?php echo esc_attr( $cvp_all ); ?>">Sao chép thông tin chuyển khoản</button>
+						</div>
+						<p class="cvp-mhint">Đang dùng điện thoại? Lưu ảnh QR → mở app ngân hàng → Quét QR → chọn ảnh vừa lưu từ thư viện.</p>
 					</section>
 					<section class="dz-card cvp-info">
 						<h2>Hoặc chuyển khoản thủ công</h2>
@@ -156,6 +164,8 @@ get_header();
 .cvp-grid{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:16px}
 .cvp-qr{text-align:center}.cvp-qr img{width:100%;max-width:300px;height:auto;margin:0 auto;background:#fff;border-radius:10px}
 .cvp-qr p{font-size:14px;margin:10px 0 6px}.cvp-dl{font-size:13px;font-weight:bold;color:var(--acc,#0e645d)}
+.cvp-tools{display:grid;gap:8px;margin-top:10px}.cvp-tool{width:100%;min-height:44px;padding:9px 14px;border-radius:999px;border:1px solid #cfd8dd;background:#f6f8f9;font:inherit;font-size:15px;font-weight:bold;color:#2c3e4a;cursor:pointer}.cvp-tool:hover{background:#eef3f5}
+.cvp-mhint{display:none;font-size:13px!important;color:#5a6c79}@media (max-width:760px),(pointer:coarse){.cvp-mhint{display:block}}
 .cvp-info h2,.cvp-order h2{font-size:16px;font-weight:900;margin:0 0 10px}
 .cvp-info dl{display:grid;gap:0}.cvp-info dl>div{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #e3e7e9}
 .cvp-info dt{color:#5d6870;font-size:14px;flex-shrink:0}.cvp-info dd{display:flex;align-items:center;gap:8px;font-weight:bold;text-align:right;word-break:break-all;margin:0}
@@ -177,6 +187,9 @@ get_header();
 	var cd = document.querySelector('[data-cvp-cd]'), late = document.querySelector('[data-cvp-late]'), qrbox = document.querySelector('.cvp-qrbox');
 	var box = document.querySelector('[data-cvp-status]');
 	var started = Date.now(), timer;
+	<?php echo function_exists( 'cvc_qr_tools_js' ) ? cvc_qr_tools_js() : ''; // phpcs:ignore WordPress.Security.EscapeOutput ?>
+	(function () { var sv = document.querySelector('[data-cvp-save]'); if (sv) { window.cvcQrTools.load(sv.getAttribute('data-src'), sv.getAttribute('data-name')); sv.addEventListener('click', function () { window.cvcQrTools.save(sv); }); }
+		var ca = document.querySelector('[data-cvp-copyall]'); if (ca) { ca.addEventListener('click', function () { window.cvcQrTools.copy(ca.getAttribute('data-cvp-copyall'), ca, 'Đã chép – dán vào app ngân hàng'); }); } })();
 	document.querySelectorAll('[data-cvp-copy]').forEach(function (b) {
 		b.addEventListener('click', function () {
 			var v = b.getAttribute('data-cvp-copy');
