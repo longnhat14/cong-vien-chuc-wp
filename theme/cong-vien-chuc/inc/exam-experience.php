@@ -62,7 +62,7 @@ function cvc_honor_css(): void {
 	$done = true;
 	?>
 	<style id="cvc-honor-css">
-	.cvc-honor,.cvc-hstrip,.cvc-xp{--hn-ivory:#fbf6e8;--hn-paper:#fffdf7;--hn-gold:#c9a03f;--hn-gold-dk:#8a6a1f;--hn-leaf:#7d8c3a;--hn-red:#9b2226;--hn-ink:#33260f;--hn-mute:#6f5f42;--hn-line:#e3cf98}
+	.cvc-honor,.cvc-hstrip,.cvc-xp,.cvc-pledge{--hn-ivory:#fbf6e8;--hn-paper:#fffdf7;--hn-gold:#c9a03f;--hn-gold-dk:#8a6a1f;--hn-leaf:#7d8c3a;--hn-red:#9b2226;--hn-ink:#33260f;--hn-mute:#6f5f42;--hn-line:#e3cf98}
 	.cvc-honor{position:relative;background:linear-gradient(180deg,var(--hn-paper),var(--hn-ivory));border:1px solid var(--hn-line);border-radius:18px;padding:22px 20px 18px;color:var(--hn-ink);box-shadow:inset 0 0 0 4px var(--hn-paper),inset 0 0 0 5px var(--hn-line);text-align:center;overflow:hidden}
 	.cvc-honor::before{content:"";position:absolute;inset:0;background:radial-gradient(120% 60% at 50% 0,rgba(201,160,63,.16),transparent 60%);pointer-events:none}
 	.cvc-honor-crest{display:block;margin:0 auto 4px}
@@ -82,7 +82,7 @@ function cvc_honor_css(): void {
 	.cvc-honor-stats{margin:0 0 12px;font-size:13.5px;color:var(--hn-mute)}.cvc-honor-stats b{color:var(--hn-ink)}
 	.cvc-honor-empty{margin:4px auto 14px;max-width:60ch;font-size:15px;line-height:1.6;color:var(--hn-ink);font-family:"Noto Serif","Times New Roman",Georgia,serif;font-style:italic}
 	.cvc-honor-cta{display:flex;flex-wrap:wrap;gap:8px 14px;justify-content:center;align-items:center}
-	.cvc-honor-btn{display:inline-block;padding:10px 18px;border-radius:999px;background:linear-gradient(180deg,#a8282d,var(--hn-red));color:#fff!important;font-weight:800;text-decoration:none;box-shadow:0 2px 0 rgba(0,0,0,.12)}
+	.cvc-honor-btn{display:inline-block;padding:10px 18px;border-radius:999px;background-color:#9b2226;background-image:linear-gradient(180deg,#a8282d,var(--hn-red,#9b2226));color:#fff!important;font-weight:800;text-decoration:none;box-shadow:0 2px 0 rgba(0,0,0,.12)}
 	.cvc-honor-btn:hover{filter:brightness(1.06)}.cvc-honor-btn:focus-visible,.cvc-honor-link:focus-visible{outline:3px solid var(--hn-gold);outline-offset:2px}
 	.cvc-honor-link{font-weight:700;color:var(--hn-gold-dk)!important}
 	.cvc-honor-note{margin:10px 0 0;font-size:12px;color:var(--hn-mute)}
