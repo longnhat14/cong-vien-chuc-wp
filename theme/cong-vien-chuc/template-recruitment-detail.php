@@ -849,8 +849,13 @@ get_header();
 				<?php foreach ( (array) ( $rd_tp['facts'] ?? array() ) as $f ) : ?><li><?php echo esc_html( (string) $f['text'] ); ?> <small>(<?php echo esc_html( (string) $f['source'] ); ?>)</small></li><?php endforeach; ?>
 			</ul>
 			<?php if ( ! empty( $rd_tp['unknown'] ) ) : ?><p class="rd-small rd-muted"><?php echo esc_html( (string) $rd_tp['unknown'] ); ?></p><?php endif; ?>
+			<?php if ( 'sets' === ( $rd_tp['mode'] ?? '' ) ) : // 26/12/2026: bốc 01 đề 3 câu của vị trí (VD Khương Đình), giờ thi theo cấp học. ?>
+			<p>Chọn vị trí, bốc 1 đề luyện của vị trí, <?php echo (int) $rd_tp['prep']; ?> phút chuẩn bị không mở tài liệu, rồi trình bày liền cả 3 câu theo đồng hồ từng phần trong đúng thời gian của cấp học, tự chấm và quay video để xem lại. Miễn phí, không cần đăng nhập.</p>
+			<p><a class="rd-btn is-gold" href="<?php echo esc_url( cvc_tp_url( (string) $rd_tp['key'] ) ); ?>">Vào phòng tập giảng – chọn vị trí và bốc đề</a></p>
+			<?php else : ?>
 			<p>Bốc thăm nội dung đúng lớp, <?php echo (int) $rd_tp['prep']; ?> phút điền phiếu chuẩn bị, <?php echo (int) $rd_tp['teach']; ?> phút giảng theo đồng hồ từng hoạt động, tự chấm theo phiếu 100 điểm. Miễn phí, không cần đăng nhập.</p>
 			<p><a class="rd-btn is-gold" href="<?php echo esc_url( cvc_tp_url( (string) $rd_tp['key'] ) ); ?>">Vào phòng tập giảng – thi thử trọn <?php echo (int) $rd_tp['prep'] + (int) $rd_tp['teach']; ?> phút</a></p>
+			<?php endif; ?>
 		</section>
 		<?php
 	endif;
