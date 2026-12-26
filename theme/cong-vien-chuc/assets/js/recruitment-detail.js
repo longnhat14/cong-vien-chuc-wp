@@ -433,6 +433,9 @@
 		var setRound = function (r) {
 			hub.querySelectorAll('[data-rd-round]').forEach(function (b) { var on = b.getAttribute('data-rd-round') === r; b.classList.toggle('is-on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
 			hub.querySelectorAll('[data-rd-rpanel]').forEach(function (p) { p.hidden = p.getAttribute('data-rd-rpanel') !== r; });
+			// Chấm số của vòng đang xem tô màu chính, vòng kia màu xám.
+			hub.querySelectorAll('[data-rd-round]').forEach(function (b) { var c = b.querySelector('.rd-cnt'); if (c && !c.classList.contains('is-zero')) { c.classList.toggle('is-cur', b.getAttribute('data-rd-round') === r); } });
+			hub.querySelectorAll('.rd-chip .rd-cnt').forEach(function (c) { var t = c.querySelector('i'); if (t && !c.classList.contains('is-zero')) { c.classList.toggle('is-cur', t.textContent === (r === 'r1' ? 'V1' : 'V2')); } });
 		};
 		window.cvcRdRound = setRound;
 		hub.addEventListener('click', function (e) {
