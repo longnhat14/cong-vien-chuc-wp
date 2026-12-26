@@ -37,6 +37,7 @@ function cvc_account_sections(): array {
 		'chung-chi'         => 'certificates',
 		'bao-mat'           => 'security',
 		'moi-ban-be'        => 'referral',
+		'cong-tac-vien'     => 'partner', // 26/12/2026 Không gian cộng tác viên
 	);
 }
 

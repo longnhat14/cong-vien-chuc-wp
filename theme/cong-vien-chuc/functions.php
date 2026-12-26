@@ -145,6 +145,7 @@ require_once __DIR__ . '/inc/study-diff.php'; // Chỉ ôn phần chênh lệch 
 require_once __DIR__ . '/inc/purchases.php'; // Quyền đã mua: trang thanh toán thành công + tài khoản (24/12/2026)
 require_once __DIR__ . '/inc/teaching-practice.php'; // Phòng tập giảng 30 phút (22/12/2026)
 require_once __DIR__ . '/inc/mentoring.php'; // Giáo viên góp ý bài tập giảng (23/12/2026, M1)
+require_once __DIR__ . '/inc/partner/workspace.php'; // 26/12/2026: Không gian cộng tác viên /tai-khoan/cong-tac-vien/
 require_once __DIR__ . '/inc/partner-recruit.php'; // Tin tuyển cộng tác viên CVC (23/12/2026, R1)
 require_once __DIR__ . '/inc/featured.php'; // Ứng viên tiêu biểu tháng (23/12/2026, V1)
 require_once __DIR__ . '/inc/guest-cache.php'; // Cache trang cho khách ở tầng LiteSpeed (11/12/2026)

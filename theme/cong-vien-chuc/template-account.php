@@ -53,6 +53,7 @@ $section_titles = array(
 	'profile'              => 'Hồ sơ cá nhân',
 	'security'             => 'Bảo mật & đăng nhập',
 	'referral'             => 'Mời bạn bè',
+	'partner'              => 'Không gian cộng tác viên',
 );
 
 $section_fa_icons = array(
@@ -71,6 +72,7 @@ $section_fa_icons = array(
 	'certificates'         => 'fa-award',
 	'security'             => 'fa-shield-halved',
 	'referral'             => 'fa-user-plus',
+	'partner'              => 'fa-feather-pointed',
 );
 
 cvc_seo_set_title( ( $section_titles[ $section ] ?? 'Tài khoản' ) . ' — Công Viên Chức' );
@@ -170,10 +172,14 @@ get_header();
 			<?php if ( $cvc_emp ) : ?>
 				<p class="dz-notice">Bạn đang ở khu <b>học tập</b>. Quản lý tin tuyển dụng của <b><?php echo esc_html( (string) $cvc_emp['name'] ); ?></b>: <a class="font-bold" href="<?php echo esc_url( home_url( '/don-vi/' ) ); ?>">Vào trang đơn vị &rarr;</a></p>
 			<?php endif; ?>
+			<?php if ( 'partner' === $section ) : // 26/12/2026: Không gian cộng tác viên có đầu trang riêng ?>
+				<?php cvc_pw_render(); ?>
+			<?php else : ?>
 			<?php cvc_account_section_head( (string) $section_titles[ $section ], (string) ( $section_fa_icons[ $section ] ?? 'fa-circle' ), (string) ( $section_desc[ $section ] ?? '' ), $section_act ); ?>
 			<div class="ax-panel cvc-account-section-wrapper space-y-4">
 				<?php require get_theme_file_path( '/inc/account-sections/' . $section . '.php' ); ?>
 			</div>
+			<?php endif; ?>
 		</div>
 	</div>
 </div>

@@ -26,51 +26,58 @@ function cvc_admin_render_mentors(): void {
 	$tiers  = (array) ( $data['tiers'] ?? array() );
 	$labels = array( 'pending' => 'Chờ duyệt', 'active' => 'Đang nhận lượt', 'paused' => 'Tạm dừng', 'rejected' => 'Từ chối' );
 	$inp    = cvc_admin_input_class();
+	// 26/12/2026: giao diện quản trị mới (hero + chỉ số + tab) – dữ liệu lượt dùng chung cho chỉ số, tab Lượt và tab Chất lượng.
+	$bres   = cvc_admin_can( 'order.view' ) ? cvc_admin_api_get( '/api/admin/mentor-bookings' ) : array( 'ok' => false );
+	$brows  = ! empty( $bres['ok'] ) ? (array) ( $bres['data']['data'] ?? array() ) : array();
+	$k_open = count( array_filter( $brows, static fn ( $b ) => in_array( $b['status'], array( 'paid', 'assigned', 'scheduled' ), true ) ) );
+	$k_wait = count( array_filter( $brows, static fn ( $b ) => 'paid' === $b['status'] ) );
+	$k_done = array_values( array_filter( $brows, static fn ( $b ) => 'done' === $b['status'] ) );
+	$k_rev  = array_sum( array_map( static fn ( $b ) => 'cancelled' === $b['status'] ? 0 : (int) $b['price'], $brows ) );
+	$rated  = array_values( array_filter( array_map( static fn ( $b ) => $b['rating'] ?? null, $k_done ), static fn ( $v ) => null !== $v ) );
+	$k_star = $rated ? round( array_sum( $rated ) / count( $rated ), 1 ) : null;
+	$sw     = array( 'async_enabled' => 'A · chấm video', 'live_enabled' => 'B · gọi 1-1', 'panel_enabled' => 'B3 · hội đồng', 'coach_enabled' => 'C · thủ khoa', 'recruit_enabled' => 'Tin tuyển CTV' );
+	cvc_amx_styles();
 	?>
-	<header>
-		<h1 class="text-2xl font-black text-ink">Giáo viên góp ý bài tập giảng</h1>
-		<p class="text-sm text-ink-muted">A = người tập gửi video để giáo viên chấm; B = gọi 1-1 qua Meet/Zoom. Người tập trả theo lượt. Nút chỉ hiện cho người tập khi: công tắc bật + cổng thanh toán đã cấu hình + có giáo viên đang nhận lượt đúng hạng, đúng môn-cấp. Nhân viên đăng nhập luôn xem trước được. Trang đăng ký cho giáo viên: <a class="underline" href="<?php echo esc_url( cvc_mt_url() ); ?>" target="_blank" rel="noopener">/dang-ky-giao-vien-gop-y/</a>. Kế hoạch: claude/ke-hoach-giao-vien-gop-y-tap-giang.md.</p>
-	</header>
+	<div class="amx" data-amx>
+	<section class="amx-hero">
+		<div class="amx-hero-glow" aria-hidden="true"></div>
+		<div class="amx-hero-top">
+			<div>
+				<p class="amx-eyebrow"><i class="fa-solid fa-gem" aria-hidden="true"></i> Quản trị · Cộng tác viên chuyên môn</p>
+				<h1>Giáo viên góp ý &amp; thủ khoa hướng dẫn</h1>
+				<p class="amx-sub">Duyệt hồ sơ, theo dõi lượt dịch vụ, kiểm soát chất lượng phiếu nhận xét và chi trả thù lao – một nơi.</p>
+			</div>
+			<div class="amx-sw">
+				<?php foreach ( $sw as $k => $l ) : $on = ! empty( $cfg[ $k ] ); ?><span class="<?php echo $on ? 'is-on' : ''; ?>"><i aria-hidden="true"></i><?php echo esc_html( $l ); ?> <b><?php echo $on ? 'BẬT' : 'TẮT'; ?></b></span><?php endforeach; ?>
+				<span class="<?php echo ! empty( $data['payment_ready'] ) ? 'is-on' : 'is-warn'; ?>"><i aria-hidden="true"></i>Cổng thanh toán <b><?php echo ! empty( $data['payment_ready'] ) ? 'SẴN SÀNG' : 'CHƯA CẤU HÌNH'; ?></b></span>
+			</div>
+		</div>
+		<div class="amx-kpis">
+			<a class="amx-kpi" href="<?php echo esc_url( cvc_amt_url( 'pending' ) ); ?>#ho-so"><i class="fa-solid fa-user-clock" aria-hidden="true"></i><span><b data-amx-count="<?php echo (int) ( $counts['pending'] ?? 0 ); ?>"><?php echo (int) ( $counts['pending'] ?? 0 ); ?></b><small>Hồ sơ chờ duyệt</small></span></a>
+			<a class="amx-kpi" href="<?php echo esc_url( cvc_amt_url( 'active' ) ); ?>#ho-so"><i class="fa-solid fa-user-check" aria-hidden="true"></i><span><b data-amx-count="<?php echo (int) ( $counts['active'] ?? 0 ); ?>"><?php echo (int) ( $counts['active'] ?? 0 ); ?></b><small>Đang nhận lượt</small></span></a>
+			<a class="amx-kpi<?php echo $k_wait ? ' is-alert' : ''; ?>" href="#luot" data-amx-go="luot"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i><span><b data-amx-count="<?php echo (int) $k_open; ?>"><?php echo (int) $k_open; ?></b><small>Lượt đang mở<?php echo $k_wait ? ' · ' . (int) $k_wait . ' chưa xếp người' : ''; ?></small></span></a>
+			<a class="amx-kpi" href="#chat-luong" data-amx-go="chat-luong"><i class="fa-solid fa-circle-check" aria-hidden="true"></i><span><b data-amx-count="<?php echo count( $k_done ); ?>"><?php echo count( $k_done ); ?></b><small>Lượt hoàn thành</small></span></a>
+			<div class="amx-kpi"><i class="fa-solid fa-sack-dollar" aria-hidden="true"></i><span><b><?php echo esc_html( number_format( $k_rev, 0, ',', '.' ) ); ?> ₫</b><small>Doanh thu lượt đã trả (100 lượt gần nhất)</small></span></div>
+			<div class="amx-kpi"><i class="fa-solid fa-star" aria-hidden="true"></i><span><b><?php echo null !== $k_star ? esc_html( number_format( $k_star, 1, ',', '' ) ) . '<em>/5</em>' : '—'; ?></b><small><?php echo $rated ? count( $rated ) . ' lượt chấm sao' : 'Chưa có lượt chấm sao'; ?></small></span></div>
+		</div>
+	</section>
 	<?php cvc_ingestion_tabs( 'giao-vien-gop-y' ); ?>
 	<?php if ( ! $res['ok'] ) : ?>
 		<div class="dz-card text-sm text-red-700"><?php echo esc_html( cvc_admin_error_message( $res ) ); ?></div>
+		</div>
 		<?php return; ?>
 	<?php endif; ?>
+	<nav class="amx-tabs" role="tablist">
+		<a href="#ho-so" data-amx-tab="ho-so"><i class="fa-solid fa-id-card" aria-hidden="true"></i> Hồ sơ cộng tác viên<?php echo ! empty( $counts['pending'] ) ? '<em>' . (int) $counts['pending'] . '</em>' : ''; ?></a>
+		<a href="#luot" data-amx-tab="luot"><i class="fa-solid fa-calendar-check" aria-hidden="true"></i> Lượt dịch vụ<?php echo $k_open ? '<em>' . (int) $k_open . '</em>' : ''; ?></a>
+		<a href="#chat-luong" data-amx-tab="chat-luong"><i class="fa-solid fa-award" aria-hidden="true"></i> Chất lượng nhận xét</a>
+		<a href="#chi-tra" data-amx-tab="chi-tra"><i class="fa-solid fa-wallet" aria-hidden="true"></i> Chi trả thù lao</a>
+		<a href="#cau-hinh" data-amx-tab="cau-hinh"><i class="fa-solid fa-sliders" aria-hidden="true"></i> Công tắc &amp; giá</a>
+		<i class="amx-ink" aria-hidden="true"></i>
+	</nav>
 
-	<?php if ( empty( $data['payment_ready'] ) ) : ?>
-		<div class="dz-card text-sm bg-amber-50">Cổng thanh toán (SePay / VNPay) <b>chưa cấu hình</b> – bật công tắc cũng chưa hiện nút cho người tập.</div>
-	<?php endif; ?>
-
-	<?php if ( cvc_admin_can( 'settings.update' ) ) : ?>
-	<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="dz-card space-y-3 text-sm">
-		<?php wp_nonce_field( 'cvc_admin_mtcfg' ); ?><input type="hidden" name="action" value="cvc_admin_mtcfg">
-		<b class="text-base">Công tắc và giá</b>
-		<div class="flex flex-wrap gap-4">
-			<label class="flex items-center gap-2"><input type="checkbox" name="async_enabled" value="1" <?php checked( ! empty( $cfg['async_enabled'] ) ); ?>> Bật A – chấm video</label>
-			<label class="flex items-center gap-2"><input type="checkbox" name="live_enabled" value="1" <?php checked( ! empty( $cfg['live_enabled'] ) ); ?>> Bật B – gọi 1-1</label>
-			<label class="flex items-center gap-2"><input type="checkbox" name="panel_enabled" value="1" <?php checked( ! empty( $cfg['panel_enabled'] ) ); ?>> Bật B3 – hội đồng 3 giám khảo (giá = B × 3)</label>
-			<label class="flex items-center gap-2"><input type="checkbox" name="coach_enabled" value="1" <?php checked( ! empty( $cfg['coach_enabled'] ) ); ?>> Bật C – thủ khoa hướng dẫn ôn vòng 1</label>
-		</div>
-		<label class="flex items-center gap-2 bg-amber-50 rounded-lg p-2"><input type="checkbox" name="recruit_enabled" value="1" <?php checked( ! empty( $cfg['recruit_enabled'] ) ); ?>> <span><b>Hiện tin tuyển cộng tác viên</b> (<a class="underline" href="<?php echo esc_url( function_exists( 'cvc_pr_url' ) ? cvc_pr_url() : home_url( '/tuyen-dung/cong-tac-vien-cong-vien-chuc/' ) ); ?>" target="_blank" rel="noopener">/tuyen-dung/cong-tac-vien-cong-vien-chuc/</a>) – thẻ nổi bật ở trang tuyển dụng, tin giáo viên, phòng tập giảng; bật/tắt tự báo Google<?php echo ! empty( $cfg['recruit_since'] ) ? ' · đăng từ ' . esc_html( (string) $cfg['recruit_since'] ) : ''; ?>.</span></label>
-		<div class="overflow-x-auto"><table class="text-sm"><thead><tr><th class="text-left pr-3">Hạng</th><th class="text-left pr-3">A – chấm video (₫)</th><th class="text-left">B – gọi 1-1 (₫)</th></tr></thead><tbody>
-		<?php foreach ( $tiers as $k => $l ) : ?>
-			<tr><td class="pr-3 py-1"><?php echo esc_html( (string) $l ); ?></td>
-				<td class="pr-3"><input type="number" min="10000" max="5000000" step="1000" name="prices[async][<?php echo esc_attr( $k ); ?>]" value="<?php echo (int) ( $cfg['prices']['async'][ $k ] ?? 0 ); ?>" class="<?php echo esc_attr( $inp ); ?>" style="max-width:150px"></td>
-				<td><input type="number" min="10000" max="5000000" step="1000" name="prices[live][<?php echo esc_attr( $k ); ?>]" value="<?php echo (int) ( $cfg['prices']['live'][ $k ] ?? 0 ); ?>" class="<?php echo esc_attr( $inp ); ?>" style="max-width:150px"></td></tr>
-		<?php endforeach; ?>
-		</tbody></table></div>
-		<div class="flex flex-wrap gap-4">
-			<label>Giá C – buổi với thủ khoa (₫) <input type="number" min="10000" max="5000000" step="1000" name="coach_price" value="<?php echo (int) ( $cfg['prices']['coach']['thu_khoa'] ?? 299000 ); ?>" class="<?php echo esc_attr( $inp ); ?>" style="max-width:130px"></label>
-			<label>Giáo viên nhận (%) <input type="number" min="0" max="100" name="teacher_share" value="<?php echo (int) ( $cfg['teacher_share'] ?? 70 ); ?>" class="<?php echo esc_attr( $inp ); ?>" style="max-width:90px"></label>
-			<label>Hạn chấm video (giờ) <input type="number" min="12" max="168" name="review_hours" value="<?php echo (int) ( $cfg['review_hours'] ?? 48 ); ?>" class="<?php echo esc_attr( $inp ); ?>" style="max-width:90px"></label>
-			<label>Huỷ gọi 1-1 được hoàn tiền nếu trước (giờ) <input type="number" min="1" max="72" name="cancel_hours" value="<?php echo (int) ( $cfg['cancel_hours'] ?? 12 ); ?>" class="<?php echo esc_attr( $inp ); ?>" style="max-width:90px"></label>
-		</div>
-		<p class="text-ink-muted">Giá ghi vào đơn lúc mua – đổi giá không ảnh hưởng đơn đã mua. Mỗi lần lưu có ghi nhật ký.</p>
-		<button class="px-3 py-1.5 rounded-xl font-bold bg-acc text-white">Lưu cấu hình</button>
-	</form>
-	<?php endif; ?>
-
-	<nav class="flex flex-wrap gap-2 text-sm">
+	<section class="amx-pane" data-amx-pane="ho-so">
+	<nav class="amx-seg">
 		<?php foreach ( $labels as $k => $l ) : ?>
 			<a href="<?php echo esc_url( cvc_amt_url( $k ) ); ?>" class="px-3 py-1.5 rounded-xl font-bold border <?php echo $k === $status ? 'bg-acc-soft text-acc border-acc-line' : 'bg-white text-ink-2 border-slate-300'; ?>"><?php echo esc_html( $l . ' (' . (int) ( $counts[ $k ] ?? 0 ) . ')' ); ?></a>
 		<?php endforeach; ?>
@@ -79,7 +86,7 @@ function cvc_admin_render_mentors(): void {
 		<div class="dz-card text-sm text-ink-muted">Không có hồ sơ nào trong mục này.</div>
 	<?php endif; ?>
 	<?php foreach ( (array) ( $data['items'] ?? array() ) as $m ) : ?>
-		<article class="dz-card space-y-2 text-sm">
+		<article class="dz-card amx-person space-y-2 text-sm">
 			<div class="flex flex-wrap justify-between gap-2"><b class="text-base"><?php echo esc_html( (string) $m['full_name'] ); ?></b><span class="text-ink-muted">Gửi <?php echo esc_html( (string) $m['created'] ); ?> · tài khoản <?php echo esc_html( (string) $m['account_name'] . ' <' . (string) $m['account_email'] . '>' ); ?></span></div>
 			<?php $is_tk = 'thu_khoa' === ( $m['role'] ?? 'giao_vien' ); $ach = (array) ( $m['achievement'] ?? array() ); ?>
 			<p><b class="px-2 py-0.5 rounded-full text-xs <?php echo $is_tk ? 'bg-amber-100 text-amber-900' : 'bg-sky-100 text-sky-900'; ?>"><?php echo $is_tk ? 'Thủ khoa / điểm cao vòng 1' : 'Giáo viên'; ?></b> <?php echo esc_html( (string) $m['organization'] ); ?><?php echo ! empty( $m['google_email'] ) ? ' · Email Google: ' . esc_html( (string) $m['google_email'] ) : ''; ?></p>
@@ -113,24 +120,69 @@ function cvc_admin_render_mentors(): void {
 			<?php endif; ?>
 		</article>
 	<?php endforeach; ?>
+	</section>
+	<section class="amx-pane" data-amx-pane="luot" hidden>
+		<?php cvc_admin_render_mentor_bookings( $bres ); // 24/12/2026 M2 ?>
+	</section>
+	<section class="amx-pane" data-amx-pane="chat-luong" hidden>
+		<?php cvc_amx_quality( $k_done ); ?>
+	</section>
+	<section class="amx-pane" data-amx-pane="chi-tra" hidden>
+		<?php cvc_admin_render_mentor_payouts(); // 24/12/2026 M5 ?>
+	</section>
+	<section class="amx-pane" data-amx-pane="cau-hinh" hidden>
+		<?php if ( empty( $data['payment_ready'] ) ) : ?>
+			<div class="dz-card text-sm bg-amber-50">Cổng thanh toán (SePay / VNPay) <b>chưa cấu hình</b> – bật công tắc cũng chưa hiện nút cho người tập.</div>
+		<?php endif; ?>
+		<p class="amx-hint">A = người tập gửi video để giáo viên chấm; B = gọi 1-1 qua Meet/Zoom; B3 = hội đồng 3 giám khảo; C = thủ khoa hướng dẫn ôn vòng 1. Nút chỉ hiện cho người tập khi: công tắc bật + cổng thanh toán đã cấu hình + có cộng tác viên đang nhận lượt đúng hạng, đúng môn-cấp.</p>
+	<?php if ( cvc_admin_can( 'settings.update' ) ) : ?>
+	<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="dz-card space-y-3 text-sm">
+		<?php wp_nonce_field( 'cvc_admin_mtcfg' ); ?><input type="hidden" name="action" value="cvc_admin_mtcfg">
+		<b class="text-base">Công tắc và giá</b>
+		<div class="flex flex-wrap gap-4">
+			<label class="flex items-center gap-2"><input type="checkbox" name="async_enabled" value="1" <?php checked( ! empty( $cfg['async_enabled'] ) ); ?>> Bật A – chấm video</label>
+			<label class="flex items-center gap-2"><input type="checkbox" name="live_enabled" value="1" <?php checked( ! empty( $cfg['live_enabled'] ) ); ?>> Bật B – gọi 1-1</label>
+			<label class="flex items-center gap-2"><input type="checkbox" name="panel_enabled" value="1" <?php checked( ! empty( $cfg['panel_enabled'] ) ); ?>> Bật B3 – hội đồng 3 giám khảo (giá = B × 3)</label>
+			<label class="flex items-center gap-2"><input type="checkbox" name="coach_enabled" value="1" <?php checked( ! empty( $cfg['coach_enabled'] ) ); ?>> Bật C – thủ khoa hướng dẫn ôn vòng 1</label>
+		</div>
+		<label class="flex items-center gap-2 bg-amber-50 rounded-lg p-2"><input type="checkbox" name="recruit_enabled" value="1" <?php checked( ! empty( $cfg['recruit_enabled'] ) ); ?>> <span><b>Hiện tin tuyển cộng tác viên</b> (<a class="underline" href="<?php echo esc_url( function_exists( 'cvc_pr_url' ) ? cvc_pr_url() : home_url( '/tuyen-dung/cong-tac-vien-cong-vien-chuc/' ) ); ?>" target="_blank" rel="noopener">/tuyen-dung/cong-tac-vien-cong-vien-chuc/</a>) – thẻ nổi bật ở trang tuyển dụng, tin giáo viên, phòng tập giảng; bật/tắt tự báo Google<?php echo ! empty( $cfg['recruit_since'] ) ? ' · đăng từ ' . esc_html( (string) $cfg['recruit_since'] ) : ''; ?>.</span></label>
+		<div class="overflow-x-auto"><table class="text-sm"><thead><tr><th class="text-left pr-3">Hạng</th><th class="text-left pr-3">A – chấm video (₫)</th><th class="text-left">B – gọi 1-1 (₫)</th></tr></thead><tbody>
+		<?php foreach ( $tiers as $k => $l ) : ?>
+			<tr><td class="pr-3 py-1"><?php echo esc_html( (string) $l ); ?></td>
+				<td class="pr-3"><input type="number" min="10000" max="5000000" step="1000" name="prices[async][<?php echo esc_attr( $k ); ?>]" value="<?php echo (int) ( $cfg['prices']['async'][ $k ] ?? 0 ); ?>" class="<?php echo esc_attr( $inp ); ?>" style="max-width:150px"></td>
+				<td><input type="number" min="10000" max="5000000" step="1000" name="prices[live][<?php echo esc_attr( $k ); ?>]" value="<?php echo (int) ( $cfg['prices']['live'][ $k ] ?? 0 ); ?>" class="<?php echo esc_attr( $inp ); ?>" style="max-width:150px"></td></tr>
+		<?php endforeach; ?>
+		</tbody></table></div>
+		<div class="flex flex-wrap gap-4">
+			<label>Giá C – buổi với thủ khoa (₫) <input type="number" min="10000" max="5000000" step="1000" name="coach_price" value="<?php echo (int) ( $cfg['prices']['coach']['thu_khoa'] ?? 299000 ); ?>" class="<?php echo esc_attr( $inp ); ?>" style="max-width:130px"></label>
+			<label>Giáo viên nhận (%) <input type="number" min="0" max="100" name="teacher_share" value="<?php echo (int) ( $cfg['teacher_share'] ?? 70 ); ?>" class="<?php echo esc_attr( $inp ); ?>" style="max-width:90px"></label>
+			<label>Hạn chấm video (giờ) <input type="number" min="12" max="168" name="review_hours" value="<?php echo (int) ( $cfg['review_hours'] ?? 48 ); ?>" class="<?php echo esc_attr( $inp ); ?>" style="max-width:90px"></label>
+			<label>Huỷ gọi 1-1 được hoàn tiền nếu trước (giờ) <input type="number" min="1" max="72" name="cancel_hours" value="<?php echo (int) ( $cfg['cancel_hours'] ?? 12 ); ?>" class="<?php echo esc_attr( $inp ); ?>" style="max-width:90px"></label>
+		</div>
+		<p class="text-ink-muted">Giá ghi vào đơn lúc mua – đổi giá không ảnh hưởng đơn đã mua. Mỗi lần lưu có ghi nhật ký.</p>
+		<button class="px-3 py-1.5 rounded-xl font-bold bg-acc text-white">Lưu cấu hình</button>
+	</form>
+	<?php endif; ?>
+
+	</section>
+	</div>
 	<?php
-	cvc_admin_render_mentor_bookings(); // 24/12/2026 M2
-	cvc_admin_render_mentor_payouts(); // 24/12/2026 M5
+	cvc_amx_script();
 }
 
 /** 24/12/2026 (M2): lượt đặt dịch vụ chuyên gia đã thanh toán + xếp lại khi thiếu người. */
-function cvc_admin_render_mentor_bookings(): void {
+function cvc_admin_render_mentor_bookings( ?array $res = null ): void {
 	if ( ! cvc_admin_can( 'order.view' ) ) {
 		return;
 	}
-	$res  = cvc_admin_api_get( '/api/admin/mentor-bookings' );
+	$res  = $res ?? cvc_admin_api_get( '/api/admin/mentor-bookings' );
 	$rows = $res['ok'] ? (array) ( $res['data']['data'] ?? array() ) : array();
 	?>
 	<section class="dz-card space-y-3" id="luot-chuyen-gia">
 		<h2 class="text-base font-black text-ink">Lượt dịch vụ chuyên gia đã thanh toán (<?php echo count( $rows ); ?>)</h2>
 		<?php if ( ! $rows ) : ?><p class="text-sm text-ink-2">Chưa có lượt nào.</p><?php endif; ?>
 		<?php foreach ( $rows as $b ) : ?>
-			<article class="border border-slate-200 rounded-xl p-3 text-sm space-y-1">
+			<article class="amx-bk is-<?php echo esc_attr( (string) $b['status'] ); ?> border border-slate-200 rounded-xl p-3 text-sm space-y-1">
 				<p><b>#<?php echo (int) $b['id']; ?> <?php echo esc_html( (string) $b['title'] ); ?></b> · <?php echo esc_html( number_format( (int) $b['price'], 0, ',', '.' ) ); ?> ₫ · <span class="font-bold"><?php echo esc_html( (string) $b['status_label'] ); ?></span></p>
 				<p class="text-ink-2">Người đặt: <?php echo esc_html( (string) $b['account_email'] ); ?> · trả lúc <?php echo esc_html( (string) $b['paid_at'] ); ?> · cộng tác viên: <?php echo esc_html( implode( ', ', array_map( static fn ( $m ) => $m['name'] . ( 'lead' === $m['role'] ? ' (chính)' : '' ) . ( $m['done'] ? ' ✓' : '' ), (array) ( $b['mentors'] ?? array() ) ) ) ?: '— chưa xếp' ); ?> · thù lao <?php echo esc_html( number_format( (int) $b['payout_total'], 0, ',', '.' ) ); ?> ₫</p>
 				<p class="text-ink-2"><?php echo ! empty( $b['scheduled_at'] ) ? 'Lịch: ' . esc_html( (string) $b['scheduled_at'] ) . ' · ' : ''; ?>Yêu cầu: <?php echo esc_html( wp_trim_words( (string) $b['note'], 30 ) ); ?></p>
@@ -285,7 +337,7 @@ add_action( 'admin_post_nopriv_cvc_admin_mtcfg', 'cvc_admin_handle_mtcfg' );
 function cvc_admin_handle_mtcfg(): void {
 	check_admin_referer( 'cvc_admin_mtcfg' );
 	$token = cvc_admin_require_staff();
-	$back  = cvc_amt_url();
+	$back  = cvc_amt_url() . '#cau-hinh';
 	if ( ! cvc_admin_can( 'settings.update' ) ) {
 		cvc_admin_redirect( $back, 'error', 'Bạn không có quyền đổi cấu hình.' );
 		return;
@@ -315,4 +367,125 @@ function cvc_admin_handle_mtcfg(): void {
 	);
 	delete_transient( 'cvc_ci_' . md5( '/api/mentoring/terms|' . wp_json_encode( array() ) ) );
 	$result['ok'] ? cvc_admin_redirect( $back, 'success', (string) ( $result['data']['message'] ?? 'Đã lưu.' ) ) : cvc_admin_redirect( $back, 'error', cvc_admin_error_message( $result ) );
+}
+
+/* ===================================================================== 26/12/2026: giao diện quản trị cộng tác viên (amx) */
+
+/** CSS quản trị in thẳng vào trang (trang quản trị nhỏ, tránh nháy giao diện khi nạp muộn) + CSS phiếu nhận xét dùng chung. */
+function cvc_amx_styles(): void {
+	static $done = false;
+	if ( $done ) {
+		return;
+	}
+	$done = true;
+	foreach ( array( '/assets/css/admin-partners.css', '/assets/css/partner-workspace.css' ) as $f ) {
+		$p = get_theme_file_path( $f );
+		if ( is_readable( $p ) ) {
+			echo '<style id="' . esc_attr( 'amx-' . basename( $f, '.css' ) ) . '">' . file_get_contents( $p ) . '</style>'; // phpcs:ignore WordPress.Security.EscapeOutput,WordPress.WP.AlternativeFunctions -- tệp CSS của theme
+		}
+	}
+}
+
+/** Tab chất lượng phiếu nhận xét: tổng hợp theo cộng tác viên + từng lượt có cờ cần xem. */
+function cvc_amx_quality( array $done ): void {
+	$rubric = function_exists( 'cvc_pw_rubric' ) ? cvc_pw_rubric() : array();
+	$per    = array();
+	$rows   = array();
+	foreach ( $done as $b ) {
+		$flags  = array();
+		$totals = array();
+		foreach ( (array) ( $b['mentors'] ?? array() ) as $m ) {
+			$n = (string) $m['name'];
+			$per[ $n ] = $per[ $n ] ?? array( 'n' => 0, 'score' => array(), 'stars' => array(), 'free' => 0 );
+			$per[ $n ]['n']++;
+			if ( null !== ( $b['rating'] ?? null ) ) {
+				$per[ $n ]['stars'][] = (int) $b['rating'];
+			}
+			$r = (array) ( $m['review'] ?? array() );
+			if ( ! $r ) {
+				$per[ $n ]['free']++;
+				$flags['free'] = 'Nhận xét tự do (chưa dùng phiếu)';
+			} elseif ( isset( $r['total'] ) ) {
+				$per[ $n ]['score'][] = (float) $r['total'];
+				$totals[]             = (float) $r['total'];
+				if ( 'async' === $b['kind'] && empty( $r['marks'] ) ) {
+					$flags['marks'] = 'Chấm video không có mốc thời gian';
+				}
+			}
+			if ( mb_strlen( (string) ( $m['feedback'] ?? '' ) ) < 400 ) {
+				$flags['short'] = 'Nhận xét ngắn (dưới 400 ký tự)';
+			}
+		}
+		if ( null !== ( $b['rating'] ?? null ) && (int) $b['rating'] <= 3 ) {
+			$flags['star'] = 'Người tập chấm ' . (int) $b['rating'] . '★';
+		}
+		if ( count( $totals ) >= 2 && max( $totals ) - min( $totals ) > 10 ) {
+			$flags['spread'] = 'Hội đồng chênh ' . number_format( max( $totals ) - min( $totals ), 1, ',', '' ) . ' điểm';
+		}
+		$rows[] = array( $b, $flags, $totals );
+	}
+	$avg = static fn ( array $a ) => $a ? number_format( array_sum( $a ) / count( $a ), 1, ',', '' ) : '—';
+	?>
+	<div class="amx-q-head">
+		<div><h2>Chất lượng phiếu nhận xét</h2><p>Từ các lượt đã hoàn thành gần nhất. Cờ vàng là gợi ý để quản trị đọc lại – không tự xử lý ai.</p></div>
+		<div class="amx-q-stat"><b><?php echo count( array_filter( $rows, static fn ( $x ) => $x[1] ) ); ?></b><small>lượt có cờ cần xem</small></div>
+	</div>
+	<?php if ( ! $done ) : ?>
+		<div class="amx-empty"><i class="fa-regular fa-clipboard" aria-hidden="true"></i><b>Chưa có lượt hoàn thành</b><p>Khi cộng tác viên gửi phiếu, điểm tham khảo, số mốc thời gian và sao của người tập sẽ được tổng hợp ở đây.</p></div>
+		<?php return; ?>
+	<?php endif; ?>
+	<div class="amx-q-grid">
+		<?php foreach ( $per as $name => $x ) : ?>
+			<div class="amx-q-card">
+				<b><?php echo esc_html( $name ); ?></b>
+				<div class="amx-q-nums"><span><em><?php echo (int) $x['n']; ?></em>phiếu</span><span><em><?php echo esc_html( $avg( $x['score'] ) ); ?></em>điểm TB đã cho</span><span><em><?php echo esc_html( $avg( $x['stars'] ) ); ?></em>sao TB</span></div>
+				<?php if ( $x['free'] ) : ?><small><?php echo (int) $x['free']; ?> lượt nhận xét tự do</small><?php endif; ?>
+			</div>
+		<?php endforeach; ?>
+	</div>
+	<div class="amx-q-list">
+		<?php foreach ( $rows as $i => $row ) : list( $b, $flags, $totals ) = $row; ?>
+			<details class="amx-q-row<?php echo $flags ? ' is-flag' : ''; ?>" style="--i:<?php echo (int) $i; ?>">
+				<summary>
+					<span class="amx-q-id">#<?php echo (int) $b['id']; ?></span>
+					<span class="amx-q-t"><b><?php echo esc_html( (string) $b['title'] ); ?></b><small><?php echo esc_html( implode( ', ', array_map( static fn ( $m ) => (string) $m['name'], (array) $b['mentors'] ) ) ); ?> · xong <?php echo esc_html( (string) $b['done_at'] ); ?></small></span>
+					<span class="amx-q-score"><?php echo $totals ? esc_html( implode( ' · ', array_map( static fn ( $t ) => number_format( $t, 1, ',', '' ), $totals ) ) ) : '—'; ?></span>
+					<span class="amx-q-star"><?php echo null !== ( $b['rating'] ?? null ) ? str_repeat( '★', (int) $b['rating'] ) : '<i>chưa chấm sao</i>'; // phpcs:ignore ?></span>
+				</summary>
+				<?php if ( $flags ) : ?><p class="amx-flags"><?php foreach ( $flags as $f ) : ?><span><?php echo esc_html( $f ); ?></span><?php endforeach; ?></p><?php endif; ?>
+				<div class="amx-q-body">
+					<?php foreach ( (array) $b['mentors'] as $m ) : ?>
+						<div class="pw pw-lite"><?php echo ! empty( $m['review'] ) && function_exists( 'cvc_pw_review_html' ) ? cvc_pw_review_html( (array) $m['review'], $rubric, (string) $m['name'] . ( 'panel' === $b['kind'] ? ( 'lead' === $m['role'] ? ' – trưởng ban' : ' – giám khảo' ) : '' ) ) : '<p class="pwr-who">' . esc_html( (string) $m['name'] ) . '</p><p style="white-space:pre-line">' . esc_html( (string) ( $m['feedback'] ?? '' ) ) . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput ?></div>
+					<?php endforeach; ?>
+				</div>
+			</details>
+		<?php endforeach; ?>
+	</div>
+	<?php
+}
+
+function cvc_amx_script(): void {
+	?>
+	<script>
+	(function () {
+		var root = document.querySelector('[data-amx]'); if (!root) { return; }
+		var tabs = root.querySelectorAll('[data-amx-tab]'), ink = root.querySelector('.amx-ink');
+		var RM = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		function show(k) {
+			if (!root.querySelector('[data-amx-pane="' + k + '"]')) { k = 'ho-so'; }
+			tabs.forEach(function (t) { var on = t.getAttribute('data-amx-tab') === k; t.setAttribute('aria-selected', on ? 'true' : 'false'); if (on && ink) { ink.style.width = t.offsetWidth + 'px'; ink.style.transform = 'translateX(' + t.offsetLeft + 'px)'; } });
+			root.querySelectorAll('[data-amx-pane]').forEach(function (p) { var on = p.getAttribute('data-amx-pane') === k; p.hidden = !on; if (on) { p.classList.remove('is-in'); void p.offsetWidth; p.classList.add('is-in'); } });
+		}
+		var alias = { 'luot-chuyen-gia': 'luot', 'chi-tra': 'chi-tra' };
+		var h = (location.hash || '').slice(1); h = alias[h] || h;
+		if (!h && /[?&]thang=/.test(location.search)) { h = 'chi-tra'; }
+		show(h || 'ho-so');
+		tabs.forEach(function (t) { t.addEventListener('click', function (e) { e.preventDefault(); var k = t.getAttribute('data-amx-tab'); show(k); history.replaceState(null, '', '#' + k); }); });
+		root.querySelectorAll('[data-amx-go]').forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); var k = a.getAttribute('data-amx-go'); show(k); history.replaceState(null, '', '#' + k); var n = root.querySelector('.amx-tabs'); if (n) { n.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'start' }); } }); });
+		var mf = root.querySelector('#chi-tra form[method="get"]'); if (mf) { mf.addEventListener('submit', function () { mf.action = location.pathname + '#chi-tra'; }); }
+		if (!RM) { root.querySelectorAll('[data-amx-count]').forEach(function (el) { var to = +el.getAttribute('data-amx-count'), t0; if (!to) { return; } requestAnimationFrame(function st(ts) { t0 = t0 || ts; var p = Math.min(1, (ts - t0) / 700); el.textContent = Math.round(to * (1 - Math.pow(1 - p, 3))); if (p < 1) { requestAnimationFrame(st); } }); }); }
+		window.addEventListener('resize', function () { var a = root.querySelector('[data-amx-tab][aria-selected="true"]'); if (a && ink) { ink.style.width = a.offsetWidth + 'px'; ink.style.transform = 'translateX(' + a.offsetLeft + 'px)'; } });
+	})();
+	</script>
+	<?php
 }

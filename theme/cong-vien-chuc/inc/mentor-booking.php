@@ -246,8 +246,17 @@ function cvc_mb_my_box(): void {
 						<p class="mbx-meta">Khung giờ bạn chọn: <?php echo esc_html( implode( ' · ', array_map( static fn ( $s ) => wp_date( 'H:i d/m', strtotime( $s . ' +07:00' ) ), (array) $b['slots'] ) ) ); ?> – đang chờ chốt.</p>
 					<?php endif; ?>
 					<?php if ( 'done' === $b['status'] ) : ?>
-						<?php foreach ( (array) $b['mentors'] as $m ) : ?>
-							<?php if ( ! empty( $m['feedback'] ) ) : ?><details class="mbx-fb"><summary>Nhận xét của <?php echo esc_html( (string) $m['name'] ); ?></summary><div><?php echo nl2br( esc_html( (string) $m['feedback'] ) ); ?></div></details><?php endif; ?>
+						<?php
+						// 26/12/2026: phiếu chấm có cấu trúc (điểm tham khảo, 3 việc cần sửa, mốc thời gian); hội đồng: điểm trung bình 3 giám khảo.
+						$cvc_tot = array_values( array_filter( array_map( static fn ( $m ) => isset( $m['review']['total'] ) ? (float) $m['review']['total'] : null, (array) $b['mentors'] ), static fn ( $v ) => null !== $v ) );
+						if ( 'panel' === ( $b['kind'] ?? '' ) && count( $cvc_tot ) >= 2 && function_exists( 'cvc_pw_num' ) ) :
+							?>
+							<p class="mbx-meta"><b>Điểm tham khảo trung bình của hội đồng: <?php echo esc_html( cvc_pw_num( array_sum( $cvc_tot ) / count( $cvc_tot ) ) ); ?>/100</b> (<?php echo esc_html( implode( ' · ', array_map( 'cvc_pw_num', $cvc_tot ) ) ); ?>) – điểm luyện tập, không phải điểm Hội đồng tuyển dụng.</p>
+						<?php endif; ?>
+						<?php foreach ( (array) $b['mentors'] as $mi => $m ) : ?>
+							<?php if ( ! empty( $m['review'] ) && function_exists( 'cvc_pw_review_html' ) ) : ?>
+								<details class="mbx-fb"<?php echo 0 === $mi ? ' open' : ''; ?>><summary>Phiếu nhận xét của <?php echo esc_html( (string) $m['name'] ); ?><?php echo 'panel' === ( $b['kind'] ?? '' ) ? ( 'lead' === $m['role'] ? ' (trưởng ban)' : ' (giám khảo)' ) : ''; ?></summary><div class="pw pw-lite"><?php echo cvc_pw_review_html( (array) $m['review'], cvc_pw_rubric() ); // phpcs:ignore WordPress.Security.EscapeOutput -- đã escape ?></div></details>
+							<?php elseif ( ! empty( $m['feedback'] ) ) : ?><details class="mbx-fb"><summary>Nhận xét của <?php echo esc_html( (string) $m['name'] ); ?></summary><div><?php echo nl2br( esc_html( (string) $m['feedback'] ) ); ?></div></details><?php endif; ?>
 						<?php endforeach; ?>
 						<?php if ( null === $b['rating'] ) : ?>
 							<form class="mbx-rate" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
@@ -305,6 +314,17 @@ function cvc_mb_jobs_box(): void {
 	}
 	$r    = ( new CVC_Api_Client( null, 8 ) )->get( '/api/me/mentor-jobs', array(), $token );
 	$rows = $r['ok'] ? (array) ( $r['data']['data'] ?? array() ) : array();
+	// 26/12/2026: việc được giao + phiếu chấm chuyển sang Không gian cộng tác viên (tài khoản).
+	if ( function_exists( 'cvc_pw_url' ) ) {
+		$cvc_open = count( array_filter( $rows, 'cvc_pw_is_open' ) );
+		?>
+		<section id="viec-duoc-giao" class="mt-box" aria-labelledby="mb-jobs-h" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;background:linear-gradient(135deg,#0f2f4d,#0b2238);color:#fff;border:0">
+			<div><h2 id="mb-jobs-h" class="text-xl font-black" style="color:#fff">Việc được giao & phiếu chấm</h2><p style="margin:4px 0 0;color:#c9d6e2"><?php echo $cvc_open ? (int) $cvc_open . ' việc đang chờ bạn.' : 'Chưa có việc đang chờ.'; ?> Hướng dẫn chấm từng bước, bộ tiêu chí, thu nhập đều ở Không gian cộng tác viên.</p></div>
+			<a href="<?php echo esc_url( cvc_pw_url( 'viec' ) ); ?>" style="display:inline-flex;padding:11px 16px;border-radius:12px;background:linear-gradient(135deg,#d8ad55,#b8862b);color:#fff;font-weight:800;text-decoration:none">Mở Không gian cộng tác viên →</a>
+		</section>
+		<?php
+		return;
+	}
 	?>
 	<section id="viec-duoc-giao" class="mt-box" aria-labelledby="mb-jobs-h">
 		<h2 id="mb-jobs-h" class="text-xl font-black">Việc được giao</h2>

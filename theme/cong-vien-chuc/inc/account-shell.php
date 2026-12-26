@@ -33,7 +33,7 @@ function cvc_account_nav(): array {
 	$unread = function_exists( 'cvc_chrome_unread' ) ? cvc_chrome_unread() : 0;
 	$u      = static fn ( string $k ): string => cvc_account_url( $k );
 
-	return array(
+	$nav = array(
 		'Học tập'          => array(
 			array( 'overview', 'Tổng quan', 'fa-gauge-high', $u( 'overview' ), 0 ),
 			array( 'conquest', 'Hồ sơ chinh phục kỳ thi', 'fa-flag-checkered', $u( 'conquest' ), 0 ),
@@ -56,6 +56,12 @@ function cvc_account_nav(): array {
 			array( 'referral', 'Mời bạn bè', 'fa-user-plus', $u( 'referral' ), 0 ),
 		),
 	);
+	// 26/12/2026: giáo viên góp ý / thủ khoa có mục riêng.
+	if ( function_exists( 'cvc_pw_is_partner' ) && cvc_pw_is_partner() ) {
+		$nav = array( 'Hợp tác' => array( array( 'partner', 'Không gian cộng tác viên', 'fa-feather-pointed', $u( 'partner' ), 0 ) ) ) + $nav;
+	}
+
+	return $nav;
 }
 
 /** Hạng hội viên từ GET /api/me/plans: [nhãn, mô tả, hạng css]. */
