@@ -915,3 +915,4 @@
 .rd-pick2-fit{align-self:flex-start;font-style:normal;font-size:11px;font-weight:bold;padding:1px 8px;border-radius:99px;background:#e6f6ef;color:#0e6b4b;margin-bottom:2px}
 .rd-pick2-tile.is-fit.is-book{border-color:#9fd9bf!important;background:linear-gradient(180deg,#f3fbf7,#fff)}
 @media (max-width:760px){.rd-pick-g.is-books .rd-pick2-tiles{grid-template-columns:1fr!important}.rd-pick-g.is-books .rd-pick2-tile{flex-direction:row!important}}
+.rd-pick2-me-main{align-items:flex-start;text-align:left}.rd-pick2-me-main b{align-self:flex-start!important}
