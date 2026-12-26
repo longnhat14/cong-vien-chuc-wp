@@ -389,7 +389,7 @@ function cvc_rd_hub_group( array $g, string $tone, string $extra_class = '' ): v
 		$u    = (string) $it['u'];
 		$t    = (string) $it['t'];
 		$room = false !== strpos( $u, '/phong-thi-viet/' );
-		$num  = preg_match( '/Đề(?: số)?\s*(\d+)\b/u', $t, $m ) ? (int) $m[1] : 0;
+		$num  = preg_match( '/Đề(?: số| phủ)?\s*(\d+)(?:\b|\/)/u', $t, $m ) ? (int) $m[1] : 0;
 		echo '<a class="rd-pick2-tile is-' . ( $room ? 'room' : 'exam' ) . '" href="' . esc_url( $u ) . '" style="--i:' . (int) $i . '"><span class="rd-pick2-num" aria-hidden="true">' . ( $num > 0 ? (int) $num : '✎' ) . '</span><span class="rd-pick2-tx"><b>' . esc_html( $t ) . '</b>' . ( '' !== (string) $it['m'] ? '<small>' . ( $room ? '🔒 ' : '' ) . esc_html( (string) $it['m'] ) . '</small>' : '' ) . '</span></a>';
 	}
 	echo '</div></div>';
