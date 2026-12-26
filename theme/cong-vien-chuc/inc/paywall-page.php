@@ -105,13 +105,32 @@ function cvc_paywall_page( array $c ): void {
 		</div>
 	</section>
 
-	<section class="gp-sec gp-pricing" id="goi">
-		<div class="gp-wrap">
+	<?php
+	/*
+	 * 26/12/2026: bảng giá "sân khấu" theo mẫu anh Nhật duyệt (nền xanh đêm, 3 thẻ xanh dương / vàng-đỏ / tím, số tiền lớn).
+	 * Trung thực về giá: KHÔNG giá gạch bịa, KHÔNG đồng hồ khuyến mãi giả. Gạch ngang duy nhất = tổng tiền nếu mua lẻ từng
+	 * gói 30 ngày cho cùng thời hạn (ghi rõ phép tính ngay dưới), "Tiết kiệm" = hiệu số thật. Dữ liệu từ /api/exam-tickets/plans.
+	 */
+	$px_meta = array(
+		30  => array( 'is-blue', 'fa-rocket', 'Linh hoạt' ),
+		90  => array( 'is-gold', 'fa-crown', 'Đề xuất' ),
+		365 => array( 'is-violet', 'fa-gem', 'Dài hạn' ),
+	);
+	$px_buy  = $c['res_ok'] && $can_buy;
+	?>
+	<section class="gp-sec gp-pricing px" id="goi">
+		<div class="px-stage">
+			<span class="px-glow is-a" aria-hidden="true"></span><span class="px-glow is-b" aria-hidden="true"></span>
+			<div class="gp-wrap">
 			<?php cvc_render_notice(); ?>
-			<header class="gp-head">
-				<p class="gp-kicker">Lựa chọn của bạn</p>
-				<h2>Một lựa chọn tốt hôm nay,<br>thêm vững vàng cho ngày thi</h2>
-				<p>Chọn thời hạn hợp với kế hoạch ôn tập. Quyền lợi mở ngay sau khi thanh toán thành công.</p>
+			<header class="px-head">
+				<p class="px-kick"><i class="fa-solid fa-graduation-cap" aria-hidden="true"></i> Gói ôn thi Công Viên Chức</p>
+				<h2>Chọn gói ôn thi – <em>càng dài càng rẻ</em>, luyện đề theo đúng kỳ thi của bạn</h2>
+				<ul class="px-points">
+					<li><i class="fa-solid fa-check" aria-hidden="true"></i> Mở mọi tin tuyển dụng</li>
+					<li><i class="fa-solid fa-check" aria-hidden="true"></i> AI chấm bài tự luận</li>
+					<li><i class="fa-solid fa-check" aria-hidden="true"></i> Mở quyền ngay khi tiền về</li>
+				</ul>
 			</header>
 
 			<?php if ( ! $c['res_ok'] ) : ?>
@@ -152,38 +171,71 @@ function cvc_paywall_page( array $c ): void {
 					<p class="gp-alert is-ok"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Bạn đã có Vé kỳ thi này. Muốn ôn thêm tin khác: mua Vé thứ 2 (giảm <?php echo (int) $t_disc; ?>%) hoặc nâng cấp gói bên dưới – được trừ tiền Vé đã mua.</p>
 				<?php endif; ?>
 
-				<div class="gp-grid">
+				<div class="px-cards">
 					<?php foreach ( $plans as $p ) : ?>
 						<?php
-						$d     = (int) $p['days'];
-						$best  = 90 === $d;
-						$total = (int) $p['total'];
-						$save  = ( $base30 > 0 && $d > 30 ) ? (int) round( 100 - (int) $p['price'] * 100 / ( $base30 * $d / 30 ) ) : 0; // % rẻ hơn mua lẻ 30 ngày
-						$m     = $meta[ $d ] ?? array( '', '' );
+						$d      = (int) $p['days'];
+						$best   = 90 === $d;
+						$total  = (int) $p['total'];
+						$credit = (int) $p['credit'];
+						$equiv  = ( $base30 > 0 && $d > 30 ) ? (int) round( $base30 * $d / 30 ) : 0; // mua lẻ từng 30 ngày cho cùng thời hạn
+						$saved  = $equiv > (int) $p['price'] ? $equiv - (int) $p['price'] : 0;
+						$save   = $equiv > 0 ? (int) round( $saved * 100 / $equiv ) : 0;
+						$m      = $meta[ $d ] ?? array( '', '' );
+						$x      = $px_meta[ $d ] ?? array( 'is-blue', 'fa-star', '' );
+						$parts  = explode( '.', number_format( $total, 0, ',', '.' ), 2 );
 						?>
-						<article class="gp-card<?php echo $best ? ' is-best' : ''; ?>">
-							<?php if ( $best ) : ?><p class="gp-ribbon"><i class="fa-solid fa-star" aria-hidden="true"></i> Đề xuất · Cân bằng nhất</p><?php endif; ?>
-							<p class="gp-plan-tag"><?php echo esc_html( $m[0] ); ?></p>
+						<article class="px-card <?php echo esc_attr( $x[0] ); ?><?php echo $best ? ' is-best' : ''; ?>">
+							<?php if ( $best ) : ?><p class="px-ribbon"><i class="fa-solid fa-crown" aria-hidden="true"></i> Đề xuất · Cân bằng nhất</p><?php endif; ?>
+							<?php if ( $saved > 0 && ! $credit ) : ?><p class="px-seal"><small>Tiết kiệm</small><b><?php echo esc_html( number_format( $saved, 0, ',', '.' ) ); ?> ₫</b></p><?php endif; ?>
+							<p class="px-tag"><i class="fa-solid <?php echo esc_attr( $x[1] ); ?>" aria-hidden="true"></i> <?php echo esc_html( $best ? $m[0] : $x[2] ); ?></p>
 							<h3><?php echo esc_html( (string) $p['label'] ); ?></h3>
-							<p class="gp-plan-desc"><?php echo esc_html( $m[1] ); ?></p>
-							<div class="gp-price"><?php if ( (int) $p['credit'] > 0 ) : ?><s><?php echo esc_html( $money( $p['price'] ) ); ?></s><?php endif; ?><strong><?php echo esc_html( $money( $total ) ); ?></strong></div>
-							<p class="gp-period">Hiệu lực <?php echo (int) $d; ?> ngày · ~<?php echo esc_html( $money( (int) round( $total / max( 1, $d ) ) ) ); ?>/ngày</p>
-							<?php if ( (int) $p['credit'] > 0 ) : ?>
-								<p class="gp-save">Đã trừ <?php echo esc_html( $money( $p['credit'] ) ); ?> tiền Vé kỳ thi đã mua</p>
+							<p class="px-desc"><?php echo esc_html( $m[1] ); ?></p>
+							<div class="px-was">
+								<?php if ( $credit > 0 ) : ?>
+									<s><?php echo esc_html( $money( $p['price'] ) ); ?></s><span class="px-off">− <?php echo esc_html( $money( $credit ) ); ?> tiền Vé</span>
+								<?php elseif ( $save > 0 ) : ?>
+									<s><?php echo esc_html( $money( $equiv ) ); ?></s><span class="px-off"><i class="fa-solid fa-arrow-down" aria-hidden="true"></i> <?php echo (int) $save; ?>%</span>
+								<?php else : ?>
+									<span class="px-std">Giá chuẩn · không ràng buộc</span>
+								<?php endif; ?>
+							</div>
+							<p class="px-price"><span class="px-num"><?php echo esc_html( $parts[0] ); ?><?php if ( isset( $parts[1] ) ) : ?><span class="px-dec">.<?php echo esc_html( $parts[1] ); ?></span><?php endif; ?></span><span class="px-cur">₫</span></p>
+							<p class="px-day">Hiệu lực <?php echo (int) $d; ?> ngày <i aria-hidden="true">|</i> chỉ ~<?php echo esc_html( number_format( (int) round( $total / max( 1, $d ) ), 0, ',', '.' ) ); ?> ₫/ngày</p>
+							<?php if ( $credit > 0 ) : ?>
+								<p class="px-chip"><i class="fa-solid fa-ticket" aria-hidden="true"></i> Đã trừ <?php echo esc_html( $money( $credit ) ); ?> tiền Vé kỳ thi đã mua</p>
 							<?php elseif ( $save > 0 ) : ?>
-								<p class="gp-save">Tiết kiệm ~<?php echo (int) $save; ?>% so với mua lẻ từng 30 ngày</p>
+								<p class="px-chip"><i class="fa-solid fa-piggy-bank" aria-hidden="true"></i> Rẻ hơn ~<?php echo (int) $save; ?>% so với mua lẻ <?php echo (int) round( $d / 30 ); ?> lần gói 30 ngày</p>
+							<?php else : ?>
+								<p class="px-chip is-plain"><i class="fa-solid fa-bolt" aria-hidden="true"></i> Hợp giai đoạn nước rút</p>
 							<?php endif; ?>
-							<ul class="gp-feat">
+							<ul class="px-feat">
 								<li>Mở <b>mọi</b> tin tuyển dụng: đề riêng, đề bám danh mục, phòng thi viết</li>
-								<li><?php echo (int) $p['ai_credits']; ?> lượt AI chấm bài + tải PDF có đáp án</li>
+								<li><b><?php echo (int) $p['ai_credits']; ?> lượt</b> AI chấm bài + tải PDF có đáp án</li>
 								<li>Ôn thêm Sổ câu sai, AI Coach tới 40 câu/ngày</li>
 								<li>Dùng trên 2 thiết bị của bạn</li>
 							</ul>
-							<?php cvc_paywall_buy_form( 'exam_pass', $d, $feature, $back, $token, $self, 'Chọn ' . mb_strtolower( (string) $p['label'] ), $best ); ?>
+							<div class="px-cta"><?php cvc_paywall_buy_form( 'exam_pass', $d, $feature, $back, $token, $self, ( $best ? 'Chọn gói quý ngay' : 'Chọn ' . mb_strtolower( (string) $p['label'] ) ), $best ); ?></div>
 						</article>
 					<?php endforeach; ?>
 				</div>
+			<?php endif; ?>
 
+			<ul class="px-trust">
+				<li><i class="fa-solid fa-briefcase" aria-hidden="true"></i><span>Mở mọi tin<br>tuyển dụng</span></li>
+				<li><i class="fa-solid fa-microchip" aria-hidden="true"></i><span>AI chấm bài<br>tự luận</span></li>
+				<li><i class="fa-solid fa-chart-column" aria-hidden="true"></i><span>Theo dõi tiến độ<br>&amp; Sổ câu sai</span></li>
+				<li><i class="fa-solid fa-laptop-mobile" aria-hidden="true"></i><span>Dùng trên<br>2 thiết bị</span></li>
+				<li><i class="fa-solid fa-shield-halved" aria-hidden="true"></i><span>VietQR · tự mở<br>khóa khi tiền về</span></li>
+			</ul>
+			<?php if ( $px_buy && $base30 > 0 ) : ?>
+				<p class="px-note">Giá gạch ngang = tổng tiền nếu mua lẻ liên tiếp các gói 30 ngày (<?php echo esc_html( $money( $base30 ) ); ?>/gói) cho cùng thời hạn – không phải giá niêm yết cũ.</p>
+			<?php endif; ?>
+			</div>
+		</div>
+
+		<?php if ( $px_buy ) : ?>
+			<div class="gp-wrap px-after">
 				<?php if ( $pack ) : ?>
 					<article class="gp-band is-light">
 						<span class="gp-band-ico" aria-hidden="true"><i class="fa-solid fa-layer-group"></i></span>
@@ -225,8 +277,8 @@ function cvc_paywall_page( array $c ): void {
 						</div>
 					</article>
 				<?php endif; ?>
-			<?php endif; ?>
-		</div>
+			</div>
+		<?php endif; ?>
 	</section>
 
 	<section class="gp-sec gp-benefits" id="quyen-loi">

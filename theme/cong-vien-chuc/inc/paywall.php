@@ -71,6 +71,7 @@ add_action(
 		cvc_seo_set_title( 'Gói ôn thi Công Viên Chức' );
 		cvc_seo_set_noindex();
 		// 24/12/2026: giao diện mới (inc/paywall-page.php + assets/css/goi-on-thi.css), giữ header/footer site.
+		wp_enqueue_style( 'cvc-px-font', 'https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800;900&display=swap', array(), null ); // 26/12/2026: bảng giá
 		wp_enqueue_style( 'cvc-goi', get_template_directory_uri() . '/assets/css/goi-on-thi.css', array(), (string) filemtime( get_template_directory() . '/assets/css/goi-on-thi.css' ) );
 		get_header();
 		cvc_paywall_page(
