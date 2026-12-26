@@ -51,23 +51,18 @@ add_action( 'wp_ajax_cvc_qr_img', 'cvc_ajax_qr_img' );
 add_action( 'wp_ajax_nopriv_cvc_qr_img', 'cvc_ajax_qr_img' ); // đăng nhập của site là token API, không phải tài khoản WP -> phải có nopriv (token vẫn được kiểm tra bên dưới).
 
 function cvc_ajax_qr_img(): void {
-	check_ajax_referer( 'cvc_qr_img', 'nonce' );
+	// Không cần nonce: chỉ trả ảnh QR đơn của chính người đang đăng nhập (token), không thay đổi gì.
 	$token = cvc_auth_token();
 	$code  = strtoupper( preg_replace( '/[^0-9A-Za-z]/', '', (string) ( $_GET['code'] ?? '' ) ) );
 	if ( null === $token || '' === $code ) {
 		status_header( 401 );
 		exit;
 	}
-	$res = ( new CVC_Api_Client( null, 8 ) )->get( '/api/orders/' . rawurlencode( $code ), array(), $token );
-	$url = $res['ok'] ? (string) ( $res['data']['data']['transfer']['qr_url'] ?? '' ) : '';
-	if ( '' === $url || 'vietqr.app' !== wp_parse_url( $url, PHP_URL_HOST ) ) {
-		status_header( 404 );
-		exit;
-	}
-	$img = wp_remote_get( $url, array( 'timeout' => 10 ) );
-	$png = is_wp_error( $img ) ? '' : (string) wp_remote_retrieve_body( $img );
-	if ( 200 !== (int) wp_remote_retrieve_response_code( $img ) || "\x89PNG" !== substr( $png, 0, 4 ) ) {
-		status_header( 502 );
+	// Ảnh lấy qua backend (backend tải được vietqr.app) - không phụ thuộc kết nối ra ngoài của WordPress.
+	$r   = wp_remote_get( rtrim( (string) cvc_api_base_url(), '/' ) . '/api/orders/' . rawurlencode( $code ) . '/qr.png', array( 'timeout' => 15, 'headers' => array( 'Accept' => 'image/png', 'Authorization' => 'Bearer ' . $token ) ) );
+	$png = is_wp_error( $r ) ? '' : (string) wp_remote_retrieve_body( $r );
+	if ( 200 !== (int) wp_remote_retrieve_response_code( $r ) || "\x89PNG" !== substr( $png, 0, 4 ) ) {
+		status_header( is_wp_error( $r ) ? 502 : max( 400, (int) wp_remote_retrieve_response_code( $r ) ) );
 		exit;
 	}
 	nocache_headers();
@@ -81,8 +76,8 @@ function cvc_ajax_qr_img(): void {
 /* JS dùng chung: lưu ảnh QR (tải trước khi mở để bảng chia sẻ trên iPhone không bị chặn) + sao chép. */
 function cvc_qr_tools_js(): string {
 	return 'window.cvcQrTools=window.cvcQrTools||{blob:null,name:"",load:function(u,n,raw){var t=this;t.blob=null;t.name=n;t.url=u;t.raw=raw||"";fetch(u,{credentials:"same-origin"}).then(function(r){if(!r.ok)throw 0;return r.blob();}).then(function(b){if(t.url===u)t.blob=b;}).catch(function(){});},'
-		. 'save:function(btn){var t=this,b=t.blob,ok=function(x){var o=btn.textContent;btn.textContent=x;setTimeout(function(){btn.textContent=o;},1800);};'
-		. 'if(!b){if(t.raw){window.open(t.raw,"_blank");ok("Nhấn giữ ảnh → Lưu ảnh");}return;}'
+		. 'save:function(btn){var t=this,b=t.blob,ok=function(x){btn.textContent=x;setTimeout(function(){btn.textContent="Lưu ảnh QR";},2200);};'
+		. 'if(!b){if(t.url&&!t.retry){t.retry=1;btn.textContent="Đang chuẩn bị ảnh…";fetch(t.url,{credentials:"same-origin"}).then(function(r){if(!r.ok)throw 0;return r.blob();}).then(function(x){t.blob=x;btn.textContent="Bấm lần nữa để lưu";}).catch(function(){btn.textContent="Lưu ảnh QR";if(t.raw){window.open(t.raw,"_blank");}});return;}if(t.raw){window.open(t.raw,"_blank");ok("Nhấn giữ ảnh → Lưu ảnh");}return;}'
 		. 'var mob=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent),f=null;try{f=new File([b],t.name,{type:"image/png"});}catch(e){}'
 		. 'if(mob&&f&&navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:"Mã QR thanh toán"}).then(function(){ok("Đã lưu / chia sẻ");}).catch(function(){});return;}'
 		. 'var u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=t.name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u);},5000);ok("Đã tải ảnh");},'
