@@ -79,3 +79,10 @@ body:has(#chNavLinks.open) .aic-launcher,body:has(.sx-support.open) .aic-launche
 }
 @media print{.aic{display:none!important}}
 @media(prefers-reduced-motion:reduce){.aic-launcher .aic-orb:after,.aic-panel{animation:none!important}.aic-launcher,.aic-messages{transition:none;scroll-behavior:auto}}
+
+/* 26/12/2026: điện thoại - đang ôn / làm thử / trang đề: AI Coach chỉ còn biểu tượng tròn, nằm trên thanh nút đáy. */
+@media (max-width:760px){
+body.tr-playing .aic-launcher,body.xd-has-sticky .aic-launcher{padding:4px;gap:0}
+body.tr-playing .aic-launcher-copy,body.xd-has-sticky .aic-launcher-copy{display:none}
+body.tr-playing .aic-launcher{bottom:calc(80px + env(safe-area-inset-bottom,0px))}
+}

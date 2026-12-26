@@ -82,3 +82,12 @@ body.cvc-doc .xd-gate.is-hl{box-shadow:none;outline:3px solid #1767aa}
 @media (max-width:560px){body.cvc-doc .st-card,body.cvc-doc .tr-card{border-radius:3px}}
 .st-rank{margin:8px 0 0;font-size:13.5px;font-weight:800}
 .st-rank a{color:#8a6414!important;text-decoration:underline!important;text-underline-offset:3px}
+
+/* 26/12/2026: điện thoại - khi đang làm thử, nút "Câu tiếp" ghim đáy màn hình (không phải vuốt tìm), thanh Luyện thi/Thi thử tạm ẩn, AI Coach thu nhỏ thành biểu tượng. */
+.st-btn:disabled{opacity:.55;cursor:default}
+@media (max-width:760px){
+body.tr-playing .tr-nav{position:fixed;left:0;right:0;bottom:0;z-index:75;margin:0;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));background:#fff;border-top:1px solid #e3e8ef;box-shadow:0 -6px 18px rgba(0,0,0,.06)}
+body.tr-playing .tr-nav .st-btn{width:100%;min-height:50px;font-size:17px}
+body.tr-playing{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))!important}
+body.tr-playing .xd-sticky{display:none!important}
+}

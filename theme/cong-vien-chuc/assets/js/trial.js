@@ -36,7 +36,7 @@
         if (!j || !j.success || !j.data.questions.length) throw new Error((j && j.message) || 'Chưa lấy được câu hỏi.');
         st = { sid: j.data.sid, qs: j.data.questions, i: 0, right: 0, done: false, started: true, answers: [] };
         setCookie(st.sid);
-        el('[data-tr-intro]').hidden = true; el('[data-tr-end]').hidden = true; el('[data-tr-play]').hidden = false;
+        el('[data-tr-intro]').hidden = true; el('[data-tr-end]').hidden = true; el('[data-tr-play]').hidden = false; document.body.classList.add('tr-playing');
         show();
         st.total = j.data.exam_total || 0;
       }).catch(function (e) { err(e.message + ' Thử lại sau ít phút.'); if (b) { b.disabled = false; b.textContent = 'Bắt đầu ' + (box.dataset.size || 5) + ' câu →'; } });
@@ -56,7 +56,7 @@
         opts.appendChild(b);
       });
       var fb = el('[data-tr-fb]'); fb.hidden = true; fb.innerHTML = '';
-      el('[data-tr-next]').hidden = true;
+      var nx0 = el('[data-tr-next]'); nx0.hidden = false; nx0.disabled = true; nx0.textContent = 'Chọn một đáp án';
       if (st.i > 0) { var top = box.getBoundingClientRect().top; if (top < 0) box.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
     }
 
@@ -78,12 +78,12 @@
       fb.hidden = false;
       event('answer', '&q=' + q.id + '&option=' + id);
       var last = st.i >= st.qs.length - 1, nx = el('[data-tr-next]');
-      nx.textContent = last ? 'Xem kết quả →' : 'Câu tiếp →'; nx.hidden = false; nx.focus({ preventScroll: true });
+      nx.textContent = last ? 'Xem kết quả →' : 'Câu tiếp →'; nx.hidden = false; nx.disabled = false; nx.focus({ preventScroll: true });
       el('[data-tr-score]').textContent = 'Đúng ' + st.right + '/' + (st.i + 1);
     }
 
     function finish() {
-      st.done = true;
+      st.done = true; document.body.classList.remove('tr-playing');
       var n = st.qs.length;
       el('[data-tr-play]').hidden = true; el('[data-tr-end]').hidden = false;
       el('[data-tr-end-h]').textContent = 'Bạn đúng ' + st.right + '/' + n + ' câu' + (box.dataset.first === '1' && st.total > n ? ' đầu (đề ' + st.total + ' câu)' : '');
@@ -97,7 +97,7 @@
     }
 
     var sb = el('[data-tr-start]'); if (sb) sb.addEventListener('click', start);
-    el('[data-tr-next]').addEventListener('click', function () { if (st.i >= st.qs.length - 1) finish(); else { st.i++; show(); } });
+    el('[data-tr-next]').addEventListener('click', function () { if (!st.qs[st.i] || !st.qs[st.i].picked) return; if (st.i >= st.qs.length - 1) finish(); else { st.i++; show(); } });
     var ag = el('[data-tr-again]'); if (ag) ag.addEventListener('click', function () { el('[data-tr-end]').hidden = true; el('[data-tr-intro]').hidden = false; var b = el('[data-tr-start]'); b.disabled = false; b.textContent = 'Bắt đầu ' + (box.dataset.size || 5) + ' câu →'; start(); });
     box.querySelectorAll('[data-tr-cta]').forEach(function (a) {
       a.addEventListener('click', function () {
