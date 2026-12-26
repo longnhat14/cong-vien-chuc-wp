@@ -404,6 +404,7 @@ function cvc_rd_hub_docs( string $head, array $docs, bool $open = false ): void 
 
 /**
  * Tab "Ôn thi": chọn vị trí (chip có chấm số đề V1/V2) -> Hôm nay ôn gì -> vòng đang thi -> vòng sau.
+ * Mọi vòng, cấp học, vị trí đều in đủ trong HTML (không gắn hidden phía máy chủ); JS ẩn phần không chọn.
  */
 function cvc_rd_render_hub( array $h, array $phase, int $rid, array $kw = array() ): void {
 	$cur    = (string) ( $phase['current'] ?? 'r1' );
@@ -500,7 +501,7 @@ function cvc_rd_render_hub( array $h, array $phase, int $rid, array $kw = array(
 			?>
 
 			<?php if ( $has_r1 ) : ?>
-				<div class="rd-rpanel" id="on-vong-1" data-rd-rpanel="r1"<?php echo 'r1' === $cur ? '' : ' hidden'; ?>>
+				<div class="rd-rpanel" id="on-vong-1" data-rd-rpanel="r1">
 					<?php echo cvc_rd_kw_round( $kw, 'r1' ); // phpcs:ignore ?>
 					<?php if ( $h['format'] || '' !== $h['source'] ) : ?>
 						<p class="rd-hub-fmt">
@@ -515,7 +516,7 @@ function cvc_rd_render_hub( array $h, array $phase, int $rid, array $kw = array(
 					<?php endif; ?>
 					<?php if ( '' !== $h['pass'] ) : ?><p class="rd-muted rd-small">Điểm đạt: <?php echo esc_html( $h['pass'] ); ?></p><?php endif; ?>
 					<?php foreach ( $h['levels'] as $lv => $l ) : ?>
-						<div class="rd-hlv" data-rd-lv="<?php echo esc_attr( $lv ); ?>"<?php echo count( $h['levels'] ) > 1 ? ' hidden' : ''; ?>>
+						<div class="rd-hlv" data-rd-lv="<?php echo esc_attr( $lv ); ?>">
 							<p class="rd-hlv-h"><?php echo esc_html( $l['title'] ); ?></p>
 							<?php foreach ( $l['groups'] as $g ) { cvc_rd_hub_group( $g, 'r1' === $cur ? 'cur' : 'off' ); } ?>
 							<?php cvc_rd_hub_docs( 'Văn bản Phần I của cấp học', $l['docs'] ); ?>
@@ -541,13 +542,13 @@ function cvc_rd_render_hub( array $h, array $phase, int $rid, array $kw = array(
 			<?php endif; ?>
 
 			<?php if ( $has_r2 ) : ?>
-				<div class="rd-rpanel" id="on-vong-2" data-rd-rpanel="r2"<?php echo 'r2' === $cur ? '' : ' hidden'; ?>>
+				<div class="rd-rpanel" id="on-vong-2" data-rd-rpanel="r2">
 					<?php echo cvc_rd_kw_round( $kw, 'r2' ); // phpcs:ignore ?>
 					<?php if ( function_exists( 'cvc_render_round2_practice_plan' ) && ( ! empty( $h['info']['requirements'] ) || ! empty( $h['info']['study_plan'] ) ) ) : ?>
 						<details class="rd-hdocs"><summary>Cấu trúc bài thi, yêu cầu từng câu và kế hoạch ôn vòng 2</summary><?php cvc_render_round2_practice_plan( $h['info'] ); ?></details>
 					<?php endif; ?>
 					<?php foreach ( $h['r2'] as $id => $x ) : ?>
-						<div class="rd-hpos" data-rd-pos="<?php echo esc_attr( (string) $id ); ?>"<?php echo count( $h['r2'] ) > 1 ? ' hidden' : ''; ?>>
+						<div class="rd-hpos" data-rd-pos="<?php echo esc_attr( (string) $id ); ?>">
 							<p class="rd-hlv-h"><?php echo esc_html( $x['title'] ); ?></p>
 							<?php foreach ( $x['groups'] as $g ) { cvc_rd_hub_group( $g, 'r2' === $cur ? 'cur' : 'off' ); } ?>
 							<?php if ( ! $x['groups'] ) : ?><p class="rd-muted rd-small">Đề luyện vòng 2 của vị trí này <?php echo cvc_rd_cnt( 0 ); // phpcs:ignore ?></p><?php endif; ?>

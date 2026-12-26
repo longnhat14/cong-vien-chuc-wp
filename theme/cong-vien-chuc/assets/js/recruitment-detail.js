@@ -479,6 +479,11 @@
 			if (chips.some(function (x) { return x.getAttribute('data-rd-chip') === saved; })) { choose(saved, false); }
 		}
 		if (!hub.querySelector('[data-rd-chip]')) { hub.querySelectorAll('[data-rd-hub-today]').forEach(function (p, i) { if (i === 0) { p.hidden = false; renderToday(p); } }); }
+		// Máy chủ in đủ mọi vòng, cấp học, vị trí; ở đây mới ẩn: vòng không đang xem, và (khi chưa chọn) danh sách theo từng vị trí.
+		setRound(hub.getAttribute('data-cur') || 'r1');
+		if (!curChip) {
+			['[data-rd-lv]', '[data-rd-pos]'].forEach(function (q) { var l = hub.querySelectorAll(q); if (l.length > 1) { l.forEach(function (p) { p.hidden = true; }); } });
+		}
 		// Link chia sẻ tới một vòng (#on-vong-2, #on-thi-giang...): mở đúng vòng sau khi ô chọn vòng đã sẵn sàng.
 		var hh = location.hash.slice(1), ht = hh && document.getElementById(decodeURIComponent(hh));
 		if (ht && hub.contains(ht)) { window.cvcRdOpenFor(ht); setTimeout(function () { ht.scrollIntoView({ block: 'start' }); }, 0); }
