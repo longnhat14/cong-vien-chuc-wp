@@ -809,3 +809,65 @@
 .cvc-hs-check li.is-done::after{content:"✓";position:absolute;left:3px;top:0;color:#fff;font-size:12px;font-weight:bold}
 .cvc-hs-check li.is-done{color:#5a6c79}
 .cvc-hs-prog{margin:6px 0 0;font-size:13px;font-weight:bold;color:#24506d}
+
+/* ===== 26/12/2026 (Claude) – khung "Ôn theo vị trí của bạn" mới (.rd-pick2) ===== */
+.rd-pick2{position:relative;overflow:hidden;border-top:0!important;border:1px solid #e7d7ad!important;box-shadow:0 14px 36px #0b223814}
+.rd-pick2-head{position:relative;display:flex;gap:14px;align-items:center;padding:18px 20px;color:#fff;
+	background:radial-gradient(ellipse 60% 120% at 100% 0%,#c99c4366,transparent 60%),radial-gradient(ellipse 50% 100% at 0% 100%,#168b8355,transparent 60%),linear-gradient(120deg,#0b2238,#17364d 60%,#24506d)}
+.rd-pick2-head::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,#c99c43,#f3dea0,#c99c43);background-size:200% 100%;animation:rdShine 4s linear infinite}
+@keyframes rdShine{to{background-position:200% 0}}
+.rd-pick2-head h2{margin:0;color:#fff;font-size:21px;line-height:1.25}
+.rd-pick2-head p{margin:3px 0 0!important;color:#cfe0e6;font-size:14px}
+.rd-pick2-orb{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:14px;font-size:22px;color:#2b1d05;background:linear-gradient(140deg,#f3dea0,#c99c43);box-shadow:0 0 0 0 #f3dea099;animation:rdPulse 2.6s ease-out infinite}
+@keyframes rdPulse{0%{box-shadow:0 0 0 0 #f3dea088}70%{box-shadow:0 0 0 12px #f3dea000}100%{box-shadow:0 0 0 0 #f3dea000}}
+.rd-pick2 .rd-card-body{padding-top:16px}
+.rd-pick2-lvs{display:flex;gap:6px;padding:4px;margin-bottom:12px;border-radius:12px;background:#f1f4f6;overflow-x:auto;scrollbar-width:none}
+.rd-pick2-lv{flex:1 0 auto;padding:8px 14px;border:0;border-radius:9px;background:transparent;font:inherit;font-weight:bold;font-size:14.5px;color:#4a5a66;cursor:pointer;transition:background .2s,color .2s,box-shadow .2s}
+.rd-pick2-lv small{display:inline-grid;place-items:center;min-width:20px;height:20px;margin-left:4px;padding:0 5px;border-radius:99px;background:#dfe6ea;font-size:11.5px;color:#4a5a66}
+.rd-pick2-lv.is-on{background:#fff;color:#0b2238;box-shadow:0 3px 10px #0b22381f}
+.rd-pick2-lv.is-on small{background:#c99c43;color:#fff}
+.rd-pick2-chips{display:flex;flex-wrap:wrap;gap:8px}
+.rd-pick2-chip{padding:9px 14px;border:1.5px solid #d6dfe4;border-radius:999px;background:#fff;font:inherit;font-size:14.5px;font-weight:bold;color:#17364d;cursor:pointer;
+	transition:transform .18s,border-color .18s,box-shadow .18s,background .18s;animation:rdPop .35s ease-out both;animation-delay:calc(var(--i,0) * 25ms)}
+.rd-pick2-chip:hover{transform:translateY(-2px);border-color:#c99c43;box-shadow:0 6px 14px #c99c4333}
+.rd-pick2-chip.is-on{background:linear-gradient(120deg,#0b2238,#24506d);border-color:#0b2238;color:#fff}
+@keyframes rdPop{from{opacity:0;transform:translateY(6px) scale(.97)}to{opacity:1;transform:none}}
+.rd-pick2-sr{margin-top:12px;font-size:13px;font-weight:normal;color:#5a6c79}
+.rd-pick2-sel{margin-top:4px;font-size:15px}
+.rd-pick2-me{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:12px 14px;border-radius:14px;background:linear-gradient(120deg,#fff8e6,#fffdf6);border:1.5px solid #e7c879;scroll-margin-top:90px;animation:rdPop .3s ease-out}
+.rd-pick2-me-k{font-size:12px;font-weight:bold;letter-spacing:.08em;text-transform:uppercase;color:#9a7428}
+.rd-pick2-me b{flex:1;min-width:180px;font-size:17px;color:#0b2238}
+.rd-pick2-change{padding:8px 14px;border:1px solid #c99c43;border-radius:10px;background:#fff;font:inherit;font-weight:bold;font-size:14px;color:#7a5410;cursor:pointer}
+.rd-pick2-change:hover{background:#fff4d6}
+.rd-pick2.is-picked .rd-pick-empty{display:none}
+.rd-pick2 .rd-pick-g{border-radius:14px;padding:12px 14px}
+.rd-pick2 .rd-pick-g.is-cur{background:linear-gradient(180deg,#eef8f5,#fbfefd);border-color:#bfe3da}
+.rd-pick2-cnt{display:inline-grid;place-items:center;padding:1px 9px;border-radius:99px;background:#0b2238;color:#f3dea0;font-size:12px}
+.rd-pick2-tiles{grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr))!important;gap:10px!important}
+.rd-pick2-tile{display:flex!important;flex-direction:row!important;align-items:center;gap:11px!important;padding:10px 12px!important;border-radius:12px!important;border:1px solid #dde5ea!important;background:#fff;
+	transition:transform .18s,box-shadow .18s,border-color .18s;text-decoration:none!important}
+.rd-pick2-tile:hover{transform:translateY(-3px);box-shadow:0 10px 22px #0b22381c;border-color:#c99c43!important}
+.rd-pick2-num{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:11px;font-size:16px;font-weight:bold;color:#fff;background:linear-gradient(140deg,#24506d,#0b2238);box-shadow:inset 0 -2px 0 #0004}
+.rd-pick2-tile.is-essay .rd-pick2-num{background:linear-gradient(140deg,#168b83,#0e645d)}
+.rd-pick2-tile.is-room .rd-pick2-num{background:linear-gradient(140deg,#f3dea0,#c99c43);color:#2b1d05}
+.rd-pick2-tile.is-book .rd-pick2-num{background:linear-gradient(140deg,#8a5cf0,#5926b6)}
+.rd-pick2-tile.is-anchor .rd-pick2-num{background:#eef2f4;color:#24506d;box-shadow:none}
+.rd-pick2-tile.is-room{background:linear-gradient(180deg,#fffdf6,#fff);border-style:dashed!important;border-color:#e7c879!important}
+.rd-pick2-tx{display:flex;flex-direction:column;gap:2px;min-width:0}
+.rd-pick2-tx b{font-size:15px;color:#0b2238;line-height:1.3}
+.rd-pick2-tx small{font-size:12.5px;color:#5a6c79}
+.rd-pick-panel.is-in .rd-pick-g{animation:rdPop .35s ease-out both}
+.rd-pick-panel.is-in .rd-pick-g:nth-child(2){animation-delay:.08s}
+.rd-pick-panel.is-in .rd-pick-g:nth-child(3){animation-delay:.16s}
+.rd-pick-panel.is-in .rd-pick2-tile{animation:rdTile .4s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(.1s + var(--i,0) * 40ms)}
+@keyframes rdTile{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
+@media (max-width:760px){
+	.rd-pick2-head{padding:14px}
+	.rd-pick2-head h2{font-size:18px}
+	.rd-pick2-orb{width:40px;height:40px;font-size:19px}
+	.rd-pick2-chip{font-size:14px;padding:8px 12px}
+	.rd-pick2-tiles{grid-template-columns:1fr 1fr!important}
+	.rd-pick2-tile{flex-direction:column!important;align-items:flex-start;gap:6px!important}
+}
+@media (prefers-reduced-motion:reduce){.rd-pick2 *,.rd-pick2-head::after{animation:none!important;transition:none!important}}
+.rd-pick2 [hidden]{display:none!important}

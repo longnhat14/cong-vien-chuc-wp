@@ -316,6 +316,11 @@ function cvc_rd_pos_options( array $plan, array $books, array $rounds, string $c
 					$r2l[] = $link( cvc_essay_set_url( (string) $x['slug'] ), 'Đề luyện thi giảng ' . (int) $x['variant'], 'có hướng dẫn, biểu điểm' );
 				}
 			}
+			foreach ( (array) ( $sec['essay_more'] ?? array() ) as $x ) { // 26/12/2026 (Claude): đề 4+ chỉ trong phòng thi viết
+				if ( ! empty( $x['slug'] ) && function_exists( 'cvc_ee_url' ) ) {
+					$r2l[] = $link( cvc_ee_url( (string) $x['slug'] ), 'Đề luyện thi giảng ' . (int) $x['variant'], 'làm trong phòng thi viết' ) + array( 'kind' => 'room', 'n' => (int) $x['variant'] );
+				}
+			}
 			if ( ! empty( $sec['exam']['slug'] ) && function_exists( 'cvc_exam_url' ) ) {
 				$r2l[] = $link( cvc_exam_url( (string) $sec['exam']['slug'] ), 'Đề thi thử vòng 2', (int) ( $sec['exam']['total_questions'] ?? 0 ) . ' câu' );
 			}
@@ -363,10 +368,14 @@ function cvc_rd_pos_options( array $plan, array $books, array $rounds, string $c
 					'docs'   => array( 'r1' => cvc_rd_doc_links( (array) ( $plan['documents'] ?? array() ) ) ),
 				);
 			}
-			$opts[ $seen[ $tc ] ]['groups']['r1']['links'][] = $link( cvc_essay_set_url( (string) $es['slug'] ), 'Đề số ' . (int) ( $es['variant'] ?? 1 ), 'đề + dàn ý + biểu điểm' );
+			// 26/12/2026 (Claude): đủ mọi đề của vị trí – đề 1–3 có trang công khai, đề 4+ làm trong phòng thi viết.
+			$ev = (int) ( $es['variant'] ?? 1 );
+			$opts[ $seen[ $tc ] ]['groups']['r1']['links'][] = $ev <= 3 || ! function_exists( 'cvc_ee_url' )
+				? $link( cvc_essay_set_url( (string) $es['slug'] ), 'Đề số ' . $ev, 'đề + dàn ý + biểu điểm' ) + array( 'kind' => 'essay', 'n' => $ev )
+				: $link( cvc_ee_url( (string) $es['slug'] ), 'Đề số ' . $ev, 'làm trong phòng thi viết' ) + array( 'kind' => 'room', 'n' => $ev );
 		}
 		foreach ( $opts as &$o ) {
-			usort( $o['groups']['r1']['links'], static fn ( $a, $b ) => strcmp( $a['text'], $b['text'] ) );
+			usort( $o['groups']['r1']['links'], static fn ( $a, $b ) => strnatcmp( $a['text'], $b['text'] ) ); // Đề số 2 trước Đề số 10
 			$o['groups']['r1']['links'][] = $link( '#danh-muc-on-tap', 'Nội dung ôn theo đề cương / khung', 'mở trong trang' );
 		}
 		unset( $o );
@@ -473,19 +482,55 @@ function cvc_rd_render_pos_picker( array $opts, array $phase ): void {
 	if ( ! $opts ) {
 		return;
 	}
-	$heads = array( 'r1' => 'Vòng 1', 'r2' => 'Vòng 2', 'books' => 'Sách' );
+	// 26/12/2026 (Claude): khung chọn vị trí nổi bật – chip vị trí theo cấp học (select vẫn giữ cho JS của Duet + trình đọc màn hình),
+	// chọn xong: thu gọn thành dải "Vị trí của bạn", bảng đề hiện ngay dạng ô số có hiệu ứng (assets/js/recruitment-detail.js cuối file).
+	$lv_name = array( 'MN' => 'Mầm non', 'TH' => 'Tiểu học', 'THCS' => 'THCS', 'THPT' => 'THPT', '' => 'Vị trí khác' );
+	$by_lv   = array();
+	foreach ( $opts as $o ) {
+		$by_lv[ (string) $o['lv'] ][] = $o;
+	}
+	uksort( $by_lv, static fn ( $a, $b ) => array_search( $a, array_keys( $lv_name ), true ) <=> array_search( $b, array_keys( $lv_name ), true ) );
+	$short = static fn ( string $label ): string => trim( (string) preg_replace( '/^(Mầm non|Tiểu học|THCS|THPT)\s*·\s*/u', '', $label ) );
+	$ico   = array( 'essay' => '✍', 'room' => '🔒', 'book' => '📘', 'anchor' => '↧', 'exam' => '✎' );
 	?>
-	<section class="rd-card rd-pick" id="on-theo-vi-tri" aria-labelledby="rd-pick-h" data-rd-pick>
-		<div class="rd-card-head"><h2 id="rd-pick-h"><span class="rd-ico" aria-hidden="true">◎</span>Ôn theo vị trí của bạn</h2></div>
+	<section class="rd-card rd-pick rd-pick2" id="on-theo-vi-tri" aria-labelledby="rd-pick-h" data-rd-pick>
+		<div class="rd-pick2-head">
+			<span class="rd-pick2-orb" aria-hidden="true">◎</span>
+			<div>
+				<h2 id="rd-pick-h">Ôn theo vị trí của bạn</h2>
+				<p>Chọn vị trí dự tuyển – toàn bộ đề, phạm vi ôn và sách của đúng vị trí hiện ngay bên dưới.</p>
+			</div>
+		</div>
 		<div class="rd-card-body">
-			<label class="rd-pick-l" for="rd-pick-sel">Bạn dự tuyển vị trí nào? <small class="rd-muted">Chọn một lần, trang nhớ lựa chọn của bạn.</small></label>
-			<select id="rd-pick-sel" class="rd-pick-sel">
-				<option value="">— Chọn vị trí —</option>
-				<?php foreach ( $opts as $o ) : ?>
-					<option value="<?php echo esc_attr( $o['key'] ); ?>" data-lv="<?php echo esc_attr( $o['lv'] ); ?>" data-r2="<?php echo esc_attr( $o['r2'] ); ?>"><?php echo esc_html( $o['label'] ); ?></option>
-				<?php endforeach; ?>
-			</select>
-			<p class="rd-pick-empty rd-muted rd-small" data-rd-pick-empty>Sau khi chọn, đề luyện, sách và phạm vi ôn của đúng vị trí hiện ngay tại đây; các mục bên dưới cũng tự mở đúng phần của vị trí đó.</p>
+			<div class="rd-pick2-me" data-rd-pick-me hidden>
+				<span class="rd-pick2-me-k">Vị trí của bạn</span>
+				<b data-rd-pick-me-t></b>
+				<button type="button" class="rd-pick2-change" data-rd-pick-change>Đổi vị trí</button>
+			</div>
+			<div class="rd-pick2-choose" data-rd-pick-choose>
+				<?php if ( count( $by_lv ) > 1 ) : ?>
+					<div class="rd-pick2-lvs" role="tablist" aria-label="Cấp học">
+						<?php $i = 0; foreach ( $by_lv as $lv => $list ) : ?>
+							<button type="button" role="tab" class="rd-pick2-lv<?php echo 0 === $i ? ' is-on' : ''; ?>" data-rd-pick-lv="<?php echo esc_attr( '' !== $lv ? $lv : 'X' ); ?>" aria-selected="<?php echo 0 === $i ? 'true' : 'false'; ?>"><?php echo esc_html( $lv_name[ $lv ] ?? 'Khác' ); ?> <small><?php echo (int) count( $list ); ?></small></button>
+						<?php $i++; endforeach; ?>
+					</div>
+				<?php endif; ?>
+				<?php $i = 0; foreach ( $by_lv as $lv => $list ) : ?>
+					<div class="rd-pick2-chips" data-rd-pick-chips="<?php echo esc_attr( '' !== $lv ? $lv : 'X' ); ?>"<?php echo 0 === $i ? '' : ' hidden'; ?>>
+						<?php foreach ( $list as $k => $o ) : ?>
+							<button type="button" class="rd-pick2-chip" data-rd-pick-v="<?php echo esc_attr( $o['key'] ); ?>" style="--i:<?php echo (int) $k; ?>"><?php echo esc_html( $short( (string) $o['label'] ) ); ?></button>
+						<?php endforeach; ?>
+					</div>
+				<?php $i++; endforeach; ?>
+				<label class="rd-pick-l rd-pick2-sr" for="rd-pick-sel">Hoặc chọn trong danh sách</label>
+				<select id="rd-pick-sel" class="rd-pick-sel rd-pick2-sel">
+					<option value="">— Chọn vị trí —</option>
+					<?php foreach ( $opts as $o ) : ?>
+						<option value="<?php echo esc_attr( $o['key'] ); ?>" data-lv="<?php echo esc_attr( $o['lv'] ); ?>" data-r2="<?php echo esc_attr( $o['r2'] ); ?>"><?php echo esc_html( $o['label'] ); ?></option>
+					<?php endforeach; ?>
+				</select>
+			</div>
+			<p class="rd-pick-empty rd-muted rd-small" data-rd-pick-empty>Trang nhớ lựa chọn của bạn cho lần sau; các mục bên dưới cũng tự mở đúng phần của vị trí.</p>
 			<?php foreach ( $opts as $o ) : ?>
 				<div class="rd-pick-panel" data-rd-pick-panel="<?php echo esc_attr( $o['key'] ); ?>" hidden>
 					<?php cvc_rd_render_today( $o, $phase ); ?>
@@ -494,12 +539,21 @@ function cvc_rd_render_pos_picker( array $opts, array $phase ): void {
 						if ( empty( $g['links'] ) ) {
 							continue;
 						}
+						$n_exam = count( array_filter( (array) $g['links'], static fn ( $l ) => '#' !== substr( (string) $l['url'], 0, 1 ) && 'books' !== $gk ) );
 						?>
-						<div class="rd-pick-g<?php echo $gk === $phase['current'] ? ' is-cur' : ''; ?>">
-							<p class="rd-pick-gh"><?php echo esc_html( (string) $g['head'] ); ?><?php echo $gk === $phase['current'] && $phase['active'] ? ' <span class="rd-tag is-ok">Đang ôn</span>' : ''; ?></p>
-							<div class="rd-pick-links">
-								<?php foreach ( $g['links'] as $l ) : ?>
-									<a href="<?php echo esc_url( (string) $l['url'] ); ?>"><b><?php echo esc_html( (string) $l['text'] ); ?></b><?php echo '' !== (string) $l['meta'] ? '<small>' . esc_html( (string) $l['meta'] ) . '</small>' : ''; ?></a>
+						<div class="rd-pick-g<?php echo $gk === $phase['current'] ? ' is-cur' : ''; ?><?php echo 'books' === $gk ? ' is-books' : ''; ?>">
+							<p class="rd-pick-gh"><?php echo esc_html( (string) $g['head'] ); ?><?php echo $n_exam > 1 ? ' <span class="rd-pick2-cnt">' . (int) $n_exam . ' đề</span>' : ''; ?><?php echo $gk === $phase['current'] && $phase['active'] ? ' <span class="rd-tag is-ok">Đang ôn</span>' : ''; ?></p>
+							<div class="rd-pick-links rd-pick2-tiles">
+								<?php foreach ( array_values( $g['links'] ) as $li => $l ) : ?>
+									<?php
+									$url  = (string) $l['url'];
+									$kind = (string) ( $l['kind'] ?? ( 'books' === $gk ? 'book' : ( '#' === substr( $url, 0, 1 ) ? 'anchor' : 'exam' ) ) );
+									$num  = (int) ( $l['n'] ?? ( preg_match( '/(?:Đề(?: số| luyện thi giảng)?)\s*(\d+)\b/u', (string) $l['text'], $m ) ? $m[1] : 0 ) );
+									?>
+									<a class="rd-pick2-tile is-<?php echo esc_attr( $kind ); ?>" href="<?php echo esc_url( $url ); ?>" style="--i:<?php echo (int) $li; ?>">
+										<span class="rd-pick2-num" aria-hidden="true"><?php echo $num > 0 && in_array( $kind, array( 'essay', 'room', 'exam' ), true ) ? (int) $num : esc_html( $ico[ $kind ] ?? '•' ); ?></span>
+										<span class="rd-pick2-tx"><b><?php echo esc_html( (string) $l['text'] ); ?></b><?php echo '' !== (string) $l['meta'] ? '<small>' . ( 'room' === $kind ? '🔒 ' : '' ) . esc_html( (string) $l['meta'] ) . '</small>' : ''; ?></span>
+									</a>
 								<?php endforeach; ?>
 							</div>
 						</div>

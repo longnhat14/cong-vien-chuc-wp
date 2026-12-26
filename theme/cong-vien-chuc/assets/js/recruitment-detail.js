@@ -557,3 +557,44 @@
 		g.insertAdjacentElement('afterend', b);
 	});
 })();
+
+/* 26/12/2026 (Claude) – khung "Ôn theo vị trí của bạn" bản mới: chip vị trí theo cấp học điều khiển <select id="rd-pick-sel">
+   (giữ nguyên logic apply() của Duet ở trên), chọn xong thu gọn thành dải "Vị trí của bạn", bảng đề hiện ngay có hiệu ứng. */
+(function () {
+	'use strict';
+	var pick = document.querySelector('.rd-pick2[data-rd-pick]');
+	if (!pick) { return; }
+	var sel = pick.querySelector('#rd-pick-sel');
+	var me = pick.querySelector('[data-rd-pick-me]'), meT = pick.querySelector('[data-rd-pick-me-t]');
+	var choose = pick.querySelector('[data-rd-pick-choose]');
+	var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+	function showLv(lv) {
+		pick.querySelectorAll('[data-rd-pick-lv]').forEach(function (b) { var on = b.getAttribute('data-rd-pick-lv') === lv; b.classList.toggle('is-on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+		pick.querySelectorAll('[data-rd-pick-chips]').forEach(function (c) { c.hidden = c.getAttribute('data-rd-pick-chips') !== lv; });
+	}
+	function sync(fromUser) {
+		var v = sel.value, opt = v ? sel.querySelector('option[value="' + v + '"]') : null;
+		pick.querySelectorAll('[data-rd-pick-v]').forEach(function (c) { c.classList.toggle('is-on', c.getAttribute('data-rd-pick-v') === v); });
+		pick.classList.toggle('is-picked', !!opt);
+		if (!opt) { me.hidden = true; choose.hidden = false; return; }
+		meT.textContent = opt.textContent;
+		me.hidden = false; choose.hidden = true;
+		var lv = opt.getAttribute('data-lv') || 'X';
+		if (pick.querySelector('[data-rd-pick-lv="' + lv + '"]')) { showLv(lv); }
+		var panel = pick.querySelector('[data-rd-pick-panel="' + v + '"]');
+		if (panel) {
+			panel.classList.remove('is-in'); void panel.offsetWidth; panel.classList.add('is-in');
+			if (fromUser) { setTimeout(function () { me.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' }); }, 60); }
+		}
+	}
+	pick.querySelectorAll('[data-rd-pick-lv]').forEach(function (b) { b.addEventListener('click', function () { showLv(b.getAttribute('data-rd-pick-lv')); }); });
+	pick.querySelectorAll('[data-rd-pick-v]').forEach(function (c) {
+		c.addEventListener('click', function () {
+			sel.value = c.getAttribute('data-rd-pick-v');
+			sel.dispatchEvent(new Event('change'));
+		});
+	});
+	sel.addEventListener('change', function () { sync(true); });
+	pick.querySelector('[data-rd-pick-change]').addEventListener('click', function () { me.hidden = true; choose.hidden = false; var on = choose.querySelector('.rd-pick2-chip.is-on') || choose.querySelector('.rd-pick2-chip'); if (on) { on.focus({ preventScroll: true }); } });
+	sync(false);
+})();
