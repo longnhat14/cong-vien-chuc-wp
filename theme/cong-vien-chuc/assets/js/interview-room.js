@@ -206,6 +206,9 @@
 		}).catch(function () { /* bỏ qua */ });
 	}
 
+	// Thanh đồng hồ dính ngay dưới đầu trang (đầu trang của site cố định khi cuộn).
+	function hdOff() { var h = document.querySelector('.ch-header'), cs = h && getComputedStyle(h); app.style.setProperty('--ir-top', (cs && (cs.position === 'fixed' || cs.position === 'sticky') ? Math.max(0, Math.round(h.getBoundingClientRect().height)) : 0) + 'px'); }
+	hdOff(); window.addEventListener('resize', hdOff);
 	window.addEventListener('beforeunload', function (e) { if (S.phase === 'answer') { e.preventDefault(); e.returnValue = ''; } });
 	setup();
 })();

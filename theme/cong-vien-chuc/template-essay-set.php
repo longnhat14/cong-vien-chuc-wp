@@ -162,7 +162,7 @@ if ( function_exists( 'cvc_tc_styles' ) ) {
 			<?php if ( $is_pr ) : ?>
 			<p class="es-note"><b>Đây là đề luyện tập do Công Viên Chức biên soạn, không phải đề của Hội đồng.</b> Đề bám phạm vi ôn tập và cấu trúc bài thi tại <?php echo esc_html( '' !== $num ? 'Thông báo ' . $num : 'thông báo của Hội đồng' ); ?>; Hội đồng không ủy quyền cho tổ chức, cá nhân nào ôn thi hay phát hành đề mẫu. Cách luyện: bấm <?php echo $pr_prep ? (int) $pr_prep : 15; ?> phút chuẩn bị, không mở sách hay tài liệu, rồi trình bày to cả 3 câu trong <?php echo $pr_teach ? (int) $pr_teach . ' phút' : 'đúng thời gian thi'; ?> (nên tự quay video); xong mới mở hướng dẫn để tự chấm theo biểu điểm.</p>
 			<?php else : ?>
-			<p class="es-note"><b>Đây là đề luyện tập, không phải đề chính thức.</b> Đề do Công Viên Chức biên soạn theo <?php echo ! empty( $syl['framework'] ) ? 'khung ôn tập (Hội đồng không ban hành đề cương; cơ cấu điểm từng phần là tham khảo)' : 'đề cương ôn tập của kỳ thi'; ?> và đã qua kiểm tra. Hãy tự viết bài trong <?php echo $minutes ? (int) $minutes . ' phút' : 'đúng thời gian thi'; ?> rồi mới mở dàn ý để tự chấm theo biểu điểm.</p>
+			<p class="es-note"><b>Đây là đề luyện tập, không phải đề chính thức.</b> Đề do Công Viên Chức biên soạn theo <?php echo ! empty( $syl['sector'] ) ? 'yêu cầu vị trí việc làm trong thông báo tuyển dụng và văn bản pháp luật hiện hành (cơ cấu điểm từng phần là tham khảo)' : ( ! empty( $syl['framework'] ) ? 'khung ôn tập (Hội đồng không ban hành đề cương; cơ cấu điểm từng phần là tham khảo)' : 'đề cương ôn tập của kỳ thi' ); ?> và đã qua kiểm tra. Hãy tự viết bài trong <?php echo $minutes ? (int) $minutes . ' phút' : 'đúng thời gian thi'; ?> rồi mới mở dàn ý để tự chấm theo biểu điểm.</p>
 			<?php endif; ?>
 		</header>
 
@@ -201,7 +201,7 @@ if ( function_exists( 'cvc_tc_styles' ) ) {
 								<div class="es-q">
 									<p class="es-q-text"><b><?php echo esc_html( (string) $q['label'] . ' (' . cvc_essay_pts( $q['points'] ?? 0 ) . ').' ); ?></b> <?php echo nl2br( esc_html( cvc_essay_math( (string) ( '' !== (string) ( $q['material'] ?? '' ) && '' !== (string) ( $q['stem'] ?? '' ) ? $q['stem'] : $q['question'] ) ) ) ); ?></p>
 									<?php if ( '' !== (string) ( $q['material'] ?? '' ) && '' !== (string) ( $q['stem'] ?? '' ) ) : // 26/12/2026: lời dẫn + ngữ liệu trong khung (ngữ liệu in 1 lần, như tờ đề) ?>
-										<div class="es-mat" style="border-left:3px solid #c9a05a;padding:6px 12px;margin:6px 0 10px;background:#fffaf0;overflow-wrap:anywhere"><?php echo nl2br( esc_html( cvc_essay_math( (string) $q['material'] ) ) ); ?><?php if ( '' !== (string) ( $q['material_source'] ?? '' ) ) : ?><br><i class="es-muted"><?php echo esc_html( (string) $q['material_source'] ); ?></i><?php endif; ?></div>
+										<div class="es-mat" style="border-left:3px solid #c9a05a;padding:6px 12px;margin:6px 0 10px;background:#fffaf0;overflow-wrap:anywhere"><?php echo nl2br( esc_html( cvc_essay_math( (string) $q['material'] ) ) ); ?><?php if ( '' !== (string) ( $q['material_source'] ?? '' ) && ! str_ends_with( rtrim( (string) $q['material'] ), rtrim( (string) $q['material_source'] ) ) ) : ?><br><i class="es-muted"><?php echo esc_html( (string) $q['material_source'] ); ?></i><?php endif; ?></div>
 									<?php endif; ?>
 									<?php if ( ! $is_pr && function_exists( 'cvc_eg_url' ) && ! empty( $q['id'] ) ) : // 22/12/2026 PR2 (thi giảng: không có chấm bài viết) ?>
 										<p class="es-write"><a class="pds-link" href="<?php echo esc_url( cvc_eg_url( 0, (string) ( $d['slug'] ?? $slug ), (int) $q['id'] ) ); ?>">✍ Viết bài câu này và nhận chấm theo hướng dẫn chấm (<?php echo (int) cvc_eg_minutes( (float) ( $q['points'] ?? 0 ) ); ?> phút)</a></p>
@@ -234,6 +234,8 @@ if ( function_exists( 'cvc_tc_styles' ) ) {
 						<h2 id="es-dc"><?php echo $is_pr ? 'Phạm vi ôn tập của vị trí này' : ( ! empty( $syl['framework'] ) ? 'Khung ôn tập của vị trí này' : 'Đề cương ôn tập của vị trí này' ); ?></h2>
 						<?php if ( $is_pr ) : ?>
 						<p class="es-muted">Chép nguyên văn phụ lục <?php echo esc_html( '' !== $num ? 'Thông báo ' . $num : 'thông báo của Hội đồng' ); ?><?php echo ! empty( $syl['issued_date'] ) ? esc_html( ' ngày ' . $fmt_date( (string) $syl['issued_date'] ) ) : ''; ?>. Thứ tự và độ dài từng mục không thể hiện trọng tâm của đề thi.</p>
+						<?php elseif ( ! empty( $syl['sector'] ) ) : ?>
+						<p class="es-muted">Khung do Công Viên Chức tổng hợp từ yêu cầu vị trí việc làm (phụ lục thông báo tuyển dụng của Ban quản lý dự án, Trung tâm phát triển quỹ đất) và văn bản pháp luật hiện hành – để định hướng ôn. Khi Hội đồng tuyển dụng công bố tài liệu, nội dung ôn tập, hãy ôn theo tài liệu đó.</p>
 						<?php elseif ( ! empty( $syl['framework'] ) ) : ?>
 						<p class="es-muted">Hội đồng không ban hành đề cương. Khung do Công Viên Chức biên soạn theo nội dung thi tại <?php echo esc_html( '' !== $num ? 'văn bản số ' . $num : 'thông báo tuyển dụng' ); ?><?php echo ! empty( $syl['issued_date'] ) ? esc_html( ' ngày ' . $fmt_date( (string) $syl['issued_date'] ) ) : ''; ?> và chương trình giáo dục hiện hành – để định hướng ôn.</p>
 						<?php else : ?>

@@ -47,6 +47,11 @@ function cvc_essay_paper( array $d, string $kind = 'de', ?array $questions = nul
 	// 25/12/2026: kỳ thi giảng (thực hành giảng dạy) – phiếu đề "Câu 1/2/3", ghi thời gian chuẩn bị + thời gian thi theo cấp.
 	$pr      = is_array( $syl['practice'] ?? null ) ? (array) $syl['practice'] : array();
 	$is_pr   = 'thuc_hanh' === ( $syl['kind'] ?? '' ) && $pr;
+	// 26/12/2026 (P3): đề viết ngành (Ban QLDA, phát triển quỹ đất…) – tiêu đề kỳ tuyển viên chức, môn nghiệp vụ chuyên ngành theo vị trí.
+	$is_sec  = ! empty( $syl['sector'] );
+	if ( $is_sec ) {
+		$mon = 'Nghiệp vụ chuyên ngành – vị trí ' . trim( (string) preg_replace( '/^viên chức\s+/u', '', (string) ( $d['position_label'] ?? '' ) ) );
+	}
 
 	// Gom câu theo phần.
 	$parts = array();
@@ -78,9 +83,9 @@ function cvc_essay_paper( array $d, string $kind = 'de', ?array $questions = nul
 					<div class="cvp-pages"><?php echo 'hdc' === $kind ? '(' . ( $is_pr ? 'Đề thi giảng số ' : 'Đề thi thử số ' ) . (int) $no . ')' : '(Đề thi gồm có ' . (int) $n_q . ' câu)'; ?></div>
 				</td>
 				<td class="cvp-hr">
-					<div class="cvp-exam">KỲ TUYỂN DỤNG GIÁO VIÊN<?php echo $year ? ' NĂM ' . (int) $year : ''; ?></div>
+					<div class="cvp-exam">KỲ TUYỂN DỤNG <?php echo $is_sec ? 'VIÊN CHỨC' : 'GIÁO VIÊN'; ?><?php echo $year ? ' NĂM ' . (int) $year : ''; ?></div>
 					<div class="cvp-exam2"><?php echo esc_html( 'ĐỀ LUYỆN TẬP' . ( '' !== $prov ? ' – ' . mb_strtoupper( $prov ) : '' ) ); ?></div>
-					<div class="cvp-meta">Môn thi: <?php echo esc_html( $mon ); ?>, cấp: <?php echo esc_html( $level ); ?></div>
+					<div class="cvp-meta">Môn thi: <?php echo esc_html( $mon ); ?><?php echo $is_sec ? '' : esc_html( ', cấp: ' . $level ); ?></div>
 					<?php if ( $is_pr ) : ?>
 					<div class="cvp-meta">Hình thức: thực hành giảng dạy<?php echo ! empty( $pr['grade_label'] ) ? esc_html( ' (' . $pr['grade_label'] . ')' ) : ''; ?></div>
 					<div class="cvp-meta">Chuẩn bị: <?php echo (int) ( $pr['prep_minutes'] ?? 15 ); ?> phút · Thi: không quá <?php echo (int) ( $pr['teach_minutes'] ?? 45 ); ?> phút</div>
@@ -107,6 +112,9 @@ function cvc_essay_paper( array $d, string $kind = 'de', ?array $questions = nul
 					$stem = (string) ( $q['stem'] ?? $q['question'] ?? '' );
 					$mat  = (string) ( $q['material'] ?? '' );
 					$src  = (string) ( $q['material_source'] ?? '' );
+					if ( '' !== $src && str_ends_with( rtrim( $mat ), rtrim( $src ) ) ) {
+						$src = ''; // nguồn đã nằm cuối ngữ liệu – không in lần hai
+					}
 					?>
 					<div class="cvp-y">
 						<?php if ( 'hdc' === $kind ) : ?>

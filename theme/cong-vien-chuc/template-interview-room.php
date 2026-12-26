@@ -46,7 +46,7 @@ cvc_tc_styles();
 .ir-btn:disabled{opacity:.5;cursor:not-allowed}
 .ir-btn:focus-visible,.ir-chip:focus-visible{outline:2px solid var(--ir-gold);outline-offset:2px}
 .ir-acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
-.ir-bar{position:sticky;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:5;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px;margin:0 0 12px;border-radius:12px;background:var(--ir-navy);color:#fff;font:700 15px Arial,sans-serif;font-variant-numeric:tabular-nums}
+.ir-bar{position:sticky;top:calc(var(--ir-top,0px) + 8px);z-index:5;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px;margin:0 0 12px;border-radius:12px;background:var(--ir-navy);color:#fff;font:700 15px Arial,sans-serif;font-variant-numeric:tabular-nums}
 .ir-bar.is-warn{background:var(--ir-warn)}.ir-bar.is-bad{background:var(--ir-bad)}
 .ir-bar b{font-size:22px}
 .ir-card{border:1px dashed var(--ir-gold);border-radius:14px;background:#fffdf7;padding:14px 16px;margin:10px 0}
