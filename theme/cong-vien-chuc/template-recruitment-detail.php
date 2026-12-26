@@ -386,7 +386,8 @@ get_header();
 					?>
 					<a class="rd-btn is-gold is-lg" href="<?php echo esc_url( cvc_conquest_url( (int) $rd_goal['goal_id'] ) ); ?>">◎ Mở kế hoạch ôn của bạn</a>
 				<?php else : ?>
-					<a class="rd-btn is-gold is-lg" href="#loi-hen" data-cvc-go="rd-hero-plan">＋ Chọn lịch thi &amp; lập kế hoạch ôn</a>
+					<?php // 26/12/2026 (Claude, P2): dòng giai đoạn đã có nút vàng "Ôn vòng …" -> nút này thành nút phụ, tránh 2 nút vàng. ?>
+					<a class="rd-btn <?php echo ! empty( $rd_phase['active'] ) && '' !== (string) ( $rd_phase['line'] ?? '' ) ? 'is-white' : 'is-gold'; ?> is-lg" href="#loi-hen" data-cvc-go="rd-hero-plan">＋ <?php echo ! empty( $rd_phase['active'] ) ? 'Lập kế hoạch ôn theo ngày thi' : 'Chọn lịch thi &amp; lập kế hoạch ôn'; ?></a>
 				<?php endif; ?>
 			<?php endif; ?>
 			<?php
@@ -1224,6 +1225,13 @@ get_header();
 	ob_end_clean();
 	// 26/12/2026: một bố cục cho mọi tin (4 tab). Khối nào tin không có dữ liệu thì không in.
 	$rd_hub = $rd_has_official && ! $rd_essay ? cvc_rd_hub_build( $study_plan ) : array();
+	if ( $positions && function_exists( 'cvc_render_eligibility_widget' ) ) {
+		ob_start();
+		echo '<div class="rd-legacy rd-elig-in">';
+		cvc_render_eligibility_widget( $slug );
+		echo '</div>';
+		$rd_blk['elig'] = (string) ob_get_clean();
+	}
 	cvc_rd_print_tabs(
 		$rd_blk,
 		array(
@@ -1315,7 +1323,7 @@ get_header();
 			<?php endif; ?>
 		</nav>
 
-		<?php if ( $positions ) : ?><div class="rd-legacy is-side"><?php cvc_render_eligibility_widget( $slug ); ?></div><?php endif; ?>
+		<?php // 26/12/2026 (Claude, P2): "Bạn hợp vị trí nào?" chuyển vào tab Tổng quan cạnh bảng vị trí ($rd_blk['elig']). ?>
 
 		<?php if ( $courses ) : ?>
 			<div class="rd-scard">
