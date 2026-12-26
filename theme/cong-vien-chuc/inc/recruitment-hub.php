@@ -383,9 +383,14 @@ function cvc_rd_cnt( ?int $n, string $tone = 'off', string $prefix = '' ): strin
 
 /** Một nhóm đề. */
 function cvc_rd_hub_group( array $g, string $tone, string $extra_class = '' ): void {
-	echo '<div class="rd-hg' . esc_attr( '' !== $extra_class ? ' ' . $extra_class : '' ) . '"><p class="rd-hg-h">' . esc_html( (string) $g['h'] ) . ' ' . cvc_rd_cnt( count( (array) $g['items'] ), $tone ) . '</p><div class="rd-hg-links">'; // phpcs:ignore WordPress.Security.EscapeOutput
-	foreach ( (array) $g['items'] as $it ) {
-		echo '<a href="' . esc_url( (string) $it['u'] ) . '"><b>' . esc_html( (string) $it['t'] ) . '</b>' . ( '' !== (string) $it['m'] ? '<small>' . esc_html( (string) $it['m'] ) . '</small>' : '' ) . '</a>';
+	// 26/12/2026 (Claude): đề dạng ô số (.rd-pick2-tile) – số lấy từ "Đề N" trong tên; phòng thi viết có khóa.
+	echo '<div class="rd-hg' . esc_attr( '' !== $extra_class ? ' ' . $extra_class : '' ) . '"><p class="rd-hg-h">' . esc_html( (string) $g['h'] ) . ' ' . cvc_rd_cnt( count( (array) $g['items'] ), $tone ) . '</p><div class="rd-hg-links rd-pick2-tiles">'; // phpcs:ignore WordPress.Security.EscapeOutput
+	foreach ( array_values( (array) $g['items'] ) as $i => $it ) {
+		$u    = (string) $it['u'];
+		$t    = (string) $it['t'];
+		$room = false !== strpos( $u, '/phong-thi-viet/' );
+		$num  = preg_match( '/Đề(?: số)?\s*(\d+)\b/u', $t, $m ) ? (int) $m[1] : 0;
+		echo '<a class="rd-pick2-tile is-' . ( $room ? 'room' : 'exam' ) . '" href="' . esc_url( $u ) . '" style="--i:' . (int) $i . '"><span class="rd-pick2-num" aria-hidden="true">' . ( $num > 0 ? (int) $num : '✎' ) . '</span><span class="rd-pick2-tx"><b>' . esc_html( $t ) . '</b>' . ( '' !== (string) $it['m'] ? '<small>' . ( $room ? '🔒 ' : '' ) . esc_html( (string) $it['m'] ) . '</small>' : '' ) . '</span></a>';
 	}
 	echo '</div></div>';
 }
@@ -417,8 +422,15 @@ function cvc_rd_render_hub( array $h, array $phase, int $rid, array $kw = array(
 	}
 	$lv_name = array( 'MN' => 'Mầm non', 'TH' => 'Tiểu học', 'THCS' => 'THCS', 'THPT' => 'THPT', 'X' => 'Vị trí khác' );
 	?>
-	<section class="rd-card rd-hub" id="on-theo-vi-tri" aria-labelledby="rd-hub-h" data-rd-hub data-cur="<?php echo esc_attr( $cur ); ?>">
-		<div class="rd-card-head"><h2 id="rd-hub-h"><span class="rd-ico" aria-hidden="true">◎</span>Ôn thi theo vị trí</h2></div>
+	<section class="rd-card rd-hub rd-hub2 rd-pick2" id="on-theo-vi-tri" aria-labelledby="rd-hub-h" data-rd-hub data-cur="<?php echo esc_attr( $cur ); ?>">
+		<?php // 26/12/2026 (Claude): giao diện đồng bộ khung "Ôn theo vị trí" mới (.rd-pick2): đầu khung nổi bật, dải "Vị trí của bạn", đề dạng ô số có hiệu ứng. ?>
+		<div class="rd-pick2-head">
+			<span class="rd-pick2-orb" aria-hidden="true">◎</span>
+			<div>
+				<h2 id="rd-hub-h">Ôn thi theo vị trí</h2>
+				<p>Chọn vị trí dự tuyển – toàn bộ đề, văn bản và việc hôm nay của đúng vị trí hiện ngay bên dưới.</p>
+			</div>
+		</div>
 		<div class="rd-card-body">
 			<div class="rd-rsw" role="tablist" aria-label="Chọn vòng thi">
 				<?php foreach ( array( 'r1', 'r2' ) as $rk ) : ?>
@@ -449,6 +461,11 @@ function cvc_rd_render_hub( array $h, array $phase, int $rid, array $kw = array(
 			<p class="rd-hub-count" data-rd-countdown="<?php echo esc_attr( isset( $next[ $cur ] ) ? (string) min( $next[ $cur ] ) : '' ); ?>" data-rd-countdown-last="<?php echo esc_attr( isset( $next[ $cur ] ) ? (string) max( $next[ $cur ] ) : '' ); ?>" data-name="<?php echo esc_attr( (string) ( $rounds[ $cur ]['name'] ?? '' ) ); ?>" hidden></p>
 
 			<?php if ( count( $h['opts'] ) > 1 ) : ?>
+				<div class="rd-pick2-me" data-rd-hub-me hidden>
+					<span class="rd-pick2-me-k">Vị trí của bạn</span>
+					<b data-rd-hub-me-t></b>
+					<button type="button" class="rd-pick2-change" data-rd-hub-change>Đổi vị trí</button>
+				</div>
 				<p class="rd-pick-l" id="rd-hub-pl">Bạn dự tuyển vị trí nào? <small class="rd-muted">Chọn một lần, trang nhớ lựa chọn. Số trong chấm là số đề đang công khai của vòng 1 (V1) và vòng 2 (V2).</small></p>
 				<div class="rd-chips" role="listbox" aria-labelledby="rd-hub-pl">
 					<?php

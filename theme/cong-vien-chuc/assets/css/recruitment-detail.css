@@ -877,3 +877,16 @@
 	.rd-pick2-me b{min-width:0;font-size:16px;align-self:center}
 	.rd-pick2-change{align-self:center;white-space:nowrap}
 }
+
+/* ===== 26/12/2026 (Claude) – tin có hub (.rd-hub2) đồng bộ giao diện .rd-pick2 ===== */
+.rd-hub2 .rd-chips-g>summary{background:#f6f8f9;border-color:#e3e9ec;font-weight:bold;color:#17364d}
+.rd-hub2 .rd-chips-row{gap:8px}
+.rd-hub2 .rd-chip{padding:8px 10px 8px 14px;border:1.5px solid #d6dfe4;background:#fff;font-weight:bold;color:#17364d;transition:transform .18s,border-color .18s,box-shadow .18s;animation:rdPop .35s ease-out both}
+.rd-hub2 .rd-chip:hover{transform:translateY(-2px);border-color:#c99c43;box-shadow:0 6px 14px #c99c4333}
+.rd-hub2 .rd-chip.is-on{background:linear-gradient(120deg,#0b2238,#24506d);border-color:#0b2238;color:#fff}
+.rd-hub2 .rd-rsw-b.is-on{box-shadow:0 4px 14px #0b22381f}
+.rd-hub2 .rd-hg{border:1px solid #e3e9ec;border-radius:14px;padding:12px 14px;background:#fbfcfc;margin-top:10px}
+.rd-hub2 .rd-hg-h{font-weight:bold;color:#0b2238;margin-bottom:8px!important}
+.rd-hub2 .rd-hlv-h{font-size:17px;font-weight:bold;color:#0b2238}
+.rd-hub2 .is-in .rd-pick2-tile{animation:rdTile .4s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(.08s + var(--i,0) * 35ms)}
+.rd-hub2 .is-in{animation:rdPop .3s ease-out}

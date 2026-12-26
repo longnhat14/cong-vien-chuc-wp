@@ -598,3 +598,38 @@
 	pick.querySelector('[data-rd-pick-change]').addEventListener('click', function () { me.hidden = true; choose.hidden = false; var on = choose.querySelector('.rd-pick2-chip.is-on') || choose.querySelector('.rd-pick2-chip'); if (on) { on.focus({ preventScroll: true }); } });
 	sync(false);
 })();
+
+/* 26/12/2026 (Claude) – khung "Ôn thi theo vị trí" của tin có hub (.rd-hub2): sau khi chọn chip (logic choose() của Duet ở trên)
+   -> thu gọn danh sách chip thành dải "Vị trí của bạn · Đổi vị trí", đề của vị trí hiện có hiệu ứng, tự cuộn tới. */
+(function () {
+	'use strict';
+	var hub = document.querySelector('.rd-hub2[data-rd-hub]');
+	if (!hub) { return; }
+	var me = hub.querySelector('[data-rd-hub-me]');
+	if (!me) { return; }
+	var meT = hub.querySelector('[data-rd-hub-me-t]');
+	var pickers = [hub.querySelector('#rd-hub-pl'), hub.querySelector('.rd-chips')].filter(Boolean);
+	var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+	function animate() {
+		hub.querySelectorAll('[data-rd-lv],[data-rd-pos],.rd-hshared,.rd-hub-today').forEach(function (p) {
+			if (p.hidden) { return; }
+			p.classList.remove('is-in'); void p.offsetWidth; p.classList.add('is-in');
+		});
+	}
+	function sync(fromUser) {
+		var c = hub.querySelector('[data-rd-chip].is-on');
+		if (!c) { me.hidden = true; pickers.forEach(function (x) { x.hidden = false; }); return; }
+		var g = c.closest('[data-rd-chips-g]'), h = g ? g.querySelector('.rd-chips-h') : null;
+		var lvt = h && h.childNodes.length ? String(h.childNodes[0].textContent || '').trim() : '';
+		meT.textContent = (lvt ? lvt + ' · ' : '') + (c.querySelector('.rd-chip-t') || c).textContent.trim();
+		me.hidden = false; pickers.forEach(function (x) { x.hidden = true; });
+		animate();
+		if (fromUser) { setTimeout(function () { me.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' }); }, 60); }
+	}
+	hub.addEventListener('click', function (e) {
+		if (e.target.closest('[data-rd-chip]')) { setTimeout(function () { sync(true); }, 0); }
+		if (e.target.closest('[data-rd-round]')) { setTimeout(animate, 0); }
+	});
+	hub.querySelector('[data-rd-hub-change]').addEventListener('click', function () { me.hidden = true; pickers.forEach(function (x) { x.hidden = false; }); });
+	sync(false);
+})();
