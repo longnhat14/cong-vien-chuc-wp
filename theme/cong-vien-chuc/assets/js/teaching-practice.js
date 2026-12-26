@@ -254,7 +254,7 @@
 		$('#tp-again').addEventListener('click', function () { drawSet(po, ''); }); $('#tp-back').addEventListener('click', renderSetup);
 		$('#tp-start').addEventListener('click', function () {
 			// Nội dung Câu 2 (chữ trong ngoặc sau "nội dung" / "hoạt động"); mục tiêu điền sẵn từ "Yêu cầu cần đạt" / "Kết quả mong đợi" mà đề đã in.
-			var mq = /(?:nội dung|hoạt động|chủ đề|bài)[^'"“‘]{0,40}['"“‘]([^'"”’]{3,140})['"”’]/i.exec(c2t), topic = mq ? mq[1] : c2t.replace(/^(anh\/chị|thí sinh)\s+hãy\s+/i, '').slice(0, 140);
+			var mq = /(?:nội dung|hoạt động|chủ đề|bài)[^'"“‘]{0,40}['"“‘]([^'"”’]{3,140})['"”’]/i.exec(c2t), mq2 = !mq && /nội dung\s*:\s*([^.;(]{3,140}(?:\([^)]{1,40}\))?)/i.exec(c2t), topic = mq ? mq[1] : (mq2 ? mq2[1].trim() : c2t.replace(/^(anh\/chị|thí sinh)\s+hãy\s+/i, '').slice(0, 140));
 			var my = /(?:yêu cầu cần đạt|kết quả mong đợi)[^:]{0,40}:\s*(.+?)(?:\.\s*(?:Anh\/chị|Thí sinh|Yêu cầu)|$)/i.exec(c2t);
 			var mt = my ? my[1].split(/;\s*/).map(function (x) { x = x.trim().replace(/[.;]+$/, ''); return x ? x.charAt(0).toUpperCase() + x.slice(1) : ''; }).filter(Boolean).slice(0, 3).join('\n') : '';
 			P = { set: d, bai: 'Đề thi giảng số ' + d.variant + ' – ' + po.title, topic: topic, yccd: [], muctieu: mt, c1: '', c3: '', pcnl: '', dodung: '', nls: '', acts: [{}, {}, {}, {}] };
@@ -323,7 +323,7 @@
 					+ '<h3 style="margin:14px 0 4px">Câu 2 – Thiết kế và thực hành ' + (isMn() ? 'tổ chức hoạt động' : 'giảng dạy') + '</h3>'
 					+ '<label class="tp-f"><span>Mục tiêu (bám ' + (isMn() ? 'kết quả mong đợi' : 'yêu cầu cần đạt') + '), mỗi dòng 1 ý</span><textarea class="tp-ta" data-f="muctieu" rows="3" placeholder="VD: ' + (isMn() ? 'Trẻ nhận biết và gọi đúng tên…' : 'Học sinh nhận biết được…') + '"></textarea></label>'
 				: '<div class="tp-facts"><b>Yêu cầu cần đạt:</b><ul style="margin:4px 0 0;padding-left:18px">' + P.yccd.map(function (y) { return '<li>' + esc(y) + '</li>'; }).join('') + '</ul></div>')
-			+ '<label class="tp-f"><span>Phẩm chất, năng lực hướng tới</span><textarea class="tp-ta" data-f="pcnl" placeholder="VD: năng lực giải quyết vấn đề toán học; chăm chỉ"></textarea></label>'
+			+ '<label class="tp-f"><span>Phẩm chất, năng lực hướng tới</span><textarea class="tp-ta" data-f="pcnl" placeholder="' + (isMn() ? 'VD: mạnh dạn, hứng thú khám phá; biết chia sẻ với bạn' : 'VD: năng lực giải quyết vấn đề toán học; chăm chỉ') + '"></textarea></label>'
 			+ acts.map(function (a, i) {
 				return '<div class="tp-act"><h4>' + (i + 1) + '. ' + esc(a.name) + ' <small class="tp-note">· ' + String(a.min).replace('.', ',') + ' phút</small></h4>'
 					+ '<label class="tp-f"><span>' + (isMn() ? 'Trẻ làm gì' : 'Học sinh làm gì') + '</span><textarea class="tp-ta" data-a="' + i + '" data-k="task" placeholder="Nhiệm vụ cụ thể, cá nhân / nhóm"></textarea></label>'
@@ -335,7 +335,7 @@
 			+ '<div class="tp-frame" data-frame="' + (P.set ? 'd2' : 'intro') + '" style="margin-top:10px"></div>'
 			+ (P.set ? '<div class="tp-act" style="margin-top:12px"><h4>Câu 3 – Xử lý tình huống sư phạm</h4><label class="tp-f"><span>Ghi nháp: vấn đề là gì, xử lý ngay thế nào, phối hợp với ai, phòng ngừa ra sao</span><textarea class="tp-ta" data-f="c3"></textarea></label><div class="tp-frame" data-frame="c3"></div></div>' : '')
 			+ '<p style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="tp-btn is-gold" id="tp-teach">Vào giảng ' + S.teach + ' phút →</button><button type="button" class="tp-btn is-ghost" id="tp-cancel">Huỷ lượt này</button></p>'
-			+ '<p class="tp-note">Khung câu dưới mỗi hoạt động tự điền từ phiếu của bạn – đọc thử thành tiếng để quen cách nói theo Chương trình 2018.</p>';
+			+ '<p class="tp-note">Khung câu dưới mỗi hoạt động tự điền từ phiếu của bạn – đọc thử thành tiếng để quen cách nói theo ' + (isMn() ? 'Chương trình giáo dục mầm non' : 'Chương trình 2018') + '.</p>';
 		function refresh() {
 			$$('[data-a]').forEach(function (el) { P.acts[+el.getAttribute('data-a')][el.getAttribute('data-k')] = el.value; });
 			$$('[data-f]').forEach(function (el) { P[el.getAttribute('data-f')] = el.value; });
