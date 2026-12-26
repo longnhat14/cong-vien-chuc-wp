@@ -116,11 +116,13 @@ function cvc_rd_phase( array $c ): array {
 	if ( ! empty( $c['has_r1'] ) ) {
 		$essay = ! empty( $c['r1_essay'] );
 		$kind  = (string) ( $c['r1_kind'] ?? '' );
+		// Chỉ có đề ôn tập chung (chưa có danh mục, chưa có đề riêng; VD tin hợp đồng): không gọi là "vòng 1".
+		$gen_only     = ! empty( $c['r1_gen_only'] ) && ! $essay && empty( $r2 ) && empty( $c['r2_tp'] );
 		$rounds['r1'] = array(
 			'key'    => 'r1',
 			'anchor' => 'on-vong-1',
-			'label'  => $essay ? 'Ôn thi viết' : 'Ôn vòng 1',
-			'name'   => $essay ? ( '' !== $kind ? $kind : 'thi viết tự luận' ) : 'vòng 1' . ( empty( $r2 ) && empty( $c['r2_tp'] ) ? '' : ' (trắc nghiệm)' ),
+			'label'  => $essay ? 'Ôn thi viết' : ( $gen_only ? 'Ôn tập' : 'Ôn vòng 1' ),
+			'name'   => $essay ? ( '' !== $kind ? $kind : 'thi viết tự luận' ) : ( $gen_only ? 'đề ôn tập' : 'vòng 1' . ( empty( $r2 ) && empty( $c['r2_tp'] ) ? '' : ' (trắc nghiệm)' ) ),
 			'dates'  => $dates[1],
 		);
 	}
@@ -476,7 +478,7 @@ function cvc_rd_print_column( array $b, array $phase, array $pick, array $plan, 
 			continue;
 		}
 		$tag = $is_cur && ! empty( $phase['active'] ) ? '<span class="rd-tag is-ok">Đang ôn</span>' : ( ! empty( $r['past'] ) ? '<span class="rd-tag is-off">Đã thi</span>' : '' );
-		$sub = 0 === mb_stripos( $r['label'], 'Ôn ' . $r['name'] ) && '' === $r['when'] ? '' : $name . ( '' !== $r['when'] ? ' · ' . $r['when'] : '' ); // "Ôn vòng 1" không lặp "Vòng 1"
+		$sub = ( 0 === mb_stripos( $r['label'], 'Ôn ' . $r['name'] ) || 'đề ôn tập' === $r['name'] ) && '' === $r['when'] ? '' : $name . ( '' !== $r['when'] ? ' · ' . $r['when'] : '' ); // "Ôn vòng 1" không lặp "Vòng 1"
 		echo '<div class="rd-round' . ( $is_cur ? ' is-cur' : '' ) . '" id="' . esc_attr( $r['anchor'] ) . '"><p class="rd-round-h"><b>' . esc_html( $r['label'] ) . '</b>' . ( '' !== $sub ? '<span>' . esc_html( $sub ) . '</span>' : '' ) . $tag . '</p>' . $html . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput
 	}
 	$study = (string) ob_get_clean();

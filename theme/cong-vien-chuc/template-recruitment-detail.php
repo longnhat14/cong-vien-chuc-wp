@@ -202,6 +202,7 @@ if ( function_exists( 'cvc_rd_phase' ) ) {
 			'deadline'    => $deadline,
 			'has_r1'      => $rd_has_official || $personal || $gen_sets || 'building' === ( $recruitment['personal_exams_state'] ?? '' ),
 			'r1_essay'    => $rd_essay,
+			'r1_gen_only' => ! $rd_has_official && ! $personal && 'building' !== ( $recruitment['personal_exams_state'] ?? '' ),
 			'r1_kind'     => (string) ( $study_plan['exam_format']['kind_label'] ?? '' ),
 			'r2_tp'       => (bool) $rd_tp,
 		)
