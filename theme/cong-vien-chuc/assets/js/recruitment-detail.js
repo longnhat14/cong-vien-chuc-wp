@@ -378,7 +378,7 @@
 			var tn = d.tests.length ? Math.min(n === 1 ? 1 : 3, Math.max(1, Math.ceil(d.tests.filter(function (x) { return !done[x.u]; }).length / days))) : 0;
 			var dn = d.docs.length ? Math.min(4, Math.max(1, Math.ceil(d.docs.filter(function (x) { return !done[x.u]; }).length / days))) : 0;
 			var t = pickItems(d.tests, tn, done), c = pickItems(d.docs, dn, done);
-			html += '<p class="rd-today-h"><b>' + (n === 1 ? 'Ngày mai thi' : 'Còn ' + n + ' ngày') + '</b> tới ' + esc(d.round) + ' · ' + esc(when) + (d.plan ? ' <small>(ngày theo kế hoạch trong thông báo)</small>' : '') + '</p>';
+			html += '<p class="rd-today-h"><b>' + (n === 1 ? 'Ngày mai thi' : 'Còn ' + n + ' ngày') + '</b> ' + (n === 1 ? '' : 'tới ') + esc(d.round) + ' · ' + esc(when) + (d.plan ? ' <small>(ngày theo kế hoạch trong thông báo)</small>' : '') + '</p>';
 			html += '<p class="rd-today-sub">Hôm nay ôn gì</p><ul class="rd-today-list">';
 			t.items.forEach(function (x) { html += '<li><a href="' + esc(x.u) + '" data-rd-done-u="' + esc(x.u) + '">' + (t.again ? 'Làm lại: ' : 'Làm: ') + esc(x.t) + '</a><button type="button" class="rd-today-ok' + (done[x.u] ? ' is-on' : '') + '" data-rd-done-t="' + esc(x.u) + '" aria-pressed="' + (done[x.u] ? 'true' : 'false') + '">' + (done[x.u] ? '✓ Đã xong' : 'Đánh dấu xong') + '</button></li>'; });
 			c.items.forEach(function (x) { html += '<li><a href="' + esc(x.u) + '" data-rd-done-u="' + esc(x.u) + '">' + (c.again ? 'Đọc lại: ' : 'Đọc: ') + esc(x.t) + '</a><button type="button" class="rd-today-ok' + (done[x.u] ? ' is-on' : '') + '" data-rd-done-t="' + esc(x.u) + '" aria-pressed="' + (done[x.u] ? 'true' : 'false') + '">' + (done[x.u] ? '✓ Đã xong' : 'Đánh dấu xong') + '</button></li>'; });
