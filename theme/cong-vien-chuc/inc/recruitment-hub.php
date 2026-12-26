@@ -774,11 +774,28 @@ function cvc_rd_render_exammap( array $c, array $phase, array $sched ): void {
 		$state = ! empty( $r['past'] ) ? 'is-done' : ( ! $open && $k === $cur ? 'is-cur' : '' );
 		$steps[] = array( ucfirst( (string) ( $r['name'] ?? $k ) ), '' !== (string) ( $r['when'] ?? '' ) ? (string) $r['when'] : 'Chưa có ngày', $sub, $state );
 	}
-	foreach ( $sched as $x ) {
-		if ( preg_match( '/kết quả|trúng tuyển/iu', (string) ( $x['event'] ?? '' ) ) ) {
-			$steps[] = array( 'Kết quả', (string) ( $x['time'] ?? '' ), '', '' );
-			break;
+	// Vòng có trong lịch nhưng chưa có dữ liệu ôn (vd vòng 2 chưa có danh mục): vẫn hiện trên bản đồ.
+	foreach ( array( 'r1' => 1, 'r2' => 2 ) as $rk => $rn ) {
+		if ( isset( $rounds[ $rk ] ) ) {
+			continue;
 		}
+		foreach ( $sched as $x ) {
+			if ( preg_match( '/^\s*(?:tổ chức\s+)?thi\s+vòng\s*' . $rn . '\b/iu', (string) ( $x['event'] ?? '' ) ) ) {
+				$steps[] = array( 'Vòng ' . $rn, (string) ( $x['time'] ?? '' ), cvc_rd_clip( trim( (string) preg_replace( '/^\s*(?:tổ chức\s+)?thi\s+vòng\s*\d+\s*/iu', '', (string) $x['event'] ), ' :(),.' ), 60 ), '' );
+				break;
+			}
+		}
+	}
+	// Kết quả: mốc trúng tuyển cuối cùng (không lấy "công bố kết quả ngay sau khi thi" của một vòng).
+	$res = null;
+	foreach ( $sched as $x ) {
+		$ev = (string) ( $x['event'] ?? '' );
+		if ( preg_match( '/trúng tuyển|kết quả tuyển dụng/iu', $ev ) && ! preg_match( '/^\s*(?:tổ chức\s+)?thi\s+vòng/iu', $ev ) ) {
+			$res = $x;
+		}
+	}
+	if ( $res ) {
+		$steps[] = array( 'Kết quả trúng tuyển', (string) ( $res['time'] ?? '' ), '', '' );
 	}
 	$notes = array();
 	if ( ! empty( $fmt['pass_rule'] ) ) {
