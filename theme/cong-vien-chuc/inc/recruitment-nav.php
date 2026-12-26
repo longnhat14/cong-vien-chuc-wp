@@ -60,7 +60,8 @@ function cvc_rd_round_dates( array $plan, array $details ): array {
 		}
 		$ev   = (string) ( $x['event'] ?? '' );
 		$time = (string) ( $x['time'] ?? '' );
-		if ( ! preg_match( '/(?:thi|kiểm tra|thực hành|phỏng vấn)?[^.;]{0,30}vòng\s*(1|2|i|ii)\b/iu', $ev, $m ) ) {
+		// Chỉ dòng chính là buổi thi ("Thi vòng 1…", "Tổ chức thi vòng 2…"), bỏ dòng chuẩn bị / lập danh sách.
+		if ( ! preg_match( '/^\s*(?:tổ chức\s+)?(?:thi|kiểm tra|phỏng vấn|sát hạch)\s+vòng\s*(1|2|i|ii)\b/iu', $ev, $m ) ) {
 			continue;
 		}
 		$round = in_array( mb_strtolower( $m[1] ), array( '2', 'ii' ), true ) ? 2 : 1;
@@ -215,9 +216,11 @@ function cvc_rd_pos_options( array $plan, array $books, array $rounds, string $c
 	foreach ( $r1_pos as $p ) {
 		$lv    = cvc_rd_level_of( (string) ( $p['title'] ?? '' ) . ' ' . (string) ( $p['key'] ?? '' ) );
 		$links = array();
+		$bl    = array_column( array_filter( (array) ( $p['banks'] ?? array() ), 'is_array' ), 'label', 'bank' );
 		foreach ( (array) ( $p['full_exams'] ?? array() ) as $e ) {
 			if ( ! empty( $e['slug'] ) && function_exists( 'cvc_exam_url' ) ) {
-				$links[] = $link( cvc_exam_url( (string) $e['slug'] ), 'Thi thử 2 phần' . ( preg_match( '/\(Đề (\d+)\)/u', (string) ( $e['title'] ?? '' ), $m ) ? ' – Đề ' . $m[1] : '' ), (int) ( $e['total_questions'] ?? 0 ) . ' câu' );
+				$bk      = count( $bl ) > 1 ? (string) ( $bl[ (string) ( $e['bank'] ?? '' ) ] ?? '' ) : '';
+				$links[] = $link( cvc_exam_url( (string) $e['slug'] ), 'Thi thử 2 phần' . ( '' !== $bk ? ' · ' . $bk : '' ) . ( preg_match( '/\(Đề (\d+)\)/u', (string) ( $e['title'] ?? '' ), $m ) ? ' – Đề ' . $m[1] : '' ), (int) ( $e['total_questions'] ?? 0 ) . ' câu' );
 			}
 		}
 		foreach ( (array) ( $p['exams'] ?? array() ) as $e ) {
