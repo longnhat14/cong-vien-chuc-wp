@@ -781,7 +781,7 @@ function cvc_rd_render_exammap( array $c, array $phase, array $sched ): void {
 		}
 		foreach ( $sched as $x ) {
 			if ( preg_match( '/^\s*(?:tổ chức\s+)?thi\s+vòng\s*' . $rn . '\b/iu', (string) ( $x['event'] ?? '' ) ) ) {
-				$steps[] = array( 'Vòng ' . $rn, (string) ( $x['time'] ?? '' ), cvc_rd_clip( trim( (string) preg_replace( '/^\s*(?:tổ chức\s+)?thi\s+vòng\s*\d+\s*/iu', '', (string) $x['event'] ), ' :(),.' ), 60 ), '' );
+				$steps[] = array( 'Vòng ' . $rn, (string) ( $x['time'] ?? '' ), cvc_rd_clip( trim( (string) preg_replace( '/^\s*(?:tổ chức\s+)?thi\s+vòng\s*\d+\s*/iu', '', (string) $x['event'] ), ' :,.' ), 60 ), '' );
 				break;
 			}
 		}

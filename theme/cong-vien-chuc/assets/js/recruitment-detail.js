@@ -545,7 +545,7 @@
 	'use strict';
 	var KEEP = 6;
 	document.querySelectorAll('.rd .rd-linkgrid').forEach(function (g) {
-		var items = Array.prototype.filter.call(g.children, function (a) { return a.tagName === 'A'; });
+		var items = Array.prototype.filter.call(g.children, function (a) { return a.tagName === 'A' || a.classList.contains('rd-eset'); });
 		if (items.length <= KEEP + 2) { return; }
 		items.slice(KEEP).forEach(function (a) { a.classList.add('rd-clamp-x'); });
 		var b = document.createElement('button');
