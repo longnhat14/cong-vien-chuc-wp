@@ -184,8 +184,8 @@ function cvc_doc_reader_render( array $doc, string $slug, bool $is_logged_in, st
 					<?php if ( ! empty( $rd['teaser'] ) ) : ?><img src="<?php echo esc_url( (string) $rd['teaser'] ); ?>" alt="" aria-hidden="true" loading="lazy" draggable="false"><?php endif; ?>
 					<div class="cvc-rd-cta" role="note">
 						<p class="k">Còn <?php echo (int) ( $total - $ready ); ?> trang nữa</p>
-						<p>Mua tài liệu (<?php echo esc_html( $price_txt ); ?>) để đọc trọn bản trực tuyến và tải tệp PDF đầy đủ.</p>
-						<a href="<?php echo esc_url( $buy ); ?>" class="inline-flex items-center gap-2 px-5 py-2.5 text-white font-black text-sm rounded-xl bg-acc hover:bg-acc-deep"><i class="fa-solid fa-cart-shopping"></i> <?php echo esc_html( $is_logged_in ? 'Mua để đọc tiếp' : 'Đăng nhập để mua' ); ?></a>
+						<p>Mua <?php echo function_exists( 'cvc_book_on_sale' ) && cvc_book_on_sale( $doc ) ? 'sách' : 'tài liệu'; ?> (<?php echo esc_html( $price_txt ); ?>) để đọc trọn bản trực tuyến và tải tệp PDF đầy đủ.</p>
+						<a href="<?php echo esc_url( $buy ); ?>"<?php echo $is_logged_in ? ' data-qp-open' : ''; // 26/12/2026: mở hộp QR nếu trang có ?> class="inline-flex items-center gap-2 px-5 py-2.5 text-white font-black text-sm rounded-xl bg-acc hover:bg-acc-deep"><i class="fa-solid fa-cart-shopping"></i> <?php echo esc_html( $is_logged_in ? 'Mua để đọc tiếp' : 'Đăng nhập để mua' ); ?></a>
 					</div>
 				</div>
 			<?php elseif ( ! empty( $rd['building'] ) ) : ?>
@@ -199,7 +199,7 @@ function cvc_doc_reader_render( array $doc, string $slug, bool $is_logged_in, st
 				<?php if ( $preview ) : ?>
 					<div class="cvc-locked" role="note">
 						<p><b>Bạn đang đọc thử phần đầu tài liệu.</b> Mua tài liệu để đọc trọn bản trực tuyến và tải tệp đầy đủ.</p>
-						<a href="<?php echo esc_url( $buy ); ?>" class="inline-flex items-center gap-2 px-5 py-2.5 text-white font-black text-sm rounded-xl bg-acc hover:bg-acc-deep"><i class="fa-solid fa-cart-shopping"></i> <?php echo esc_html( $is_logged_in ? 'Mua tài liệu' : 'Đăng nhập để mua' ); ?></a>
+						<a href="<?php echo esc_url( $buy ); ?>"<?php echo $is_logged_in ? ' data-qp-open' : ''; // 26/12/2026: mở hộp QR nếu trang có ?> class="inline-flex items-center gap-2 px-5 py-2.5 text-white font-black text-sm rounded-xl bg-acc hover:bg-acc-deep"><i class="fa-solid fa-cart-shopping"></i> <?php echo esc_html( $is_logged_in ? 'Mua tài liệu' : 'Đăng nhập để mua' ); ?></a>
 					</div>
 				<?php endif; ?>
 			<?php else : ?>

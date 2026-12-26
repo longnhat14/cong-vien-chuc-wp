@@ -52,6 +52,7 @@ function cvc_ts_render_block( int $rid, string $back = '' ): void {
 	}
 	$owned_any = (bool) array_filter( $books, static fn ( $b ) => ! empty( $b['owned'] ) );
 	$paywall   = ! empty( $d['paywall'] );
+	$sale      = ! empty( $d['paid_mode'] ); // 26/12/2026: sách bán riêng
 	?>
 	<section class="rd-card ts-shelf" id="tu-sach" aria-labelledby="rd-ts-h">
 		<div class="rd-card-head"><h2 id="rd-ts-h"><span class="rd-ico" aria-hidden="true">▥</span>Tủ sách kỳ thi của tin này <small class="rd-muted">· <?php echo (int) count( $books ); ?> cuốn</small></h2></div>
@@ -64,12 +65,14 @@ function cvc_ts_render_block( int $rid, string $back = '' ): void {
 						<span class="ts-body">
 							<span class="ts-scope"><?php echo esc_html( cvc_ts_scope_label( (string) ( $b['scope'] ?? '' ) ) ); ?></span>
 							<b class="ts-title"><?php echo esc_html( (string) $b['title'] ); ?></b>
-							<span class="ts-meta"><?php echo (int) ( $b['page_count'] ?? 0 ); ?> trang · <?php echo ! empty( $b['owned'] ) ? 'Đọc trọn' : 'Đọc thử miễn phí'; ?></span>
+							<span class="ts-meta"><?php echo (int) ( $b['page_count'] ?? 0 ); ?> trang · <?php echo ! empty( $b['owned'] ) ? 'Đã có – đọc trọn' : ( $sale && ! empty( $b['quote']['final'] ) ? '<b class="ts-price">' . esc_html( number_format( (int) $b['quote']['final'], 0, ',', '.' ) ) . ' ₫</b> · đọc thử miễn phí' : 'Đọc thử miễn phí' ); // phpcs:ignore WordPress.Security.EscapeOutput ?></span>
 						</span>
 					</a>
 				<?php endforeach; ?>
 			</div>
-			<?php if ( $paywall && ! $owned_any ) : ?>
+			<?php if ( $sale ) : ?>
+				<p class="ts-cta"><small class="rd-muted">Sách bán riêng, mua một lần đọc mãi. Mua từ 2 cuốn của kỳ thi này giảm <?php echo (int) ( $d['bundle_pct'] ?? 30 ); ?>%; người có gói ôn thi hoặc Vé kỳ thi giảm 20%. Bấm vào một cuốn để đọc thử và mua.</small></p>
+			<?php elseif ( $paywall && ! $owned_any ) : ?>
 				<p class="ts-cta">
 					<?php if ( cvc_is_logged_in() ) : ?>
 						<button type="button" class="rd-btn is-gold" data-qp-open data-cvc-go="rd-ts-buy">Mua Vé kỳ thi – đọc trọn tủ sách</button>
@@ -90,6 +93,7 @@ function cvc_ts_render_block( int $rid, string $back = '' ): void {
 		.ts-scope{font-size:12px;font-weight:700;color:#8a6a1f;text-transform:uppercase;letter-spacing:.03em}
 		.ts-title{font-size:15.5px;line-height:1.35;color:#0b2238}
 		.ts-meta{font-size:13px;color:#55657a}
+		.ts-price{color:#b3261e}
 		.ts-cta{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px}
 		</style>
 	</section>
@@ -100,6 +104,9 @@ function cvc_ts_render_block( int $rid, string $back = '' ): void {
  * Trang tài liệu: hộp mua cho sách Tủ sách kỳ thi (thay nút mua lẻ). Trả true nếu đã in (template bỏ hộp mua mặc định).
  */
 function cvc_ts_doc_buybox( array $doc, bool $logged_in ): bool {
+	if ( ! empty( $doc['sale'] ) ) { // 26/12/2026: sách bán riêng (mọi sách trả phí, không kèm gói / Vé)
+		return cvc_book_buybox( $doc, $logged_in );
+	}
 	$ts = (array) ( $doc['ts'] ?? array() );
 	if ( ! $ts || ! empty( $doc['can_download'] ) ) {
 		return false;
@@ -236,8 +243,8 @@ function cvc_ts_companion_render( array $doc, bool $logged_in ): void {
 			</ol>
 			<?php if ( ! empty( $plan['locked'] ) ) : ?>
 				<div class="ts-plan-lock">
-					<p><b>Xem trọn lịch <?php echo (int) ( $plan['weeks_total'] ?? 0 ); ?> tuần và in ra giấy</b> kèm Vé kỳ thi của tin hoặc gói ôn thi.</p>
-					<?php if ( $logged_in ) : ?><button type="button" class="ts-kem-btn is-gold" data-qp-open>Mua Vé kỳ thi</button><?php else : ?><a class="ts-kem-btn is-gold" href="<?php echo esc_url( cvc_login_url( cvc_document_url( (string) $doc['slug'] ) . '#ts-plan' ) ); ?>">Đăng nhập để mua Vé</a><?php endif; ?>
+					<p><b>Xem trọn lịch <?php echo (int) ( $plan['weeks_total'] ?? 0 ); ?> tuần và in ra giấy</b> <?php echo function_exists( 'cvc_book_on_sale' ) && cvc_book_on_sale( $doc ) ? 'khi mua sách này.' : 'kèm Vé kỳ thi của tin hoặc gói ôn thi.'; ?></p>
+					<?php if ( $logged_in ) : ?><button type="button" class="ts-kem-btn is-gold" data-qp-open><?php echo function_exists( 'cvc_book_on_sale' ) && cvc_book_on_sale( $doc ) ? 'Mua sách' : 'Mua Vé kỳ thi'; ?></button><?php else : ?><a class="ts-kem-btn is-gold" href="<?php echo esc_url( cvc_login_url( cvc_document_url( (string) $doc['slug'] ) . '#ts-plan' ) ); ?>"><?php echo function_exists( 'cvc_book_on_sale' ) && cvc_book_on_sale( $doc ) ? 'Đăng nhập để mua sách' : 'Đăng nhập để mua Vé'; ?></a><?php endif; ?>
 				</div>
 			<?php endif; ?>
 			<p class="ts-kem-note ts-print-only">congvienchuc.com · In ngày <?php echo esc_html( wp_date( 'd/m/Y' ) ); ?> · Đánh dấu ô vuông khi xong từng việc.</p>
@@ -298,4 +305,86 @@ function cvc_ts_companion_render( array $doc, bool $logged_in ): void {
 		</script>
 	</section>
 	<?php
+}
+
+
+/** 26/12/2026 – Sách bán riêng: đang bật bán sách và tài liệu này trả phí. */
+function cvc_book_on_sale( array $doc ): bool {
+	return ! empty( $doc['sale'] ) && empty( $doc['is_free'] );
+}
+
+/** Giá người đang xem phải trả (đã giảm cho người có gói / Vé nếu có). */
+function cvc_book_final_price( array $doc ): int {
+	$q = (array) ( $doc['sale']['quote'] ?? array() );
+	return (int) ( $q['final'] ?? ( $doc['effective_price'] ?? 0 ) );
+}
+
+/**
+ * Hộp mua sách: giá, đọc thử, nút "Mua sách" -> hộp QR tại chỗ (cuốn này / trọn bộ vị trí −30%). Trả true nếu đã in.
+ */
+function cvc_book_buybox( array $doc, bool $logged_in ): bool {
+	if ( ! cvc_book_on_sale( $doc ) || ! empty( $doc['can_download'] ) ) {
+		return false;
+	}
+	$sale    = (array) $doc['sale'];
+	$q       = (array) ( $sale['quote'] ?? array() );
+	$base    = (int) ( $q['base'] ?? 0 );
+	$final   = (int) ( $q['final'] ?? $base );
+	$bundles = (array) ( $sale['bundles'] ?? array() );
+	$money   = static fn ( $n ) => number_format( (int) $n, 0, ',', '.' ) . ' ₫';
+	$slug    = (string) ( $doc['slug'] ?? '' );
+	$pages   = (int) ( $doc['book']['pages'] ?? ( $doc['page_count'] ?? 0 ) );
+	?>
+	<div class="bs-buy">
+		<p class="bs-price"><b><?php echo esc_html( $money( $final ) ); ?></b><?php if ( $final < $base ) : ?> <s><?php echo esc_html( $money( $base ) ); ?></s> <span class="bs-off"><?php echo esc_html( (string) ( $q['reason'] ?? '' ) ); ?></span><?php endif; ?></p>
+		<p class="bs-note">Mua một lần, đọc trọn trên web và tải PDF có tên bạn. Đọc thử phần đầu miễn phí ngay bên dưới.<?php if ( empty( $sale['holder'] ) && ! empty( $sale['holder_pct'] ) ) : ?> Người có gói ôn thi hoặc Vé kỳ thi được giảm <?php echo (int) $sale['holder_pct']; ?>%.<?php endif; ?></p>
+		<?php if ( $logged_in ) : ?>
+			<button type="button" data-qp-open class="bs-btn"><i class="fa-solid fa-qrcode" aria-hidden="true"></i> Mua sách – <?php echo esc_html( $money( $final ) ); ?></button>
+		<?php else : ?>
+			<a href="<?php echo esc_url( cvc_login_url( cvc_document_url( $slug ) ) ); ?>" class="bs-btn"><i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i> Đăng nhập để mua – <?php echo esc_html( $money( $final ) ); ?></a>
+		<?php endif; ?>
+		<?php foreach ( $bundles as $bd ) : ?>
+			<p class="bs-bundle"><i class="fa-solid fa-layer-group" aria-hidden="true"></i> <b><?php echo esc_html( (string) $bd['label'] ); ?></b> (<?php echo (int) count( (array) $bd['ids'] ); ?> cuốn): <?php echo esc_html( $money( $bd['final'] ) ); ?> – tiết kiệm <?php echo esc_html( $money( $bd['saved'] ) ); ?> so với mua lẻ.</p>
+		<?php endforeach; ?>
+		<?php if ( ! empty( $doc['recruitment']['slug'] ) && ! empty( $doc['ts'] ) ) : ?>
+			<a class="bs-link" href="<?php echo esc_url( cvc_recruitment_url( (string) $doc['recruitment']['slug'] ) . '#tu-sach' ); ?>">Xem các sách khác của kỳ thi này →</a>
+		<?php endif; ?>
+	</div>
+	<style>
+	.bs-buy{display:grid;gap:8px;max-width:560px}
+	.bs-price{margin:0;font-size:15px;color:#5a6c79}.bs-price b{font-size:28px;color:#b3261e;letter-spacing:-.01em}.bs-price s{color:#8a96a3}
+	.bs-off{display:inline-block;padding:2px 8px;border-radius:8px;background:#fdecea;color:#b3261e;font-size:12.5px;font-weight:bold}
+	.bs-note{margin:0;font-size:14px;color:#3d4f5f}
+	.bs-btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:48px;padding:11px 22px;border:0;border-radius:12px;background:linear-gradient(100deg,#d7192d,#f04a1f);color:#fff!important;font:inherit;font-weight:bold;font-size:16px;text-decoration:none!important;cursor:pointer;box-shadow:0 8px 18px #d7192d40;justify-self:start}
+	.bs-bundle{margin:0;padding:9px 12px;border-radius:10px;background:#fff8e6;border:1px solid #f0d58e;font-size:14px;color:#4a3a17}
+	.bs-link{font-size:14px;font-weight:bold;color:#126f68}
+	@media (max-width:560px){.bs-btn{justify-self:stretch}}
+	</style>
+	<?php
+	if ( $logged_in && function_exists( 'cvc_qp_render' ) ) {
+		$books = array(
+			array( 'id' => (string) (int) $doc['id'], 'label' => 'Cuốn này', 'short' => 'Cuốn này', 'price' => $final, 'sub' => ( $pages ? $pages . ' trang · ' : '' ) . 'đọc trọn + tải PDF', 'icon' => 'fa-book', 'best' => ! $bundles ),
+		);
+		foreach ( $bundles as $i => $bd ) {
+			$books[] = array( 'id' => implode( ',', array_map( 'intval', (array) $bd['ids'] ) ), 'label' => (string) $bd['label'], 'short' => 'Trọn bộ' . ( count( $bundles ) > 1 ? ' ' . ( $i + 1 ) : '' ),
+				'price' => (int) $bd['final'], 'sub' => count( (array) $bd['ids'] ) . ' cuốn · tiết kiệm ' . $money( $bd['saved'] ), 'icon' => 'fa-layer-group', 'best' => 0 === $i );
+		}
+		add_action(
+			'wp_footer',
+			static function () use ( $books, $slug ): void {
+				cvc_qp_render(
+					array(
+						'books'   => $books,
+						'feature' => 'book_read',
+						'back'    => cvc_document_url( $slug ),
+						'kick'    => 'Mua sách',
+						'title'   => 'Mua sách để đọc trọn',
+						'sub'     => 'Chọn cuốn lẻ hoặc trọn bộ → quét QR, tiền về là đọc trọn và tải PDF ngay.',
+					)
+				);
+			},
+			4
+		);
+	}
+	return true;
 }

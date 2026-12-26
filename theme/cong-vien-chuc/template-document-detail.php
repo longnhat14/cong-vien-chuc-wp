@@ -135,7 +135,8 @@ if ( ! $is_preview && false !== ( $doc['is_indexable'] ?? true ) ) {
 		)
 	);
 }
-$price_txt = $is_free ? 'Miễn phí' : number_format( $price, 0, ',', '.' ) . 'đ';
+$price_txt = $is_free ? 'Miễn phí' : number_format( function_exists( 'cvc_book_on_sale' ) && cvc_book_on_sale( $doc ) ? cvc_book_final_price( $doc ) : $price, 0, ',', '.' ) . 'đ'; // 26/12/2026: giá sách bán riêng (đã giảm nếu có)
+$book_sale = function_exists( 'cvc_book_on_sale' ) && cvc_book_on_sale( $doc );
 if ( ! empty( $doc['book'] ) ) {
 	cvc_book3d_enqueue();
 }
@@ -197,7 +198,9 @@ get_header();
 					</div>
 				</div>
 				<div class="shrink-0">
-					<?php if ( ! empty( $doc['ts'] ) ) : // 25/12/2026: sách Tủ sách kỳ thi – không có giá lẻ ?>
+					<?php if ( $book_sale ) : // 26/12/2026: sách bán riêng ?>
+						<span class="px-3 py-1.5 bg-acc text-white font-black text-sm rounded-xl"><?php echo esc_html( $price_txt ); ?></span>
+					<?php elseif ( ! empty( $doc['ts'] ) ) : // 25/12/2026: sách Tủ sách kỳ thi – không có giá lẻ ?>
 						<span class="px-3 py-1.5 bg-acc text-white font-black text-xs rounded-xl uppercase">Tủ sách kỳ thi</span>
 					<?php elseif ( $is_free ) : ?>
 						<span class="px-3 py-1.5 bg-acc text-white font-black text-xs rounded-xl uppercase">Miễn phí</span>
@@ -263,8 +266,10 @@ get_header();
 				<?php echo wp_kses_post( (string) $doc['content_html'] ); ?>
 				<?php if ( ! empty( $doc['reading_locked'] ) ) : // tài liệu trả phí - máy chủ chỉ gửi phần xem trước. ?>
 					<div class="cvc-locked" role="note">
-						<p><b>Bạn đang đọc thử khoảng <?php echo (int) ( $doc['reading_preview_pct'] ?? 15 ); ?>% đầu tài liệu.</b> <?php echo ! empty( $doc['ts'] ) ? 'Đọc trọn và tải PDF kèm Vé kỳ thi của tin hoặc gói ôn thi.' : 'Mua tài liệu để đọc trọn bản trực tuyến và tải tệp đầy đủ.'; ?></p>
-						<?php if ( ! empty( $doc['ts'] ) && $is_logged_in ) : ?>
+						<p><b>Bạn đang đọc thử khoảng <?php echo (int) ( $doc['reading_preview_pct'] ?? 15 ); ?>% đầu tài liệu.</b> <?php echo $book_sale ? 'Mua sách (' . esc_html( $price_txt ) . ') để đọc trọn và tải PDF có tên bạn.' : ( ! empty( $doc['ts'] ) ? 'Đọc trọn và tải PDF kèm Vé kỳ thi của tin hoặc gói ôn thi.' : 'Mua tài liệu để đọc trọn bản trực tuyến và tải tệp đầy đủ.' ); ?></p>
+						<?php if ( $book_sale && $is_logged_in ) : ?>
+							<button type="button" data-qp-open class="inline-flex items-center gap-2 px-5 py-2.5 text-white font-black text-sm rounded-xl bg-acc hover:bg-acc-deep"><i class="fa-solid fa-qrcode"></i> Mua sách – <?php echo esc_html( $price_txt ); ?></button>
+						<?php elseif ( ! empty( $doc['ts'] ) && $is_logged_in ) : ?>
 							<button type="button" data-qp-open class="inline-flex items-center gap-2 px-5 py-2.5 text-white font-black text-sm rounded-xl bg-acc hover:bg-acc-deep"><i class="fa-solid fa-lock-open"></i> Mua Vé kỳ thi – đọc trọn</button>
 						<?php else : ?>
 						<a href="<?php echo esc_url( $is_logged_in ? '#main' : cvc_login_url( cvc_document_url( $slug ) ) ); ?>" class="inline-flex items-center gap-2 px-5 py-2.5 text-white font-black text-sm rounded-xl bg-acc hover:bg-acc-deep"><i class="fa-solid fa-cart-shopping"></i> <?php echo esc_html( $is_logged_in ? ( ! empty( $doc['ts'] ) ? 'Mua Vé kỳ thi' : 'Mua tài liệu' ) : 'Đăng nhập để mua' ); ?></a>

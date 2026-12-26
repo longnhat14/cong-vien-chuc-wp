@@ -39,13 +39,16 @@ function cvc_qp_ajax_order(): void {
 	}
 	$type = sanitize_key( (string) ( $_POST['type'] ?? '' ) );
 	$id   = absint( $_POST['id'] ?? 0 );
-	if ( ! in_array( $type, array( 'exam_pass', 'exam_ticket', 'exam_template' ), true ) || ( 'exam_pass' !== $type && 0 === $id ) ) {
+	// 26/12/2026: sách bán riêng - type document, id = "12" hoặc trọn bộ "12,13" (backend tính giảm giá).
+	$doc_ids = 'document' === $type ? array_slice( array_values( array_unique( array_filter( array_map( 'absint', explode( ',', (string) wp_unslash( $_POST['id'] ?? '' ) ) ) ) ) ), 0, 6 ) : array();
+	if ( 'document' === $type ? ! $doc_ids : ( ! in_array( $type, array( 'exam_pass', 'exam_ticket', 'exam_template' ), true ) || ( 'exam_pass' !== $type && 0 === $id ) ) ) {
 		wp_send_json_error( array( 'message' => 'Gói không hợp lệ.' ), 422 );
 	}
 	$source = sanitize_key( (string) ( $_POST['source'] ?? '' ) );
 	$source = defined( 'CVC_PAYWALL_FEATURES' ) && in_array( $source, CVC_PAYWALL_FEATURES, true ) ? $source : 'exam_practice';
 	$back   = wp_validate_redirect( esc_url_raw( wp_unslash( (string) ( $_POST['back'] ?? '' ) ) ), '' );
-	$res    = ( new CVC_Order_Service() )->create( array( array( 'type' => $type, 'id' => $id ) ), $token, $source );
+	$items  = $doc_ids ? array_map( static fn ( $d ) => array( 'type' => 'document', 'id' => $d ), $doc_ids ) : array( array( 'type' => $type, 'id' => $id ) );
+	$res    = ( new CVC_Order_Service() )->create( $items, $token, $source );
 	if ( ! $res['ok'] ) {
 		wp_send_json_error( array( 'message' => ! empty( $res['error'] ) ? (string) $res['error'] : cvc_api_error_message( $res ) ), 422 );
 	}
@@ -99,7 +102,8 @@ function cvc_qp_render( array $a ): void {
 		return;
 	}
 	$tk = null;
-	if ( $rid > 0 ) {
+	$books = (array) ( $a['books'] ?? array() ); // 26/12/2026: hộp mua sách – chỉ các lựa chọn sách, không kèm gói / Vé
+	if ( $rid > 0 && ! $books ) {
 		$tr = $api->get( '/api/exam-tickets/offer', array_filter( array( 'recruitment_id' => $rid, 'target_code' => '' !== $vt ? $vt : null ) ), $token );
 		$t  = $tr['ok'] ? ( $tr['data']['data']['ticket'] ?? null ) : null;
 		$tk = ( is_array( $t ) && empty( $t['ended'] ) && empty( $t['owned'] ) && empty( $t['has_pass'] ) ) ? $t : null;
@@ -110,7 +114,10 @@ function cvc_qp_render( array $a ): void {
 	if ( $tk ) {
 		$opts[] = array( 'exam_ticket', (int) $tk['ticket_id'], 'Vé kỳ thi này', (int) $tk['price'], (string) $tk['title'] . ' · dùng đến hết ngày thi · ' . (int) $tk['ai_credits'] . ' lượt AI chấm', 'fa-ticket', true, 'Vé kỳ thi', 'Riêng kỳ thi này · ' . (int) $tk['ai_credits'] . ' lượt AI · đến ngày thi' );
 	}
-	foreach ( (array) ( $pl['plans'] ?? array() ) as $p ) {
+	foreach ( $books as $b ) {
+		$opts[] = array( 'document', (string) $b['id'], (string) $b['label'], (int) $b['price'], (string) $b['sub'], (string) ( $b['icon'] ?? 'fa-book' ), ! empty( $b['best'] ), (string) $b['short'], (string) $b['sub'] );
+	}
+	foreach ( $books ? array() : (array) ( $pl['plans'] ?? array() ) as $p ) {
 		$opts[] = array( 'exam_pass', (int) $p['days'], (string) $p['label'], (int) $p['total'], 'Mở mọi tin tuyển dụng · ' . (int) $p['ai_credits'] . ' lượt AI chấm' . ( (int) $p['credit'] > 0 ? ' · đã trừ ' . $money( $p['credit'] ) . ' tiền Vé' : '' ), 90 === (int) $p['days'] ? 'fa-crown' : 'fa-calendar-check', ! $tk && 90 === (int) $p['days'], ( array( 30 => '30 ngày', 90 => 'Gói quý', 365 => 'Gói năm' )[ (int) $p['days'] ] ?? (string) $p['label'] ), 'Mọi tin tuyển dụng · ' . (int) $p['ai_credits'] . ' lượt AI' . ( (int) $p['credit'] > 0 ? ' · đã trừ tiền Vé' : '' ) );
 	}
 	if ( ! $opts ) {
@@ -136,12 +143,12 @@ function cvc_qp_render( array $a ): void {
 			<span class="qp-grip" aria-hidden="true"></span>
 			<button type="button" class="qp-x" data-qp-close aria-label="Đóng">×</button>
 			<section class="qp-step" data-qp-step="pick">
-				<p class="qp-kick"><i class="fa-solid fa-lock-open" aria-hidden="true"></i> Mở khóa để làm tiếp</p>
+				<p class="qp-kick"><i class="fa-solid fa-lock-open" aria-hidden="true"></i> <?php echo esc_html( (string) ( $a['kick'] ?? 'Mở khóa để làm tiếp' ) ); ?></p>
 				<h2 id="qp-h"><?php echo esc_html( (string) ( $a['title'] ?? 'Bạn đã làm xong phần làm thử' ) ); ?></h2>
-				<p class="qp-sub">Chọn gói → quét QR là học tiếp ngay. Câu đã làm được giữ nguyên.</p>
+				<p class="qp-sub"><?php echo esc_html( (string) ( $a['sub'] ?? 'Chọn gói → quét QR là học tiếp ngay. Câu đã làm được giữ nguyên.' ) ); ?></p>
 				<div class="qp-opts">
 					<?php foreach ( $opts as $k => $o ) : ?>
-						<button type="button" class="qp-opt<?php echo $o[6] ? ' is-best' : ''; ?>" data-qp-buy="<?php echo esc_attr( $o[0] ); ?>" data-qp-id="<?php echo (int) $o[1]; ?>" data-qp-k="<?php echo (int) $k; ?>">
+						<button type="button" class="qp-opt<?php echo $o[6] ? ' is-best' : ''; ?>" data-qp-buy="<?php echo esc_attr( $o[0] ); ?>" data-qp-id="<?php echo esc_attr( (string) $o[1] ); ?>" data-qp-k="<?php echo (int) $k; ?>">
 							<span class="qp-oico" aria-hidden="true"><i class="fa-solid <?php echo esc_attr( $o[5] ); ?>"></i></span>
 							<span class="qp-ot"><b><?php echo esc_html( $o[2] ); ?><?php if ( $o[6] ) : ?> <em>Đề xuất</em><?php endif; ?></b><small><?php echo esc_html( $o[8] ); ?></small></span>
 							<span class="qp-op"><?php echo esc_html( $money( $o[3] ) ); ?><i class="fa-solid fa-qrcode" aria-hidden="true"></i></span>
@@ -149,7 +156,7 @@ function cvc_qp_render( array $a ): void {
 					<?php endforeach; ?>
 				</div>
 				<p class="qp-err" data-qp-err hidden></p>
-				<p class="qp-foot"><a href="<?php echo esc_url( $back ); ?>">Để sau</a> · <a href="<?php echo esc_url( $more ); ?>" data-qp-skip>So sánh các gói</a> · <a href="<?php echo esc_url( home_url( '/' ) ); ?>">Trang chủ</a></p>
+				<p class="qp-foot"><a href="<?php echo esc_url( $back ); ?>" data-qp-close-link>Để sau</a><?php if ( ! $books ) : ?> · <a href="<?php echo esc_url( $more ); ?>" data-qp-skip>So sánh các gói</a><?php endif; ?> · <a href="<?php echo esc_url( home_url( '/' ) ); ?>">Trang chủ</a></p>
 			</section>
 			<section class="qp-step" data-qp-step="pay" hidden>
 				<div class="qp-payhead">
@@ -158,7 +165,7 @@ function cvc_qp_render( array $a ): void {
 				</div>
 				<div class="qp-tabs" role="tablist" aria-label="Đổi gói">
 					<?php foreach ( $opts as $k => $o ) : ?>
-						<button type="button" class="qp-tab<?php echo $o[6] ? ' is-best' : ''; ?>" role="tab" aria-selected="false" data-qp-tab="<?php echo (int) $k; ?>" data-qp-buy-t="<?php echo esc_attr( $o[0] ); ?>" data-qp-id-t="<?php echo (int) $o[1]; ?>"><b><?php echo esc_html( $o[7] ); ?></b><small><?php echo esc_html( $money( $o[3] ) ); ?></small></button>
+						<button type="button" class="qp-tab<?php echo $o[6] ? ' is-best' : ''; ?>" role="tab" aria-selected="false" data-qp-tab="<?php echo (int) $k; ?>" data-qp-buy-t="<?php echo esc_attr( $o[0] ); ?>" data-qp-id-t="<?php echo esc_attr( (string) $o[1] ); ?>"><b><?php echo esc_html( $o[7] ); ?></b><small><?php echo esc_html( $money( $o[3] ) ); ?></small></button>
 					<?php endforeach; ?>
 				</div>
 				<div class="qp-pay">
@@ -184,7 +191,7 @@ function cvc_qp_render( array $a ): void {
 							<p class="qp-warn">Ghi đúng nội dung và số tiền để hệ thống tự nhận.</p>
 						</details>
 						<p class="qp-err" data-qp-err2 hidden></p>
-						<p class="qp-foot"><a href="<?php echo esc_url( $back ); ?>">Để sau</a> · <a href="#" data-qp-page target="_blank" rel="noopener">Trang thanh toán đầy đủ</a></p>
+						<p class="qp-foot"><a href="<?php echo esc_url( $back ); ?>" data-qp-close-link>Để sau</a> · <a href="#" data-qp-page target="_blank" rel="noopener">Trang thanh toán đầy đủ</a></p>
 					</div>
 				</div>
 			</section>
@@ -290,6 +297,7 @@ function cvc_qp_render( array $a ): void {
 		function open() { if (!opened) { <?php echo cvc_pw_beacon_js( $feature, 'qp_open' ); // phpcs:ignore WordPress.Security.EscapeOutput ?> } box.hidden = false; opened = true; document.documentElement.style.overflow = 'hidden'; var b = $('.qp-opt.is-best') || $('.qp-opt'); if (b) { b.focus({ preventScroll: true }); } }
 		function close() { box.hidden = true; document.documentElement.style.overflow = ''; }
 		box.querySelectorAll('[data-qp-close]').forEach(function (el) { el.addEventListener('click', close); });
+		box.querySelectorAll('[data-qp-close-link]').forEach(function (a) { a.addEventListener('click', function (e) { if (a.href.split('#')[0] === location.href.split('#')[0]) { e.preventDefault(); close(); } }); });
 		document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !box.hidden) { close(); } });
 		document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('[data-qp-open]'); if (a) { e.preventDefault(); open(); } });
 		function fmt(ms) { var s = Math.max(0, Math.ceil(ms / 1000)); return ('0' + Math.floor(s / 60)).slice(-2) + ':' + ('0' + (s % 60)).slice(-2); }
