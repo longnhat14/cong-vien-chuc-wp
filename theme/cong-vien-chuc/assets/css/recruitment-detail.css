@@ -533,7 +533,7 @@
 .rd-syl-match h3{font-size:16px}
 .rd-syl-form{display:grid;gap:6px;max-width:560px}
 .rd-syl-form label{font-size:14px;font-weight:bold;color:var(--ink);margin-top:6px}
-.rd-syl-form input[type=url],.rd-syl-form input[type=text]{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:10px;font-size:15px;background:#fff}
+.rd-syl-form input[type=url],.rd-syl-form input[type=text],.rd-syl-form select,.rd-syl-form textarea{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:10px;font-size:15px;background:#fff}
 .rd-syl-form input[type=file]{font-size:14px;max-width:100%}
 .rd-syl-form .rd-btn{justify-self:start;margin-top:8px;background:var(--n);border-color:var(--n);color:#fff}
 .rd-syl-form .rd-btn:disabled{opacity:.6}

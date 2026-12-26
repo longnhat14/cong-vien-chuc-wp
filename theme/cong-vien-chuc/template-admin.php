@@ -39,6 +39,8 @@ $view         = 'dashboard';
 
 if ( 'huong-dan' === $resource_key ) {
 	$view = 'guide'; // 23/12/2026 hướng dẫn & tính năng (mọi nhân viên)
+} elseif ( 'gop-y' === $resource_key ) {
+	$view = cvc_admin_can( 'question.view' ) ? 'feedback' : 'forbidden'; // 26/12/2026 Hộp góp ý
 } elseif ( 'thanh-toan' === $resource_key ) {
 	$view = 'payment';
 } elseif ( 'thu-phi' === $resource_key ) {
@@ -90,6 +92,8 @@ if ( 'list' === $view || 'form' === $view ) {
 	$page_title = 'Cấu hình thanh toán';
 } elseif ( 'paywall' === $view ) {
 	$page_title = 'Thu phí theo tính năng';
+} elseif ( 'feedback' === $view ) {
+	$page_title = 'Hộp góp ý';
 } elseif ( 'ingestion' === $view ) {
 	$page_title = 'Thu thập tin tuyển dụng';
 } elseif ( 'employers' === $view ) {
@@ -127,6 +131,10 @@ get_header();
 				<a href="<?php echo esc_url( cvc_admin_url( 'huong-dan' ) ); ?>" class="flex items-center gap-2 px-2.5 py-2 rounded-lg <?php echo 'guide' === $view ? 'bg-acc-soft text-acc font-bold' : 'text-ink-2 hover:bg-acc-soft'; ?>"><i class="fa-solid fa-circle-question w-4" aria-hidden="true"></i> Hướng dẫn &amp; tính năng</a>
 				<?php if ( cvc_admin_can( 'recruitment.view' ) ) : ?>
 					<a href="<?php echo esc_url( cvc_admin_url( 'thu-thap' ) ); ?>" class="flex items-center gap-2 px-2.5 py-2 rounded-lg <?php echo 'ingestion' === $view ? 'bg-acc-soft text-acc font-bold' : 'text-ink-2 hover:bg-acc-soft'; ?>"><i class="fa-solid fa-robot w-4" aria-hidden="true"></i> Thu thập tin</a>
+				<?php endif; ?>
+				<?php if ( cvc_admin_can( 'question.view' ) && function_exists( 'cvc_fbi_badge' ) ) : ?>
+					<?php $fbi_n = cvc_fbi_badge(); ?>
+					<a href="<?php echo esc_url( cvc_admin_url( 'gop-y' ) ); ?>" class="flex items-center gap-2 px-2.5 py-2 rounded-lg <?php echo 'feedback' === $view ? 'bg-acc-soft text-acc font-bold' : 'text-ink-2 hover:bg-acc-soft'; ?>"><i class="fa-solid fa-inbox w-4" aria-hidden="true"></i> Hộp góp ý<?php echo $fbi_n['user'] > 0 ? ' <span class="ml-auto text-[11px] font-black bg-acc text-white rounded-full px-1.5">' . (int) $fbi_n['user'] . '</span>' : ''; ?></a>
 				<?php endif; ?>
 				<?php if ( cvc_admin_can( 'user.view' ) ) : ?>
 					<a href="<?php echo esc_url( cvc_admin_url( 'nguoi-dung' ) ); ?>" class="flex items-center gap-2 px-2.5 py-2 rounded-lg <?php echo 'insights' === $view ? 'bg-acc-soft text-acc font-bold' : 'text-ink-2 hover:bg-acc-soft'; ?>"><i class="fa-solid fa-users w-4" aria-hidden="true"></i> Người dùng &amp; hoạt động</a>
@@ -265,6 +273,8 @@ get_header();
 		<?php elseif ( 'guide' === $view ) : ?>
 			<?php cvc_admin_render_guide(); ?>
 
+		<?php elseif ( 'feedback' === $view ) : ?>
+			<div class="space-y-4"><?php cvc_admin_render_feedback_inbox(); ?></div>
 		<?php elseif ( 'paywall' === $view ) : ?>
 			<div class="space-y-4"><?php cvc_admin_render_paywall(); ?></div>
 		<?php elseif ( 'docgen' === $view ) : ?>

@@ -154,7 +154,7 @@ else :
 	?>
 <main class="wrap" id="cvc-result" data-attempt="<?php echo (int) $at['id']; ?>">
 	<div class="crumb"><a href="<?php $a( home_url( '/' ) ); ?>">Trang chủ</a>　›　<a href="<?php $a( cvc_exams_url() ); ?>">Thi thử</a>　›　<?php if ( ! empty( $ex['slug'] ) && empty( $ex['personal'] ) ) : ?><a href="<?php $a( cvc_exam_url( (string) $ex['slug'] ) ); ?>"><?php $e( $trim( $ex['title'] ?? '', 60 ) ); ?></a>　›　<?php endif; ?>Kết quả &amp; Phân tích</div>
-	<div class="intro"><div><div class="eyebrow">BÁO CÁO NĂNG LỰC CÁ NHÂN</div><h1>Kết quả &amp; Phân tích bài thi</h1><p>Không chỉ xem điểm — hiểu phần cần củng cố và chọn bước ôn tập tiếp theo.</p></div><div class="er-introside"><div class="complete">● Đã chấm điểm</div><a class="er-tool" href="<?php $a( cvc_account_url( 'exam-history' ) ); ?>">Lịch sử thi</a><button class="er-tool" id="print" type="button">In / Lưu PDF</button><?php if ( ! empty( $ex['id'] ) && empty( $ex['personal'] ) && empty( $r['replaced_by'] ) ) { echo cvc_pdf_button( 'exam', (int) $ex['id'], array( 'variant' => 'dap-an', 'label' => 'Tải đề + đáp án PDF', 'class' => 'er-tool' ) ); } // phpcs:ignore WordPress.Security.EscapeOutput ?></div></div>
+	<div class="intro"><div><div class="eyebrow">BÁO CÁO NĂNG LỰC CÁ NHÂN</div><h1>Kết quả &amp; Phân tích bài thi</h1><p>Không chỉ xem điểm — hiểu phần cần củng cố và chọn bước ôn tập tiếp theo.</p></div><div class="er-introside"><div class="complete">● Đã chấm điểm</div><a class="er-tool" href="<?php $a( cvc_account_url( 'exam-history' ) ); ?>">Lịch sử thi</a><button class="er-tool" id="print" type="button">In / Lưu PDF</button><?php if ( ! empty( $ex['id'] ) && empty( $ex['personal'] ) && empty( $r['replaced_by'] ) ) { echo cvc_pdf_button( 'exam', (int) $ex['id'], array( 'variant' => 'dap-an', 'label' => 'Tải đề + đáp án PDF', 'class' => 'er-tool' ) ); } // phpcs:ignore WordPress.Security.EscapeOutput ?><?php if ( ! empty( $ex['id'] ) && function_exists( 'cvc_fb_button' ) ) { echo cvc_fb_button( 'exam', (int) $ex['id'], array( 'class' => 'er-tool', 'attempt' => (int) $attempt_id, 'label' => (string) ( $ex['title'] ?? '' ) ) ); } // phpcs:ignore WordPress.Security.EscapeOutput -- 26/12/2026 báo sai đề ?></div></div><span hidden data-fb-ux="ket-qua-thi" data-fb-attempt="<?php echo (int) $attempt_id; ?>" data-fb-exam="<?php echo (int) ( $ex['id'] ?? 0 ); ?>"></span>
 
 	<?php if ( ! empty( $r['regraded']['notice'] ) ) : // 12/12/2026: lượt được rà soát & chấm lại do sự cố kỹ thuật ?>
 	<p class="er-regraded" role="note" style="margin:0 0 16px;padding:12px 16px;border-left:4px solid #6b7a8c;background:#f3f5f8;color:#1d2733;border-radius:6px;line-height:1.5"><?php echo esc_html( (string) $r['regraded']['notice'] ); ?></p>
@@ -311,8 +311,8 @@ else :
 						<form class="qreport-form" hidden>
 							<fieldset><legend>Câu này có vấn đề gì?</legend>
 								<label><input type="radio" name="reason" value="wrong_answer" required> Đáp án sai</label>
-								<label><input type="radio" name="reason" value="ambiguous"> Nhiều đáp án đúng / câu mơ hồ</label>
-								<label><input type="radio" name="reason" value="outdated"> Quy định đã thay đổi</label>
+								<label><input type="radio" name="reason" value="outdated"> Văn bản hết hiệu lực / quy định đã đổi</label>
+								<label><input type="radio" name="reason" value="ambiguous"> Câu khó hiểu / nhiều đáp án đúng</label>
 								<label><input type="radio" name="reason" value="typo"> Lỗi chính tả / trình bày</label>
 								<label><input type="radio" name="reason" value="other"> Lý do khác</label>
 							</fieldset>

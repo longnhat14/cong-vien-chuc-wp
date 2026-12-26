@@ -92,3 +92,11 @@ Trước khi code:
 - Vị trí chèn do plugin **PCTech AI SEO ≥ 0.11.0 → Từ khóa gốc & khối → Khối chèn tự động** (option `pcseo_autoblocks`) quyết định. Cấu hình hiện tại: bài gốc `[cvc_khoi_tuyen_dung so="10" thong_ke="1"]` sau H2 #1; bài thường `[cvc_khoi_tuyen_dung]` sau H2 #3; mọi bài `[cvc_khoi_on_thi]` giữa bài, `[cvc_khoi_sach]` trước FAQ.
 - Từ khóa gốc (option `pcseo_pillars`): #1 tuyển công chức → /bai-viet/tuyen-cong-chuc/ (post 208), #2 tuyển viên chức → /bai-viet/tuyen-vien-chuc/ (206), #3 ôn thi công chức → /bai-viet/on-thi-cong-chuc/ (204), #4 ôn thi viên chức → /bai-viet/on-thi-vien-chuc/ (201). 02/11/2026 đã gắn link 51 bài cũ về gốc (nhật ký Link ngược tự động, gỡ được).
 - Lưu ý tranh từ khóa: trang chủ đề `/tuyen-cong-chuc/`, `/tuyen-vien-chuc/` (theme, danh sách tin) cùng nhắm từ khóa với bài gốc blog → theo dõi Search Console, 2 trang phải link qua lại.
+
+## Góp ý & báo lỗi (26/12/2026)
+- `inc/feedback.php` + `assets/js/cvc-feedback.js` (nạp cuối trang, defer; CSS do JS chèn khi cần): nút "Góp ý" nổi ở mép trái mọi trang (trừ trang làm bài, quản trị), hộp gửi kèm đường dẫn / thiết bị / trình duyệt, ảnh chụp màn hình chỉ khi người dùng tích chọn (tải `assets/vendor/html2canvas-1.4.1.min.js` lúc đó). Nút bất kỳ `[data-fb-open="question|exam|page"]` + `data-fb-id` mở hộp Báo sai (`cvc_fb_button()`).
+- Câu hỏi nhanh sau lượt làm: phần tử `[data-fb-ux]` (trang kết quả thi) hoặc `CVCFeedback.ux({...})` (phòng tập giảng), tối đa 1 lần / 7 ngày / trình duyệt (localStorage) và 1 lần / 7 ngày / người ở API.
+- Tự ghi lỗi JS (chỉ tệp cùng tên miền) và bấm ≥ 5 lần / 2 giây vào cùng nút (`data-fb-norage` để bỏ qua vùng bấm nhanh hợp lệ); lỗi PHP nghiêm trọng của WP (shutdown) → `/api/feedback/errors`.
+- AJAX `cvc_fb_submit`, `cvc_fb_errors`: không dùng nonce (trang khách được lưu đệm) - kiểm tra cùng nguồn (Origin/Referer), ô bẫy `website`, thời gian mở hộp ≥ 1,5 giây, API giới hạn theo IP thật.
+- Quản trị → Hộp góp ý (`/quan-tri/gop-y/`, `inc/admin/feedback-inbox.php`): tab Người dùng gửi / Lỗi kỹ thuật, trạng thái Mới / Đã sửa / Bỏ qua, Tặng thưởng, xem tệp qua proxy kèm token.
+- Trang tin: khối "Bổ sung thông tin tin tuyển dụng" (`cvc_rd_render_syllabus_submit`): Danh mục / tài liệu ôn tập → luồng duyệt danh mục cũ; lịch thi, danh sách / kết quả, văn bản mới, khác → Hộp góp ý.

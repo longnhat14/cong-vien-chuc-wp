@@ -107,6 +107,7 @@ function cvc_result_ajax_report(): void {
 			'reason'          => $reason,
 			'note'            => sanitize_textarea_field( wp_unslash( (string) ( $_POST['note'] ?? '' ) ) ),
 			'exam_attempt_id' => absint( $_POST['attempt_id'] ?? 0 ) ?: null,
+			'page_url'        => esc_url_raw( (string) wp_get_referer() ), // 26/12/2026: Hộp góp ý ghi trang báo
 		),
 		$token
 	);

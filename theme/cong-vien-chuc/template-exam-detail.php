@@ -274,6 +274,7 @@ get_header();
 						<div class="xd-act-side">
 							<?php if ( $can_pdf ) { echo cvc_pdf_button( 'exam', $exam_id, array( 'label' => 'Tải PDF có đáp án', 'variant' => 'dap-an', 'class' => 'xd-pdf' ) ); } // phpcs:ignore WordPress.Security.EscapeOutput ?>
 							<?php cvc_render_bookmark_button( 'exam', $exam_id ); ?>
+							<?php if ( function_exists( 'cvc_fb_button' ) ) { echo cvc_fb_button( 'exam', (int) $exam_id, array( 'class' => 'xd-pdf', 'label' => (string) $exam['title'] ) ); } // phpcs:ignore WordPress.Security.EscapeOutput -- 26/12/2026 ?>
 						</div>
 						<?php if ( $locked ) : ?><p class="xd-act-note">Đề riêng theo tin: chưa mua thì làm thử <?php echo (int) ( $pe_acc['preview'] ?? 10 ); ?> câu đầu miễn phí.</p><?php endif; ?>
 					</section>

@@ -134,6 +134,8 @@ require_once __DIR__ . '/inc/homepage-nextgen.php';
 require_once __DIR__ . '/inc/home-v17.php';
 require_once __DIR__ . '/inc/site-stats.php'; // Số liệu quảng bá câu hỏi / bài kiến thức (04/11/2026)
 require_once __DIR__ . '/inc/ai-coach.php';
+require_once __DIR__ . '/inc/feedback.php'; // Góp ý & báo lỗi -> Hộp góp ý (26/12/2026)
+require_once __DIR__ . '/inc/admin/feedback-inbox.php'; // Quản trị → Hộp góp ý (26/12/2026)
 require_once __DIR__ . '/inc/sitemap.php';
 require_once __DIR__ . '/inc/sector-pages.php'; // Trang ngành Hải quan / Thuế (10/12/2026)
 require_once __DIR__ . '/inc/recruitment-syllabus.php'; // Danh mục ôn tập chính thức + gửi tài liệu (11/12/2026)
