@@ -199,7 +199,10 @@ if ( function_exists( 'cvc_tc_styles' ) ) {
 							<h3><?php if ( ! $is_pr ) : ?>Phần <?php echo esc_html( (string) $p['part'] ); ?>. <?php endif; ?><?php echo esc_html( (string) ( $p['name'] ?? '' ) ); ?> <span>(<?php echo esc_html( cvc_essay_pts( $p['points'] ?? 0 ) ); ?>)</span></h3>
 							<?php foreach ( (array) ( $p['questions'] ?? array() ) as $q ) : ?>
 								<div class="es-q">
-									<p class="es-q-text"><b><?php echo esc_html( (string) $q['label'] . ' (' . cvc_essay_pts( $q['points'] ?? 0 ) . ').' ); ?></b> <?php echo nl2br( esc_html( cvc_essay_math( (string) $q['question'] ) ) ); ?></p>
+									<p class="es-q-text"><b><?php echo esc_html( (string) $q['label'] . ' (' . cvc_essay_pts( $q['points'] ?? 0 ) . ').' ); ?></b> <?php echo nl2br( esc_html( cvc_essay_math( (string) ( '' !== (string) ( $q['material'] ?? '' ) && '' !== (string) ( $q['stem'] ?? '' ) ? $q['stem'] : $q['question'] ) ) ) ); ?></p>
+									<?php if ( '' !== (string) ( $q['material'] ?? '' ) && '' !== (string) ( $q['stem'] ?? '' ) ) : // 26/12/2026: lời dẫn + ngữ liệu trong khung (ngữ liệu in 1 lần, như tờ đề) ?>
+										<div class="es-mat" style="border-left:3px solid #c9a05a;padding:6px 12px;margin:6px 0 10px;background:#fffaf0;overflow-wrap:anywhere"><?php echo nl2br( esc_html( cvc_essay_math( (string) $q['material'] ) ) ); ?><?php if ( '' !== (string) ( $q['material_source'] ?? '' ) ) : ?><br><i class="es-muted"><?php echo esc_html( (string) $q['material_source'] ); ?></i><?php endif; ?></div>
+									<?php endif; ?>
 									<?php if ( ! $is_pr && function_exists( 'cvc_eg_url' ) && ! empty( $q['id'] ) ) : // 22/12/2026 PR2 (thi giảng: không có chấm bài viết) ?>
 										<p class="es-write"><a class="pds-link" href="<?php echo esc_url( cvc_eg_url( 0, (string) ( $d['slug'] ?? $slug ), (int) $q['id'] ) ); ?>">✍ Viết bài câu này và nhận chấm theo hướng dẫn chấm (<?php echo (int) cvc_eg_minutes( (float) ( $q['points'] ?? 0 ) ); ?> phút)</a></p>
 										<?php if ( function_exists( 'cvc_em_ids' ) && in_array( (int) $q['id'], $em_ids ??= cvc_em_ids(), true ) ) : // 22/12/2026 PR6 ?><p class="es-write"><a class="pds-link" href="<?php echo esc_url( cvc_em_url( (int) $q['id'] ) ); ?>">📑 Xem bài mẫu tốt và bài yếu có chú giải chấm của câu này</a></p><?php endif; ?>
