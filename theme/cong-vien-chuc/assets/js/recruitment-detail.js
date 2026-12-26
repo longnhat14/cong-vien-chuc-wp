@@ -286,6 +286,7 @@
 		if (!id) { return; }
 		var el = document.getElementById(id);
 		if (!el) { return; }
+		if (window.cvcRdOpenFor) { window.cvcRdOpenFor(el); }
 		var p = el;
 		while (p && p !== rd) {
 			if (p.tagName === 'DETAILS' && !p.open) { p.open = true; }
@@ -301,7 +302,7 @@
 		var t = id && document.getElementById(id);
 		if (!t) { return; }
 		var hidden = false, p = t.parentElement;
-		while (p && p !== rd) { if (p.tagName === 'DETAILS' && !p.open) { hidden = true; break; } p = p.parentElement; }
+		while (p && p !== rd) { if ((p.tagName === 'DETAILS' && !p.open) || p.hidden) { hidden = true; break; } p = p.parentElement; }
 		if (hidden) { e.preventDefault(); reveal(id, true); if (history.replaceState) { history.replaceState(null, '', '#' + id); } }
 	});
 	if (location.hash.length > 1) { reveal(decodeURIComponent(location.hash.slice(1)), true); }
@@ -324,25 +325,6 @@
 		Object.keys(map).forEach(function (id) { io.observe(document.getElementById(id)); });
 	}
 
-	// Ôn theo vị trí của bạn.
-	var pick = rd.querySelector('[data-rd-pick]');
-	if (!pick) { return; }
-	var sel = pick.querySelector('#rd-pick-sel');
-	var key = 'cvc-rd-pick-' + (rd.getAttribute('data-rd-id') || location.pathname);
-	function lvOf(t) {
-		t = (t || '').toLowerCase();
-		if (/mầm non|mẫu giáo|nhà trẻ/.test(t)) { return 'MN'; }
-		if (/trung học cơ sở|\bthcs\b/.test(t)) { return 'THCS'; }
-		if (/trung học phổ thông|\bthpt\b/.test(t)) { return 'THPT'; }
-		if (/tiểu học/.test(t)) { return 'TH'; }
-		return '';
-	}
-	function openLevel(selector, lv) {
-		var list = Array.prototype.slice.call(rd.querySelectorAll(selector));
-		var hit = list.filter(function (d) { var s = d.querySelector('summary'); return s && lvOf(s.textContent) === lv; });
-		if (!hit.length) { return; }
-		list.forEach(function (d) { d.open = hit.indexOf(d) !== -1; });
-	}
 	// "Hôm nay ôn gì": đếm ngược tới ngày thi + việc của hôm nay; đánh dấu đã làm lưu trên máy.
 	var doneKey = 'cvc-rd-done-' + (rd.getAttribute('data-rd-id') || location.pathname);
 	function loadDone() { try { return JSON.parse(localStorage.getItem(doneKey) || '{}') || {}; } catch (e) { return {}; } }
@@ -393,7 +375,7 @@
 		box.innerHTML = html;
 		box.hidden = false;
 	}
-	pick.addEventListener('click', function (e) {
+	rd.addEventListener('click', function (e) {
 		var a = e.target.closest('[data-rd-done-u]');
 		var b = e.target.closest('[data-rd-done-t]');
 		if (!a && !b) { return; }
@@ -401,8 +383,105 @@
 		var done = loadDone();
 		if (b && done[u]) { delete done[u]; } else { done[u] = Date.now(); }
 		saveDone(done);
-		if (b) { renderToday(b.closest('[data-rd-pick-panel]')); }
+		if (b) { renderToday(b.closest('[data-rd-pick-panel],[data-rd-hub-today]')); }
 	});
+
+	// 26/12/2026 bản xem trước: 4 tab, chọn vòng, chip vị trí, đếm ngược theo ngày thật.
+	var tabs = rd.querySelector('[data-rd-tabs]');
+	function openPane(k, push) {
+		if (!tabs) { return; }
+		rd.querySelectorAll('[data-rd-pane]').forEach(function (p) { p.hidden = p.getAttribute('data-rd-pane') !== k; });
+		tabs.querySelectorAll('[data-rd-tab]').forEach(function (a) { var on = a.getAttribute('data-rd-tab') === k; a.classList.toggle('is-on', on); a.setAttribute('aria-selected', on ? 'true' : 'false'); });
+		if (push && history.replaceState) { history.replaceState(null, '', location.pathname + location.search + '#tab-' + k); }
+	}
+	window.cvcRdOpenFor = function (el) {
+		var p = el && el.closest ? el.closest('[data-rd-pane]') : null;
+		if (p && p.hidden) { openPane(p.getAttribute('data-rd-pane'), false); }
+		var rp = el && el.closest ? el.closest('[data-rd-rpanel]') : null;
+		if (rp && rp.hidden && window.cvcRdRound) { window.cvcRdRound(rp.getAttribute('data-rd-rpanel')); }
+	};
+	if (tabs) {
+		var h0 = location.hash.slice(1), t0 = h0 && document.getElementById(decodeURIComponent(h0));
+		var first = tabs.getAttribute('data-first') || 'on-thi';
+		if (t0 && /^tab-/.test(h0)) { openPane(h0.slice(4), false); } else { openPane(first, false); if (t0) { window.cvcRdOpenFor(t0); } }
+		tabs.addEventListener('click', function (e) {
+			var a = e.target.closest('[data-rd-tab]');
+			if (!a) { return; }
+			e.preventDefault();
+			openPane(a.getAttribute('data-rd-tab'), true);
+			var top = tabs.getBoundingClientRect().top + window.pageYOffset - (parseInt(getComputedStyle(rd).getPropertyValue('--rd-stick'), 10) || 0);
+			if (window.pageYOffset > top) { window.scrollTo({ top: top, behavior: 'smooth' }); }
+		});
+	}
+	function countdown() {
+		rd.querySelectorAll('[data-rd-countdown]').forEach(function (el) {
+			var d = ymd(el.getAttribute('data-rd-countdown')), l = ymd(el.getAttribute('data-rd-countdown-last'));
+			if (!d) { el.hidden = true; return; }
+			var now = new Date(); now = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+			var n = Math.round((d - now) / 86400000), nm = el.getAttribute('data-name') || 'buổi thi';
+			if (n < 0 && !(l && l >= now)) { el.hidden = true; return; }
+			el.innerHTML = n > 1 ? '<b>Còn ' + n + ' ngày</b> tới ' + esc(nm) : (n === 1 ? '<b>Ngày mai thi</b> ' + esc(nm) : '<b>Hôm nay thi</b> ' + esc(nm));
+			el.hidden = false;
+		});
+	}
+	countdown();
+	var hub = rd.querySelector('[data-rd-hub]');
+	if (hub) {
+		var hkey = 'cvc-rd-pick-' + (rd.getAttribute('data-rd-id') || location.pathname);
+		var chips = Array.prototype.slice.call(hub.querySelectorAll('[data-rd-chip]'));
+		var curChip = null;
+		var setRound = function (r) {
+			hub.querySelectorAll('[data-rd-round]').forEach(function (b) { var on = b.getAttribute('data-rd-round') === r; b.classList.toggle('is-on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+			hub.querySelectorAll('[data-rd-rpanel]').forEach(function (p) { p.hidden = p.getAttribute('data-rd-rpanel') !== r; });
+		};
+		window.cvcRdRound = setRound;
+		hub.addEventListener('click', function (e) {
+			var b = e.target.closest('[data-rd-round]');
+			if (b) { setRound(b.getAttribute('data-rd-round')); return; }
+			var c = e.target.closest('[data-rd-chip]');
+			if (c) { choose(c.getAttribute('data-rd-chip'), true); }
+		});
+		var choose = function (k, save) {
+			var c = chips.filter(function (x) { return x.getAttribute('data-rd-chip') === k; })[0] || null;
+			curChip = c;
+			chips.forEach(function (x) { var on = x === c; x.classList.toggle('is-on', on); x.setAttribute('aria-selected', on ? 'true' : 'false'); });
+			var empty = hub.querySelector('[data-rd-hub-empty]');
+			if (empty) { empty.hidden = !!c; }
+			var lv = c ? c.getAttribute('data-lv') : '', r2 = c ? c.getAttribute('data-r2') : '';
+			hub.querySelectorAll('[data-rd-lv]').forEach(function (p) { if (hub.querySelectorAll('[data-rd-lv]').length > 1) { p.hidden = p.getAttribute('data-rd-lv') !== lv; } });
+			hub.querySelectorAll('[data-rd-pos]').forEach(function (p) { if (hub.querySelectorAll('[data-rd-pos]').length > 1) { p.hidden = p.getAttribute('data-rd-pos') !== r2; } });
+			hub.querySelectorAll('[data-rd-hub-today]').forEach(function (p) { var on = !!c && p.getAttribute('data-rd-hub-today') === k; p.hidden = !on; if (on) { renderToday(p); } });
+			if (save) { try { if (c) { localStorage.setItem(hkey, k); } else { localStorage.removeItem(hkey); } } catch (e) {} }
+		};
+		if (chips.length === 1) { choose(chips[0].getAttribute('data-rd-chip'), false); }
+		var saved = null;
+		try { saved = localStorage.getItem(hkey); } catch (e) {}
+		if (saved) {
+			// Ô cũ lưu khóa dạng "r2-<id>" giống chip.
+			if (chips.some(function (x) { return x.getAttribute('data-rd-chip') === saved; })) { choose(saved, false); }
+		}
+		if (!hub.querySelector('[data-rd-chip]')) { hub.querySelectorAll('[data-rd-hub-today]').forEach(function (p, i) { if (i === 0) { p.hidden = false; renderToday(p); } }); }
+	}
+
+	// Ôn theo vị trí của bạn.
+	var pick = rd.querySelector('[data-rd-pick]');
+	if (!pick) { return; }
+	var sel = pick.querySelector('#rd-pick-sel');
+	var key = 'cvc-rd-pick-' + (rd.getAttribute('data-rd-id') || location.pathname);
+	function lvOf(t) {
+		t = (t || '').toLowerCase();
+		if (/mầm non|mẫu giáo|nhà trẻ/.test(t)) { return 'MN'; }
+		if (/trung học cơ sở|\bthcs\b/.test(t)) { return 'THCS'; }
+		if (/trung học phổ thông|\bthpt\b/.test(t)) { return 'THPT'; }
+		if (/tiểu học/.test(t)) { return 'TH'; }
+		return '';
+	}
+	function openLevel(selector, lv) {
+		var list = Array.prototype.slice.call(rd.querySelectorAll(selector));
+		var hit = list.filter(function (d) { var s = d.querySelector('summary'); return s && lvOf(s.textContent) === lv; });
+		if (!hit.length) { return; }
+		list.forEach(function (d) { d.open = hit.indexOf(d) !== -1; });
+	}
 	var syncing = false;
 	function apply(v, save) {
 		var opt = v ? sel.querySelector('option[value="' + v + '"]') : null;
