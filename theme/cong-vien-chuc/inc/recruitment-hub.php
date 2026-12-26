@@ -1,6 +1,6 @@
 <?php
 /**
- * 26/12/2026 – BẢN XEM TRƯỚC bố cục mới trang tin tuyển dụng (chỉ hiện khi mở ?bo-cuc=moi, không index):
+ * 26/12/2026 – bố cục trang tin tuyển dụng cho MỌI tin (anh Nhật duyệt "áp mọi tin", kể cả tin mới sau này):
  * 4 tab trên cùng một địa chỉ (Tổng quan · Ôn thi · Tài liệu và sách · Thông báo gốc), mỗi thông tin, mỗi đề chỉ một lần,
  * chấm số đề cho vòng / vị trí / nhóm đề. Mọi nội dung vẫn nằm trong HTML (tab chỉ ẩn bằng JS).
  *
@@ -12,9 +12,46 @@
 
 defined( 'ABSPATH' ) || exit;
 
-/** Đang xem bản mẫu bố cục mới? */
-function cvc_rd_preview_on(): bool {
-	return isset( $_GET['bo-cuc'] ) && 'moi' === sanitize_key( wp_unslash( $_GET['bo-cuc'] ) ); // phpcs:ignore WordPress.Security.NonceVerification
+/** Thẻ đề ôn tập chung: một thẻ, số đề, đường tới trang ôn thi chung (không liệt kê từng đề trên trang tin). */
+function cvc_rd_gen_card( array $gen, string $type, bool $has_official ): string {
+	$gen = array_values( array_filter( $gen, static fn ( $e ) => is_array( $e ) && ! empty( $e['slug'] ) ) );
+	if ( ! $gen ) {
+		return '';
+	}
+	$hub  = home_url( 'civil_servant' === $type ? '/on-thi-cong-chuc/' : '/on-thi-vien-chuc/' );
+	$line = $has_official ? 'Để ôn rộng thêm sau khi làm đề bám sát danh mục ở trên. Không tính vào số đề của kỳ thi này.' : 'Hội đồng chưa công bố danh mục tài liệu ôn tập; khi có, trang thêm đề riêng theo danh mục. Không phải đề của Hội đồng.';
+	return '<section class="rd-card rd-gencard" id="de-on-tap-chung" aria-labelledby="rd-gencard-h"><div class="rd-card-body"><p class="rd-gencard-h" id="rd-gencard-h"><span class="rd-ico" aria-hidden="true">✎</span>Đề ôn tập chung do Công Viên Chức biên soạn ' . cvc_rd_cnt( count( $gen ) ) . '</p><p class="rd-small rd-muted">' . esc_html( $line ) . '</p><p><a class="rd-btn is-ghost" href="' . esc_url( $hub ) . '" data-cvc-go="rd-gencard">Xem tất cả đề ôn tập chung →</a></p></div></section>';
+}
+
+/** Khối ôn cũ theo vòng (tin chưa có cấu trúc đủ cho ô "Ôn thi theo vị trí": tin thi viết, tin chưa có danh mục). */
+function cvc_rd_legacy_study( array $b, array $phase, array $plan ): string {
+	$g        = static fn ( string $k ): string => (string) ( $b[ $k ] ?? '' );
+	$sp_is_r2 = ! empty( $plan['round_2'] );
+	$groups   = array(
+		'r1' => $g( 'r1' ) . ( $sp_is_r2 ? '' : $g( 'studyplan' ) ),
+		'r2' => ( $sp_is_r2 ? $g( 'studyplan' ) : '' ) . $g( 'r2tp' ),
+	);
+	$rounds   = (array) ( $phase['rounds'] ?? array() );
+	$current  = (string) ( $phase['current'] ?? '' );
+	$out      = '';
+	foreach ( 'r2' === $current ? array( 'r2', 'r1' ) : array( 'r1', 'r2' ) as $k ) {
+		$html = $groups[ $k ];
+		if ( '' === trim( $html ) ) {
+			continue;
+		}
+		$r = $rounds[ $k ] ?? null;
+		if ( ! $r ) {
+			$out .= $html;
+			continue;
+		}
+		$name = ucfirst( (string) $r['name'] );
+		if ( ! empty( $r['past'] ) && $k !== $current ) {
+			$out .= '<details class="rd-round is-past" id="' . esc_attr( $r['anchor'] ) . '"><summary class="rd-round-h"><b>' . esc_html( $r['label'] ) . '</b><span>' . esc_html( $name . ' đã thi' . ( '' !== $r['when'] ? ' ' . $r['when'] : '' ) . ' · bấm để xem lại tài liệu' ) . '</span></summary><div class="rd-round-body">' . $html . '</div></details>';
+			continue;
+		}
+		$out .= '<div class="rd-round' . ( $k === $current ? ' is-cur' : '' ) . '" id="' . esc_attr( $r['anchor'] ) . '"><p class="rd-round-h"><b>' . esc_html( $r['label'] ) . '</b>' . ( '' !== $r['when'] ? '<span>' . esc_html( $name . ' · ' . $r['when'] ) . '</span>' : '' ) . '</p>' . $html . '</div>';
+	}
+	return $out;
 }
 
 /** Một đề -> {u, t, m, k} (k = khóa đếm). */
@@ -464,7 +501,6 @@ function cvc_rd_print_tabs( array $b, array $c ): void {
 	$rid   = (int) ( $c['rid'] ?? 0 );
 
 	echo $g( 'pre' ); // phpcs:ignore WordPress.Security.EscapeOutput
-	echo '<p class="rd-prev-note">Bản xem trước bố cục mới · chỉ ai có đường dẫn này mới thấy · <a href="' . esc_url( remove_query_arg( 'bo-cuc' ) ) . '">xem trang hiện tại</a></p>';
 
 	$tabs = array(
 		'on-thi'     => 'Ôn thi',
@@ -487,12 +523,17 @@ function cvc_rd_print_tabs( array $b, array $c ): void {
 	if ( $hub ) {
 		cvc_rd_render_hub( $hub, $phase, $rid );
 	} else {
-		echo $g( 'r1' ) . $g( 'r1b' ) . $g( 'r2tp' ) . $g( 'studyplan' ); // phpcs:ignore WordPress.Security.EscapeOutput
+		if ( function_exists( 'cvc_rd_render_pos_picker' ) ) {
+			cvc_rd_render_pos_picker( (array) ( $c['pick'] ?? array() ), $phase );
+		}
+		echo cvc_rd_legacy_study( $b, $phase, (array) ( $c['plan'] ?? array() ) ); // phpcs:ignore WordPress.Security.EscapeOutput
 	}
-	if ( $hub && ! empty( $c['gen_sets'] ) && function_exists( 'cvc_rd_render_general_sets' ) ) {
-		echo '<details class="rd-card rd-genwrap"><summary><span class="rd-genwrap-t">Ôn rộng thêm: đề ôn tập chung do Công Viên Chức biên soạn</span> ' . cvc_rd_cnt( count( (array) $c['gen_sets'] ) ) . '<small>Không tính vào số đề của kỳ thi này</small></summary>'; // phpcs:ignore
-		cvc_rd_render_general_sets( (array) $c['gen_sets'], ! empty( $c['has_official'] ), 'expired' === ( $c['status'] ?? '' ) );
-		echo '</details>';
+	$gen    = (array) ( $c['gen_sets'] ?? array() );
+	$is_ref = (bool) array_filter( $gen, static fn ( $e ) => 'reference' === ( $e['link_type'] ?? '' ) );
+	if ( $is_ref ) {
+		echo $g( 'r1b' ); // phpcs:ignore WordPress.Security.EscapeOutput -- tin hợp đồng: khối "Kiến thức nên ôn" riêng
+	} else {
+		echo cvc_rd_gen_card( $gen, (string) ( $c['type'] ?? '' ), ! empty( $c['has_official'] ) ); // phpcs:ignore WordPress.Security.EscapeOutput
 	}
 	echo $g( 'diff' ); // phpcs:ignore WordPress.Security.EscapeOutput
 	echo '</div>';
