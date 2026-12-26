@@ -328,7 +328,7 @@ function cvc_rd_near_html( array $d, bool $detail ): string {
  *
  * @param array<int, array<string, mixed>> $groups
  */
-function cvc_rd_render_personal_exams( array $groups, string $focus_position = '', string $track_label = '', array $pricing = array(), int $recruitment_id = 0, array $predicted = array() ): void {
+function cvc_rd_render_personal_exams( array $groups, string $focus_position = '', string $track_label = '', array $pricing = array(), int $recruitment_id = 0, array $predicted = array(), array $lang_exempt = array() ): void {
 	if ( empty( $groups ) ) {
 		return;
 	}
@@ -380,12 +380,25 @@ function cvc_rd_render_personal_exams( array $groups, string $focus_position = '
 					<?php if ( $recruitment_id > 0 && $exams && function_exists( 'cvc_pdf_button' ) ) : ?>
 						<p class="rd-pe-pdf"><?php echo cvc_pdf_button( 'recruitment', $recruitment_id, array( 'group' => (string) ( $g['group'] ?? '' ), 'label' => 'Tải trọn bộ ' . count( $exams ) . ' đề PDF (có đáp án)', 'variant' => 'dap-an' ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?> <small class="rd-muted">Xem trước miễn phí · logo Công Viên Chức · mã QR làm bài online</small><?php if ( ! empty( $set_slugs[ (string) ( $g['group'] ?? '' ) ] ) ) : ?> <a class="rd-pe-set" href="<?php echo esc_url( cvc_pdf_set_url( $set_slugs[ (string) ( $g['group'] ?? '' ) ] ) ); ?>">Trang bộ đề &amp; ảnh chia sẻ ›</a><?php endif; ?></p>
 					<?php endif; ?>
+					<?php $full = (array) ( $g['full_exams'] ?? array() ); ?>
+					<?php if ( $full ) : // 26/12/2026: đề 2 phần liền nhau (Phần I + Phần II ngoại ngữ) – như cấu trúc vòng 1 trong thông báo ?>
+						<p class="rd-pe-sub"><b>Phần I – Kiến thức chung</b> <small>60 câu · 60 phút · gồm pháp luật viên chức và pháp luật ngành của vị trí</small></p>
+					<?php endif; ?>
 					<div class="rd-linkgrid">
 						<?php foreach ( $exams as $e ) : ?>
 							<a href="<?php echo esc_url( cvc_exam_url( (string) ( $e['slug'] ?? '' ) ) ); ?>"><b><?php echo esc_html( (string) ( $e['title'] ?? '' ) ); ?></b>
 								<small><?php echo esc_html( (int) ( $e['total_questions'] ?? 0 ) . ' câu · ' . (int) ( $e['duration_minutes'] ?? 0 ) . ' phút' ); ?></small></a>
 						<?php endforeach; ?>
 					</div>
+					<?php if ( $full ) : ?>
+						<p class="rd-pe-sub is-full"><b>Thi thử vòng 1 như thi thật – 2 phần liền nhau</b> <small>Phần I + Phần II tiếng Anh trong một lượt, chấm riêng từng phần, mỗi phần cần đúng từ 50%</small></p>
+						<div class="rd-linkgrid rd-pe-full">
+							<?php foreach ( $full as $e ) : ?>
+								<a href="<?php echo esc_url( cvc_exam_url( (string) ( $e['slug'] ?? '' ) ) ); ?>"><b><?php echo esc_html( (string) ( $e['title'] ?? '' ) ); ?></b>
+									<small><?php echo esc_html( (int) ( $e['total_questions'] ?? 0 ) . ' câu · ' . (int) ( $e['duration_minutes'] ?? 0 ) . ' phút' ); ?></small></a>
+							<?php endforeach; ?>
+						</div>
+					<?php endif; ?>
 					<?php if ( $sections ) : ?>
 						<details class="rd-doctext rd-pe-docs">
 							<summary>Văn bản dùng để dựng đề <small>(tỷ trọng câu hỏi)</small></summary>
@@ -406,6 +419,31 @@ function cvc_rd_render_personal_exams( array $groups, string $focus_position = '
 					<?php endif; ?>
 				</div>
 			<?php endforeach; ?>
+			<?php
+			// 26/12/2026: Phần II ngoại ngữ dùng chung cho mọi vị trí của tin + tự kiểm tra được miễn.
+			$lang = (array) ( $groups[0]['language'] ?? array() );
+			if ( ! empty( $lang['exams'] ) ) :
+				?>
+				<div class="rd-block rd-pe-group rd-pe-lang" id="phan-ii-ngoai-ngu">
+					<h3>Phần II – <?php echo esc_html( (string) ( $lang['label'] ?? 'Ngoại ngữ' ) ); ?> <small class="rd-muted"><?php echo (int) ( $lang['count'] ?? 30 ); ?> câu · <?php echo (int) ( $lang['minutes'] ?? 30 ); ?> phút · dùng chung mọi vị trí</small></h3>
+					<?php if ( $lang_exempt ) : ?>
+						<div class="rd-pe-exempt" data-rd-exempt>
+							<p><b>Bạn có được miễn Phần II không?</b> Tick nếu bạn có một trong các văn bằng, chứng chỉ sau (theo thông báo):</p>
+							<?php foreach ( $lang_exempt as $i => $x ) : ?>
+								<label><input type="checkbox" data-rd-ex="<?php echo (int) $i; ?>"> <span><?php echo esc_html( (string) $x ); ?></span></label>
+							<?php endforeach; ?>
+							<p class="rd-pe-exempt-out" data-rd-exempt-out>Chưa tick mục nào: bạn cần thi Phần II – luyện 3 đề dưới đây và đề 2 phần liền nhau ở trên.</p>
+						</div>
+						<script>(function(){var b=document.querySelector('[data-rd-exempt]');if(!b){return;}var o=b.querySelector('[data-rd-exempt-out]');b.addEventListener('change',function(){var on=b.querySelectorAll('input:checked').length>0;o.textContent=on?'Bạn thuộc diện được miễn Phần II: tập trung ôn Phần I. Nhớ ghi rõ lý do miễn vào mục VI.2 của Phiếu đăng ký dự tuyển và mang văn bằng, chứng chỉ khi hoàn thiện hồ sơ.':'Chưa tick mục nào: bạn cần thi Phần II – luyện 3 đề dưới đây và đề 2 phần liền nhau ở trên.';o.classList.toggle('is-ok',on);});})();</script>
+					<?php endif; ?>
+					<div class="rd-linkgrid">
+						<?php foreach ( (array) $lang['exams'] as $e ) : ?>
+							<a href="<?php echo esc_url( cvc_exam_url( (string) ( $e['slug'] ?? '' ) ) ); ?>"><b><?php echo esc_html( (string) ( $e['title'] ?? '' ) ); ?></b>
+								<small><?php echo esc_html( (int) ( $e['total_questions'] ?? 0 ) . ' câu · ' . (int) ( $e['duration_minutes'] ?? 0 ) . ' phút' ); ?></small></a>
+						<?php endforeach; ?>
+					</div>
+				</div>
+			<?php endif; ?>
 		</div>
 	</section>
 	<?php

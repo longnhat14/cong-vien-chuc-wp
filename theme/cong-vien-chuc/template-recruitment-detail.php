@@ -810,7 +810,7 @@ get_header();
 	}
 	// 28/10/2026: đề riêng của tin đặt ngay sau bảng vị trí (trước kho tài liệu, hồ sơ ôn thi).
 	if ( $personal ) {
-		cvc_rd_render_personal_exams( $personal, is_array( $position ) ? (string) ( $position['name'] ?? '' ) : '', mb_strtolower( $type_lbl ), (array) ( $recruitment['personal_exams_pricing'] ?? array() ), (int) ( $recruitment['id'] ?? 0 ), $rd_has_official ? (array) ( $study_plan['match'] ?? array( 'pct' => null ) ) : array() );
+		cvc_rd_render_personal_exams( $personal, is_array( $position ) ? (string) ( $position['name'] ?? '' ) : '', mb_strtolower( $type_lbl ), (array) ( $recruitment['personal_exams_pricing'] ?? array() ), (int) ( $recruitment['id'] ?? 0 ), $rd_has_official ? (array) ( $study_plan['match'] ?? array( 'pct' => null ) ) : array(), array_values( array_map( static fn ( $x ) => (string) preg_replace( '/^Miễn phần thi ngoại ngữ[^:]*:\s*/u', '', (string) $x ), array_filter( (array) ( $recruitment['details']['specific_requirements'] ?? array() ), static fn ( $x ) => 0 === mb_stripos( (string) $x, 'Miễn phần thi ngoại ngữ' ) ) ) ) );
 		// 02/11/2026: khách làm thử 5 câu đề riêng của tin, không cần đăng nhập.
 		if ( function_exists( 'cvc_trial_widget' ) ) {
 			cvc_trial_widget( array( 'source' => 'recruitment', 'ref' => (string) ( $recruitment['slug'] ?? '' ), 'recruitment_id' => (int) ( $recruitment['id'] ?? 0 ), 'province_id' => (int) ( $province['id'] ?? 0 ), 'geo_kind' => 'civil_servant' === ( $recruitment['recruitment_type'] ?? '' ) ? 'civil' : 'public', 'title' => 'Làm thử 5 câu đề riêng của tin này', 'continue' => (string) cvc_recruitment_url( (string) ( $recruitment['slug'] ?? '' ) ) . '#de-rieng' ) );

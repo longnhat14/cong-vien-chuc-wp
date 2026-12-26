@@ -964,3 +964,15 @@ ul.rd-fsub .rd-fh{font-weight:700;font-style:italic}
 @media (prefers-reduced-motion:reduce){.rd-syl-part,.rd-syl-count{animation:none;transition:none}.rd-syl-part:hover,.rd-syl-count:hover{transform:none}}
 @media (max-width:760px){.rd-syl-facts{grid-template-columns:1fr 1fr!important}.rd-syl-part b{font-size:15px!important}}
 @media (max-width:760px){.rd-syl-facts>*:last-child:nth-child(odd){grid-column:1/-1}}
+
+/* 26/12/2026 (Claude) – đề tham khảo: Phần I / đề 2 phần / Phần II ngoại ngữ + tự kiểm tra miễn */
+.rd-pe-sub{margin:10px 0 6px;font-size:14.5px;color:var(--ink)}.rd-pe-sub small{color:var(--m);font-size:13px;margin-left:4px}
+.rd-pe-sub.is-full{margin-top:14px;padding-top:10px;border-top:1px dashed var(--line)}
+.rd-pe-full a{border-color:#e6d3a3;background:linear-gradient(180deg,#fffaf0,#fff)}
+.rd-pe-lang h3 small{font-weight:600;font-size:13px}
+.rd-pe-exempt{margin:6px 0 12px;padding:12px 14px;border-radius:12px;background:#f4f8fb;border:1px solid #d6e3ee;font-size:14px}
+.rd-pe-exempt p{margin:0 0 6px}
+.rd-pe-exempt label{display:flex;gap:8px;align-items:flex-start;margin:6px 0;line-height:1.5;cursor:pointer}
+.rd-pe-exempt input{margin-top:4px;flex:none;width:17px;height:17px;accent-color:#0e6b6b}
+.rd-pe-exempt-out{margin:8px 0 0!important;padding:8px 10px;border-radius:9px;background:#fff4e0;color:#7a5a1e;font-weight:600}
+.rd-pe-exempt-out.is-ok{background:#e6f4f1;color:#0e6b6b}
