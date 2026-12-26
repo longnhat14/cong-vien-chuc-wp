@@ -1230,6 +1230,7 @@ get_header();
 			'pick'         => $rd_pick,
 			'plan'         => (array) $study_plan,
 			'type'         => (string) ( $recruitment['recruitment_type'] ?? '' ),
+			'is_open'      => (bool) $is_open,
 		)
 	);
 	?>
