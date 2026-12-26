@@ -258,3 +258,117 @@
 		} );
 	} );
 } )();
+
+/* 26/12/2026: menu dính (bù chiều cao đầu trang dính, đánh dấu mục đang xem), mở <details> chứa mục được nhảy tới,
+   "Ôn theo vị trí của bạn" (chọn một lần, lưu lại, mở đúng phần của vị trí ở các khối bên dưới). */
+(function () {
+	'use strict';
+	var rd = document.querySelector('main.rd');
+	if (!rd) { return; }
+
+	// Đầu trang dính của site -> menu dính đứng ngay dưới.
+	function stickTop() {
+		var h = 0;
+		['.site-header', '.dz-masthead', 'header[role="banner"]', 'body > header'].some(function (sel) {
+			var el = document.querySelector(sel);
+			if (!el) { return false; }
+			var cs = window.getComputedStyle(el);
+			if (cs.position === 'sticky' || cs.position === 'fixed') { h = el.getBoundingClientRect().height; return true; }
+			return false;
+		});
+		rd.style.setProperty('--rd-stick', Math.round(h) + 'px');
+	}
+	stickTop();
+	window.addEventListener('resize', stickTop);
+
+	// Mở mọi <details> bao quanh mục đích rồi cuộn tới.
+	function reveal(id, scroll) {
+		if (!id) { return; }
+		var el = document.getElementById(id);
+		if (!el) { return; }
+		var p = el;
+		while (p && p !== rd) {
+			if (p.tagName === 'DETAILS' && !p.open) { p.open = true; }
+			p = p.parentElement;
+		}
+		if (el.tagName === 'DETAILS' && !el.open) { el.open = true; }
+		if (scroll) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+	}
+	rd.addEventListener('click', function (e) {
+		var a = e.target.closest ? e.target.closest('a[href^="#"]') : null;
+		if (!a) { return; }
+		var id = decodeURIComponent(a.getAttribute('href').slice(1));
+		var t = id && document.getElementById(id);
+		if (!t) { return; }
+		var hidden = false, p = t.parentElement;
+		while (p && p !== rd) { if (p.tagName === 'DETAILS' && !p.open) { hidden = true; break; } p = p.parentElement; }
+		if (hidden) { e.preventDefault(); reveal(id, true); if (history.replaceState) { history.replaceState(null, '', '#' + id); } }
+	});
+	if (location.hash.length > 1) { reveal(decodeURIComponent(location.hash.slice(1)), true); }
+	window.addEventListener('hashchange', function () { reveal(decodeURIComponent(location.hash.slice(1)), true); });
+
+	// Đánh dấu mục đang xem trên menu dính.
+	var jump = rd.querySelector('[data-rd-jump]');
+	if (jump && 'IntersectionObserver' in window) {
+		var links = Array.prototype.slice.call(jump.querySelectorAll('a'));
+		var map = {};
+		links.forEach(function (a) { var t = document.getElementById(a.getAttribute('href').slice(1)); if (t) { map[t.id] = a; } });
+		var io = new IntersectionObserver(function (ents) {
+			ents.forEach(function (en) {
+				if (!en.isIntersecting) { return; }
+				links.forEach(function (x) { x.classList.remove('is-on'); });
+				var a = map[en.target.id];
+				if (a) { a.classList.add('is-on'); if (a.scrollIntoView && jump.scrollWidth > jump.clientWidth) { a.parentNode.scrollLeft = a.offsetLeft - 12; } }
+			});
+		}, { rootMargin: '-35% 0px -60% 0px' });
+		Object.keys(map).forEach(function (id) { io.observe(document.getElementById(id)); });
+	}
+
+	// Ôn theo vị trí của bạn.
+	var pick = rd.querySelector('[data-rd-pick]');
+	if (!pick) { return; }
+	var sel = pick.querySelector('#rd-pick-sel');
+	var key = 'cvc-rd-pick-' + (rd.getAttribute('data-rd-id') || location.pathname);
+	function lvOf(t) {
+		t = (t || '').toLowerCase();
+		if (/mầm non|mẫu giáo|nhà trẻ/.test(t)) { return 'MN'; }
+		if (/trung học cơ sở|\bthcs\b/.test(t)) { return 'THCS'; }
+		if (/trung học phổ thông|\bthpt\b/.test(t)) { return 'THPT'; }
+		if (/tiểu học/.test(t)) { return 'TH'; }
+		return '';
+	}
+	function openLevel(selector, lv) {
+		var list = Array.prototype.slice.call(rd.querySelectorAll(selector));
+		var hit = list.filter(function (d) { var s = d.querySelector('summary'); return s && lvOf(s.textContent) === lv; });
+		if (!hit.length) { return; }
+		list.forEach(function (d) { d.open = hit.indexOf(d) !== -1; });
+	}
+	var syncing = false;
+	function apply(v, save) {
+		var opt = v ? sel.querySelector('option[value="' + v + '"]') : null;
+		pick.querySelectorAll('[data-rd-pick-panel]').forEach(function (p) { p.hidden = !opt || p.getAttribute('data-rd-pick-panel') !== v; });
+		var empty = pick.querySelector('[data-rd-pick-empty]');
+		if (empty) { empty.hidden = !!opt; }
+		if (save) { try { if (v) { localStorage.setItem(key, v); } else { localStorage.removeItem(key); } } catch (e) {} }
+		if (!opt) { return; }
+		var lv = opt.getAttribute('data-lv') || '';
+		var r2 = opt.getAttribute('data-r2') || '';
+		var s2 = document.getElementById('cvc-study-position');
+		if (r2 && s2 && s2.querySelector('option[value="' + r2 + '"]') && s2.value !== r2) {
+			syncing = true; s2.value = r2; s2.dispatchEvent(new Event('change')); syncing = false;
+		}
+		if (lv) { openLevel('.rd-syl-posi', lv); openLevel('.rd-essay-lv', lv); }
+	}
+	sel.addEventListener('change', function () { apply(sel.value, true); });
+	var s2 = document.getElementById('cvc-study-position');
+	if (s2) {
+		s2.addEventListener('change', function () {
+			if (syncing) { return; }
+			var o = sel.querySelector('option[data-r2="' + s2.value + '"]');
+			if (o && sel.value !== o.value) { sel.value = o.value; apply(o.value, true); }
+		});
+	}
+	var saved = null;
+	try { saved = localStorage.getItem(key); } catch (e) {}
+	if (saved && sel.querySelector('option[value="' + saved + '"]')) { sel.value = saved; apply(saved, false); }
+})();
