@@ -545,7 +545,7 @@ function cvc_rd_render_hub( array $h, array $phase, int $rid, array $kw = array(
 				<div class="rd-rpanel" id="on-vong-2" data-rd-rpanel="r2">
 					<?php echo cvc_rd_kw_round( $kw, 'r2' ); // phpcs:ignore ?>
 					<?php if ( function_exists( 'cvc_render_round2_practice_plan' ) && ( ! empty( $h['info']['requirements'] ) || ! empty( $h['info']['study_plan'] ) ) ) : ?>
-						<details class="rd-hdocs"><summary>Cấu trúc bài thi, yêu cầu từng câu và kế hoạch ôn vòng 2</summary><?php cvc_render_round2_practice_plan( $h['info'] ); ?></details>
+						<details class="rd-hdocs"><summary>Cấu trúc bài thi, yêu cầu của Hội đồng và kế hoạch ôn vòng 2</summary><?php cvc_render_round2_practice_plan( $h['info'] ); ?></details>
 					<?php endif; ?>
 					<?php foreach ( $h['r2'] as $id => $x ) : ?>
 						<div class="rd-hpos" data-rd-pos="<?php echo esc_attr( (string) $id ); ?>">

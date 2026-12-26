@@ -272,7 +272,7 @@ function cvc_render_round2_practice_plan( array $info ): void {
 	}
 	if ( $req ) {
 		$by = (array) ( $p['by_level'] ?? array() );
-		echo '<details class="group"><summary class="cursor-pointer font-bold text-ink">Yêu cầu của Hội đồng đối với từng câu</summary><div class="mt-2 space-y-2 text-xs">';
+		echo '<details class="group"><summary class="cursor-pointer font-bold text-ink">' . esc_html( 'lesson' === ( $p['mode'] ?? '' ) ? 'Yêu cầu của Hội đồng đối với bài thi giảng' : 'Yêu cầu của Hội đồng đối với từng câu' ) . '</summary><div class="mt-2 space-y-2 text-xs">';
 		$shown = array();
 		foreach ( $req as $lv => $list ) {
 			$key = md5( wp_json_encode( $list ) . wp_json_encode( $by[ $lv ] ?? array() ) );
@@ -308,7 +308,7 @@ function cvc_render_round2_practice_plan( array $info ): void {
 			echo '</ul></details>';
 		}
 		if ( ! empty( $plan['time_split'] ) ) {
-			echo '<p class="text-xs mt-2"><b>Gợi ý chia thời gian khi thi (theo điểm từng câu):</b></p><ul class="list-disc pl-5 text-xs">';
+			echo '<p class="text-xs mt-2"><b>Gợi ý chia thời gian khi thi (' . esc_html( 'lesson' === ( $p['mode'] ?? '' ) ? 'theo hoạt động của tiết giảng' : 'theo điểm từng câu' ) . '):</b></p><ul class="list-disc pl-5 text-xs">';
 			foreach ( (array) $plan['time_split'] as $line ) {
 				echo '<li>' . esc_html( (string) $line ) . '</li>';
 			}
@@ -344,7 +344,10 @@ function cvc_render_round2_practice_section( array $sec, array $info ): void {
 	$p     = is_array( $info['practice'] ?? null ) ? $info['practice'] : array();
 	$lv    = cvc_round2_level( (string) ( $sec['code'] ?? '' ) );
 	$parts = (array) ( $p['by_level'][ $lv ] ?? $p['by_level']['ALL'] ?? array() );
-	if ( $parts ) {
+	if ( 1 === count( $parts ) ) {
+		// 26/12/2026 (Kim Liên): thi giảng 1 tiết bốc thăm, không chia câu.
+		echo '<p class="text-xs text-ink-2"><b>Bài thi của vị trí này:</b> ' . esc_html( (string) $parts[0]['name'] . ' (' . (int) $parts[0]['points'] . ' điểm)' ) . '.</p>';
+	} elseif ( $parts ) {
 		$i = 0;
 		echo '<p class="text-xs text-ink-2"><b>Cấu trúc bài thi của vị trí này:</b> ' . esc_html( implode( ' + ', array_map( static function ( $x ) use ( &$i ) { $i++; return 'Câu ' . $i . ' ' . (string) $x['name'] . ' (' . (int) $x['points'] . ' điểm)'; }, $parts ) ) ) . '.</p>';
 	}
