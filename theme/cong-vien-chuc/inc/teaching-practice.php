@@ -178,6 +178,7 @@ function cvc_tp_review(): void {
 	$body = array(
 		'subject'   => sanitize_title( (string) ( $in['subject'] ?? '' ) ),
 		'grade'     => absint( $in['grade'] ?? 0 ),
+		'age'       => $s( $in['age'] ?? '', 60 ), // 26/12/2026: mầm non (VD mẫu giáo 3–4 tuổi)
 		'title'     => $s( $in['title'] ?? '', 160 ),
 		'teach_min' => absint( $in['teach_min'] ?? 30 ),
 		'yccd'      => array_map( static fn ( $y ) => $s( $y, 600 ), array_slice( (array) ( $in['yccd'] ?? array() ), 0, 3 ) ),
