@@ -399,7 +399,7 @@ function cvc_rd_render_personal_exams( array $groups, string $focus_position = '
 							<?php endforeach; ?>
 						</div>
 					<?php endif; ?>
-					<?php $cov = (array) ( $g['round2']['coverage'] ?? array() ); ?>
+					<?php $cov = (array) ( $g['coverage'] ?? $g['round2']['coverage'] ?? array() ); ?>
 					<?php if ( ! empty( $cov['sector']['exams'] ) ) : // 27/12/2026: bộ đề phủ – phần ngành + phần chung dùng chung toàn quốc ?>
 						<p class="rd-pe-sub is-cover"><b>Ôn phủ toàn bộ luật vòng 1</b> <small>làm hết các đề dưới đây là đã gặp mọi Điều có câu hỏi ít nhất một lần; không câu nào lặp lại trong bộ</small></p>
 						<div class="rd-pe-cover">
