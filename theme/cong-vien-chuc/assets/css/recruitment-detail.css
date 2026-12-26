@@ -704,3 +704,9 @@
 .rd-gencard .rd-card-body{display:flex;flex-direction:column;gap:6px}
 .rd-gencard-h{font-weight:800;color:var(--n);margin:0!important;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .rd-gencard p{margin:0!important}
+
+/* 26/12/2026: tiêu đề từ khoá của từng tab và từng vòng */
+.rd-pane-h{margin:2px 2px -6px;font-size:15px;font-weight:700;line-height:1.35;color:var(--m);letter-spacing:0}
+.rd-kw-h{margin:2px 0 8px;font-size:16px;font-weight:700;line-height:1.35;color:var(--n)}
+.rd-round>.rd-kw-h,.rd-round-body>.rd-kw-h{margin:-4px 2px -8px}
+@media (max-width:640px){.rd-pane-h{font-size:14px}.rd-kw-h{font-size:15px}}

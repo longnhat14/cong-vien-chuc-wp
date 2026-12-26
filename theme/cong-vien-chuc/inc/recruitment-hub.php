@@ -23,8 +23,84 @@ function cvc_rd_gen_card( array $gen, string $type, bool $has_official ): string
 	return '<section class="rd-card rd-gencard" id="de-on-tap-chung" aria-labelledby="rd-gencard-h"><div class="rd-card-body"><p class="rd-gencard-h" id="rd-gencard-h"><span class="rd-ico" aria-hidden="true">✎</span>Đề ôn tập chung do Công Viên Chức biên soạn ' . cvc_rd_cnt( count( $gen ) ) . '</p><p class="rd-small rd-muted">' . esc_html( $line ) . '</p><p><a class="rd-btn is-ghost" href="' . esc_url( $hub ) . '" data-cvc-go="rd-gencard">Xem tất cả đề ôn tập chung →</a></p></div></section>';
 }
 
+/**
+ * 26/12/2026 (anh Nhật duyệt "có đổi"): tiêu đề các phần theo từ khoá người ta tìm, dựng từ dữ liệu của chính tin.
+ * Không tách trang; chỉ đặt tiêu đề H2/H3 và địa chỉ neo cố định cho từng tab, từng vòng.
+ * Thể thức vòng 2 lấy từ dữ liệu (thi giảng / phỏng vấn / thực hành / thi viết); không có dữ liệu thì chỉ ghi "vòng 2".
+ *
+ * @return array{subj:string,r1:string,r1_id:string,r2:string,r2_id:string}
+ */
+function cvc_rd_kw( array $c ): array {
+	$title = trim( (string) ( $c['title'] ?? '' ) );
+	$subj  = (string) preg_replace( '/^\s*tuyển\s+dụng\s+/iu', '', $title, 1, $cut );
+	$subj  = trim( (string) preg_replace( '/[\s,–-]*(?:năm\s*)?(?:19|20)\d{2}\s*$/u', '', $subj ) );
+	if ( ! $cut || '' === $subj ) {
+		$type = (string) ( $c['type'] ?? '' );
+		$who  = 'civil_servant' === $type ? 'công chức' : ( preg_match( '/hợp đồng/iu', $title ) ? 'lao động hợp đồng' : 'viên chức' );
+		$subj = trim( $who . ' ' . (string) ( $c['agency'] ?? '' ) );
+	}
+	$subj = '' !== $subj ? mb_strtolower( mb_substr( $subj, 0, 1 ) ) . mb_substr( $subj, 1 ) : $subj;
+
+	$plan   = (array) ( $c['plan'] ?? array() );
+	$phase  = (array) ( $c['phase'] ?? array() );
+	$rounds = (array) ( $phase['rounds'] ?? array() );
+	$hub    = (array) ( $c['hub'] ?? array() );
+	$has_r2 = isset( $rounds['r2'] );
+
+	// Vòng 1 / bài thi chính.
+	$kind1 = (string) ( $plan['exam_format']['kind'] ?? '' );
+	$label = (string) ( $plan['exam_format']['kind_label'] ?? '' );
+	$mcq   = 'trac_nghiem' === $kind1;
+	if ( ! $mcq && '' === $kind1 && $hub ) {
+		$mcq = (bool) array_filter( (array) ( $hub['format'] ?? array() ), static fn ( $p ) => ! empty( $p['questions'] ) );
+	}
+	$r1 = '';
+	$r1_id = '';
+	if ( isset( $rounds['r1'] ) ) {
+		if ( $mcq ) {
+			$r1    = 'Đề ôn thi trắc nghiệm' . ( $has_r2 ? ' vòng 1' : '' ) . ' ' . $subj;
+			$r1_id = 'on-trac-nghiem';
+		} elseif ( in_array( $kind1, array( 'tu_luan', 'van_dap', 'thuc_hanh' ), true ) && '' !== $label ) {
+			$r1    = 'Đề ôn ' . $label . ( $has_r2 ? ' vòng 1' : '' ) . ' ' . $subj;
+			$r1_id = array( 'tu_luan' => 'on-thi-viet', 'van_dap' => 'on-van-dap', 'thuc_hanh' => 'on-thuc-hanh' )[ $kind1 ];
+		} elseif ( $has_r2 ) {
+			$r1 = 'Đề ôn thi vòng 1 ' . $subj;
+		}
+	}
+
+	// Vòng 2: chỉ ghi thể thức khi dữ liệu nói rõ.
+	$r2    = '';
+	$r2_id = '';
+	if ( $has_r2 ) {
+		$info  = (array) ( $plan['round_2_info'] ?? array() );
+		$kind2 = (string) ( $info['kind'] ?? '' );
+		$word  = '';
+		// Thi giảng: có kế hoạch tập giảng, hoặc vị trí vòng 2 gắn Phòng tập giảng, hoặc tin chỉ có Phòng tập giảng.
+		$tp_sec = (bool) array_filter( (array) ( $plan['round_2'] ?? array() ), static fn ( $x ) => is_array( $x ) && ! empty( $x['practice_key'] ) );
+		if ( ! empty( $info['practice'] ) || $tp_sec || ( empty( $plan['round_2'] ) && ! empty( $c['r2_tp'] ) ) ) {
+			$word  = 'thi giảng';
+			$r2_id = 'on-thi-giang';
+		} elseif ( isset( array( 'tu_luan' => 1, 'van_dap' => 1, 'thuc_hanh' => 1 )[ $kind2 ] ) ) {
+			$word  = array( 'tu_luan' => 'thi viết', 'van_dap' => 'phỏng vấn', 'thuc_hanh' => 'thực hành' )[ $kind2 ];
+			$r2_id = array( 'tu_luan' => 'on-thi-viet-vong-2', 'van_dap' => 'on-phong-van', 'thuc_hanh' => 'on-thuc-hanh-vong-2' )[ $kind2 ];
+		}
+		$r2 = 'Ôn ' . ( '' !== $word ? $word : 'thi' ) . ' vòng 2 ' . $subj;
+	}
+	if ( $r1_id === $r2_id ) {
+		$r2_id = '';
+	}
+	return array( 'subj' => $subj, 'r1' => $r1, 'r1_id' => $r1_id, 'r2' => $r2, 'r2_id' => $r2_id );
+}
+
+/** Tiêu đề từ khoá của một vòng (H3, kèm neo theo thể thức). */
+function cvc_rd_kw_round( array $kw, string $rk ): string {
+	$t  = (string) ( $kw[ $rk ] ?? '' );
+	$id = (string) ( $kw[ $rk . '_id' ] ?? '' );
+	return '' === $t ? '' : '<h3 class="rd-kw-h"' . ( '' !== $id ? ' id="' . esc_attr( $id ) . '"' : '' ) . '>' . esc_html( $t ) . '</h3>';
+}
+
 /** Khối ôn cũ theo vòng (tin chưa có cấu trúc đủ cho ô "Ôn thi theo vị trí": tin thi viết, tin chưa có danh mục). */
-function cvc_rd_legacy_study( array $b, array $phase, array $plan ): string {
+function cvc_rd_legacy_study( array $b, array $phase, array $plan, array $kw = array() ): string {
 	$g        = static fn ( string $k ): string => (string) ( $b[ $k ] ?? '' );
 	$sp_is_r2 = ! empty( $plan['round_2'] );
 	$groups   = array(
@@ -46,10 +122,10 @@ function cvc_rd_legacy_study( array $b, array $phase, array $plan ): string {
 		}
 		$name = ucfirst( (string) $r['name'] );
 		if ( ! empty( $r['past'] ) && $k !== $current ) {
-			$out .= '<details class="rd-round is-past" id="' . esc_attr( $r['anchor'] ) . '"><summary class="rd-round-h"><b>' . esc_html( $r['label'] ) . '</b><span>' . esc_html( $name . ' đã thi' . ( '' !== $r['when'] ? ' ' . $r['when'] : '' ) . ' · bấm để xem lại tài liệu' ) . '</span></summary><div class="rd-round-body">' . $html . '</div></details>';
+			$out .= '<details class="rd-round is-past" id="' . esc_attr( $r['anchor'] ) . '"><summary class="rd-round-h"><b>' . esc_html( $r['label'] ) . '</b><span>' . esc_html( $name . ' đã thi' . ( '' !== $r['when'] ? ' ' . $r['when'] : '' ) . ' · bấm để xem lại tài liệu' ) . '</span></summary><div class="rd-round-body">' . cvc_rd_kw_round( $kw, $k ) . $html . '</div></details>';
 			continue;
 		}
-		$out .= '<div class="rd-round' . ( $k === $current ? ' is-cur' : '' ) . '" id="' . esc_attr( $r['anchor'] ) . '"><p class="rd-round-h"><b>' . esc_html( $r['label'] ) . '</b>' . ( '' !== $r['when'] ? '<span>' . esc_html( $name . ' · ' . $r['when'] ) . '</span>' : '' ) . '</p>' . $html . '</div>';
+		$out .= '<div class="rd-round' . ( $k === $current ? ' is-cur' : '' ) . '" id="' . esc_attr( $r['anchor'] ) . '"><p class="rd-round-h"><b>' . esc_html( $r['label'] ) . '</b>' . ( '' !== $r['when'] ? '<span>' . esc_html( $name . ' · ' . $r['when'] ) . '</span>' : '' ) . '</p>' . cvc_rd_kw_round( $kw, $k ) . $html . '</div>';
 	}
 	return $out;
 }
@@ -329,7 +405,7 @@ function cvc_rd_hub_docs( string $head, array $docs, bool $open = false ): void 
 /**
  * Tab "Ôn thi": chọn vị trí (chip có chấm số đề V1/V2) -> Hôm nay ôn gì -> vòng đang thi -> vòng sau.
  */
-function cvc_rd_render_hub( array $h, array $phase, int $rid ): void {
+function cvc_rd_render_hub( array $h, array $phase, int $rid, array $kw = array() ): void {
 	$cur    = (string) ( $phase['current'] ?? 'r1' );
 	$cur    = '' !== $cur ? $cur : 'r1';
 	$rounds = (array) ( $phase['rounds'] ?? array() );
@@ -425,6 +501,7 @@ function cvc_rd_render_hub( array $h, array $phase, int $rid ): void {
 
 			<?php if ( $has_r1 ) : ?>
 				<div class="rd-rpanel" id="on-vong-1" data-rd-rpanel="r1"<?php echo 'r1' === $cur ? '' : ' hidden'; ?>>
+					<?php echo cvc_rd_kw_round( $kw, 'r1' ); // phpcs:ignore ?>
 					<?php if ( $h['format'] || '' !== $h['source'] ) : ?>
 						<p class="rd-hub-fmt">
 							<?php
@@ -465,6 +542,7 @@ function cvc_rd_render_hub( array $h, array $phase, int $rid ): void {
 
 			<?php if ( $has_r2 ) : ?>
 				<div class="rd-rpanel" id="on-vong-2" data-rd-rpanel="r2"<?php echo 'r2' === $cur ? '' : ' hidden'; ?>>
+					<?php echo cvc_rd_kw_round( $kw, 'r2' ); // phpcs:ignore ?>
 					<?php if ( function_exists( 'cvc_render_round2_practice_plan' ) && ( ! empty( $h['info']['requirements'] ) || ! empty( $h['info']['study_plan'] ) ) ) : ?>
 						<details class="rd-hdocs"><summary>Cấu trúc bài thi, yêu cầu từng câu và kế hoạch ôn vòng 2</summary><?php cvc_render_round2_practice_plan( $h['info'] ); ?></details>
 					<?php endif; ?>
@@ -492,7 +570,7 @@ function cvc_rd_render_hub( array $h, array $phase, int $rid ): void {
 }
 
 /**
- * In 4 tab. $b: các khối cũ đã dựng; $c: ngữ cảnh (hub, phase, personal, gen_sets, has_official, status, rid, schedule, pdf_html).
+ * In 4 tab. $b: các khối cũ đã dựng; $c: ngữ cảnh (hub, phase, personal, gen_sets, has_official, status, rid, schedule, pdf_html, title, agency, r2_tp).
  */
 function cvc_rd_print_tabs( array $b, array $c ): void {
 	$g     = static fn ( string $k ): string => (string) ( $b[ $k ] ?? '' );
@@ -502,11 +580,14 @@ function cvc_rd_print_tabs( array $b, array $c ): void {
 
 	echo $g( 'pre' ); // phpcs:ignore WordPress.Security.EscapeOutput
 
+	$kw   = cvc_rd_kw( $c );
+	$subj = $kw['subj'];
+	// Nhãn nút tab ngắn; tiêu đề H2 của từng tab theo từ khoá. Neo cố định để chia sẻ (#on-thi, #thong-tin-tuyen-dung, #tai-lieu-on-thi, #thong-bao-goc).
 	$tabs = array(
-		'on-thi'     => 'Ôn thi',
-		'tong-quan'  => 'Tổng quan',
-		'tai-lieu'   => 'Tài liệu và sách',
-		'thong-bao'  => 'Thông báo gốc',
+		'on-thi'    => array( 'Ôn thi', 'on-thi', 'Ôn thi ' . $subj ),
+		'tong-quan' => array( 'Tổng quan', 'thong-tin-tuyen-dung', 'Thông tin tuyển dụng ' . $subj ),
+		'tai-lieu'  => array( 'Tài liệu và sách', 'tai-lieu-on-thi', 'Tài liệu ôn thi ' . $subj ),
+		'thong-bao' => array( 'Thông báo gốc', 'thong-bao-goc', 'Thông báo tuyển dụng ' . $subj . ' (văn bản gốc)' ),
 	);
 	// Tin đang nhận hồ sơ: mở tab Tổng quan (điều kiện, vị trí, hạn nộp) trước; đã hết hạn và đang thi: mở tab Ôn thi.
 	$first = ! empty( $phase['active'] ) && empty( $c['is_open'] ) ? 'on-thi' : 'tong-quan';
@@ -514,20 +595,23 @@ function cvc_rd_print_tabs( array $b, array $c ): void {
 		$tabs = array_merge( array( 'tong-quan' => $tabs['tong-quan'] ), $tabs );
 	}
 	echo '<nav class="rd-tabs" role="tablist" aria-label="Các phần của trang tin" data-rd-tabs data-first="' . esc_attr( $first ) . '"><div class="rd-tabs-in">';
-	foreach ( $tabs as $k => $label ) {
-		echo '<a role="tab" href="#tab-' . esc_attr( $k ) . '" data-rd-tab="' . esc_attr( $k ) . '"' . ( $k === $first ? ' class="is-on" aria-selected="true"' : ' aria-selected="false"' ) . '>' . esc_html( $label ) . '</a>';
+	foreach ( $tabs as $k => $t ) {
+		echo '<a role="tab" href="#' . esc_attr( $t[1] ) . '" data-rd-tab="' . esc_attr( $k ) . '" data-rd-anchor="' . esc_attr( $t[1] ) . '"' . ( $k === $first ? ' class="is-on" aria-selected="true"' : ' aria-selected="false"' ) . '>' . esc_html( $t[0] ) . '</a>';
 	}
 	echo '</div></nav>';
+	$open = static function ( string $k ) use ( $tabs ): void {
+		echo '<div class="rd-pane" id="' . esc_attr( $tabs[ $k ][1] ) . '" role="tabpanel" data-rd-pane="' . esc_attr( $k ) . '"><h2 class="rd-pane-h">' . esc_html( $tabs[ $k ][2] ) . '</h2>';
+	};
 
 	// ÔN THI.
-	echo '<div class="rd-pane" id="tab-on-thi" role="tabpanel" data-rd-pane="on-thi">';
+	$open( 'on-thi' );
 	if ( $hub ) {
-		cvc_rd_render_hub( $hub, $phase, $rid );
+		cvc_rd_render_hub( $hub, $phase, $rid, $kw );
 	} else {
 		if ( function_exists( 'cvc_rd_render_pos_picker' ) ) {
 			cvc_rd_render_pos_picker( (array) ( $c['pick'] ?? array() ), $phase );
 		}
-		echo cvc_rd_legacy_study( $b, $phase, (array) ( $c['plan'] ?? array() ) ); // phpcs:ignore WordPress.Security.EscapeOutput
+		echo cvc_rd_legacy_study( $b, $phase, (array) ( $c['plan'] ?? array() ), $kw ); // phpcs:ignore WordPress.Security.EscapeOutput
 	}
 	$gen    = (array) ( $c['gen_sets'] ?? array() );
 	$is_ref = (bool) array_filter( $gen, static fn ( $e ) => 'reference' === ( $e['link_type'] ?? '' ) );
@@ -540,7 +624,7 @@ function cvc_rd_print_tabs( array $b, array $c ): void {
 	echo '</div>';
 
 	// TỔNG QUAN.
-	echo '<div class="rd-pane" id="tab-tong-quan" role="tabpanel" data-rd-pane="tong-quan">';
+	$open( 'tong-quan' );
 	$rounds = (array) ( $phase['rounds'] ?? array() );
 	$sched  = array_values( array_filter( (array) ( $c['schedule'] ?? array() ), 'is_array' ) );
 	if ( $rounds || $sched ) {
@@ -569,7 +653,7 @@ function cvc_rd_print_tabs( array $b, array $c ): void {
 	echo '</div>';
 
 	// TÀI LIỆU VÀ SÁCH.
-	echo '<div class="rd-pane" id="tab-tai-lieu" role="tabpanel" data-rd-pane="tai-lieu">';
+	$open( 'tai-lieu' );
 	echo $g( 'books' ); // phpcs:ignore WordPress.Security.EscapeOutput
 	echo (string) ( $c['pdf_html'] ?? '' ); // phpcs:ignore WordPress.Security.EscapeOutput
 	if ( $hub && ! empty( $c['personal'] ) && function_exists( 'cvc_rd_render_personal_exams' ) ) {
@@ -581,7 +665,7 @@ function cvc_rd_print_tabs( array $b, array $c ): void {
 	echo '</div>';
 
 	// THÔNG BÁO GỐC.
-	echo '<div class="rd-pane" id="tab-thong-bao" role="tabpanel" data-rd-pane="thong-bao">';
+	$open( 'thong-bao' );
 	echo $g( 'docs' ) . $g( 'timeline' ); // phpcs:ignore WordPress.Security.EscapeOutput
 	echo '</div>';
 

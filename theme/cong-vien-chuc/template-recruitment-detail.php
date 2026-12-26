@@ -1231,6 +1231,9 @@ get_header();
 			'plan'         => (array) $study_plan,
 			'type'         => (string) ( $recruitment['recruitment_type'] ?? '' ),
 			'is_open'      => (bool) $is_open,
+			'title'        => $title,
+			'agency'       => $agency_name,
+			'r2_tp'        => (bool) $rd_tp,
 		)
 	);
 	?>
