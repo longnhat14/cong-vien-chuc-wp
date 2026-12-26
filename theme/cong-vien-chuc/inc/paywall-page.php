@@ -178,7 +178,8 @@ function cvc_paywall_page( array $c ): void {
 						$best   = 90 === $d;
 						$total  = (int) $p['total'];
 						$credit = (int) $p['credit'];
-						$equiv  = ( $base30 > 0 && $d > 30 ) ? (int) round( $base30 * $d / 30 ) : 0; // mua lẻ từng 30 ngày cho cùng thời hạn
+						$months = max( 1, (int) round( $d / 30 ) );
+						$equiv  = ( $base30 > 0 && $d > 30 ) ? $base30 * $months : 0; // mua lẻ $months gói 30 ngày (gói năm = 12 gói)
 						$saved  = $equiv > (int) $p['price'] ? $equiv - (int) $p['price'] : 0;
 						$save   = $equiv > 0 ? (int) round( $saved * 100 / $equiv ) : 0;
 						$m      = $meta[ $d ] ?? array( '', '' );
@@ -205,7 +206,7 @@ function cvc_paywall_page( array $c ): void {
 							<?php if ( $credit > 0 ) : ?>
 								<p class="px-chip"><i class="fa-solid fa-ticket" aria-hidden="true"></i> Đã trừ <?php echo esc_html( $money( $credit ) ); ?> tiền Vé kỳ thi đã mua</p>
 							<?php elseif ( $save > 0 ) : ?>
-								<p class="px-chip"><i class="fa-solid fa-piggy-bank" aria-hidden="true"></i> Rẻ hơn ~<?php echo (int) $save; ?>% so với mua lẻ <?php echo (int) round( $d / 30 ); ?> lần gói 30 ngày</p>
+								<p class="px-chip"><i class="fa-solid fa-piggy-bank" aria-hidden="true"></i> Rẻ hơn ~<?php echo (int) $save; ?>% so với mua lẻ <?php echo (int) $months; ?> gói 30 ngày</p>
 							<?php else : ?>
 								<p class="px-chip is-plain"><i class="fa-solid fa-bolt" aria-hidden="true"></i> Hợp giai đoạn nước rút</p>
 							<?php endif; ?>
@@ -225,11 +226,11 @@ function cvc_paywall_page( array $c ): void {
 				<li><i class="fa-solid fa-briefcase" aria-hidden="true"></i><span>Mở mọi tin<br>tuyển dụng</span></li>
 				<li><i class="fa-solid fa-microchip" aria-hidden="true"></i><span>AI chấm bài<br>tự luận</span></li>
 				<li><i class="fa-solid fa-chart-column" aria-hidden="true"></i><span>Theo dõi tiến độ<br>&amp; Sổ câu sai</span></li>
-				<li><i class="fa-solid fa-laptop-mobile" aria-hidden="true"></i><span>Dùng trên<br>2 thiết bị</span></li>
+				<li><i class="fa-solid fa-laptop" aria-hidden="true"></i><span>Dùng trên<br>2 thiết bị</span></li>
 				<li><i class="fa-solid fa-shield-halved" aria-hidden="true"></i><span>VietQR · tự mở<br>khóa khi tiền về</span></li>
 			</ul>
 			<?php if ( $px_buy && $base30 > 0 ) : ?>
-				<p class="px-note">Giá gạch ngang = tổng tiền nếu mua lẻ liên tiếp các gói 30 ngày (<?php echo esc_html( $money( $base30 ) ); ?>/gói) cho cùng thời hạn – không phải giá niêm yết cũ.</p>
+				<p class="px-note">Giá gạch ngang = tổng tiền nếu mua lẻ liên tiếp các gói 30 ngày (<?php echo esc_html( $money( $base30 ) ); ?>/gói): 3 gói cho gói quý, 12 gói cho gói năm – không phải giá niêm yết cũ.</p>
 			<?php endif; ?>
 			</div>
 		</div>

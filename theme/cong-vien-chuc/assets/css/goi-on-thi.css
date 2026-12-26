@@ -238,7 +238,7 @@
  * con số lớn có vệt dạ quang, dấu "Tiết kiệm" thật, nút đỏ-cam cho gói đề xuất. Chữ Be Vietnam Pro.
  * ===================================================================================================== */
 .px.gp-sec{padding:0;background:#f4f7f8}
-.px-stage{position:relative;overflow:hidden;padding:64px 0 52px;font-family:"Be Vietnam Pro","Segoe UI",Roboto,Arial,sans-serif;color:#fff;
+.px-stage{--dz-font:"Be Vietnam Pro","Segoe UI",Roboto,Arial,sans-serif;position:relative;overflow:hidden;padding:64px 0 52px;font-family:var(--dz-font);color:#fff;
 	background:
 		radial-gradient(1px 1px at 50% 50%,#ffffff26 1px,transparent 1.5px) 0 0/26px 26px,
 		radial-gradient(ellipse 60% 55% at 4% 100%,#0874d7b3 0,transparent 70%),
@@ -296,7 +296,7 @@
 .px-chip.is-plain i{color:#fff;background:linear-gradient(140deg,var(--c2),var(--c))}
 
 /* Dấu "Tiết kiệm" hình huy hiệu răng cưa */
-.px-seal{position:absolute;right:-18px;top:118px;z-index:3;display:grid;place-items:center;align-content:center;width:122px;height:122px;margin:0!important;text-align:center;color:#fff;transform:rotate(9deg);
+.px-seal{position:absolute;right:-18px;top:168px;z-index:3;display:grid;place-items:center;align-content:center;width:122px;height:122px;margin:0!important;text-align:center;color:#fff;transform:rotate(9deg);
 	background:radial-gradient(circle at 35% 30%,#ff8a3d,#f2263a 55%,#b80d22);
 	clip-path:polygon(50% 0%,59% 9%,71% 4%,76% 16%,89% 15%,88% 28%,99% 34%,93% 46%,100% 56%,90% 64%,94% 77%,81% 80%,78% 93%,65% 90%,57% 100%,47% 92%,35% 98%,30% 86%,17% 87%,17% 74%,4% 70%,10% 58%,0% 48%,9% 39%,3% 27%,15% 23%,14% 10%,27% 11%,34% 1%,43% 9%);
 	filter:drop-shadow(0 8px 14px #8a0a1c66);animation:pxSeal 2.8s ease-in-out infinite}
@@ -339,7 +339,7 @@
 
 @media (max-width:1100px){
 	.px-cards{gap:18px}.px-card{padding:26px 20px 22px}.px-card.is-gold{padding:32px 22px 26px}
-	.px-seal{width:104px;height:104px;right:-12px;top:112px}.px-seal b{font-size:16px}
+	.px-seal{width:104px;height:104px;right:-12px;top:160px}.px-seal b{font-size:16px}
 	.px-trust{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:14px}.px-trust li:nth-child(3){border-right:0}
 }
 @media (max-width:900px){
@@ -356,7 +356,7 @@
 	.px-points{font-size:14px;gap:6px 14px}
 	.px-card,.px-card.is-gold{padding:30px 18px 20px;border-radius:24px}
 	.px-ribbon{font-size:13px;padding:9px 18px}
-	.px-seal{width:92px;height:92px;right:-8px;top:104px}.px-seal small{font-size:11px}.px-seal b{font-size:14px}
+	.px-seal{width:92px;height:92px;right:-8px;top:150px}.px-seal small{font-size:11px}.px-seal b{font-size:14px}
 	.px-num{font-size:50px}.px-card.is-gold .px-num{font-size:56px}
 	.px-trust li{font-size:13px;gap:9px;padding:4px 8px}.px-trust i{width:36px;height:36px;font-size:16px}
 }
