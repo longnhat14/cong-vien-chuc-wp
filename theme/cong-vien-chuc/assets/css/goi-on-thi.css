@@ -357,7 +357,7 @@
 	.px-points{font-size:14px;gap:6px 14px}
 	.px-card,.px-card.is-gold{padding:30px 18px 20px;border-radius:24px}
 	.px-ribbon{font-size:13px;padding:9px 18px}
-	.px-seal{width:84px;height:84px;right:-6px;top:-46px}.px-card.is-gold .px-seal{top:-50px;right:-6px}.px-seal small{font-size:11px}.px-seal b{font-size:14px}
+	.px-seal{width:84px;height:84px;right:-6px;top:-46px}.px-card.is-gold .px-seal{top:150px;right:-8px}.px-seal small{font-size:11px}.px-seal b{font-size:14px}
 	.px-num{font-size:50px}.px-card.is-gold .px-num{font-size:56px}
 	.px-trust li{font-size:13px;gap:9px;padding:4px 8px}.px-trust i{width:36px;height:36px;font-size:16px}
 }
