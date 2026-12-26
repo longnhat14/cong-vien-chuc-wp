@@ -85,11 +85,12 @@ function cvc_handle_avatar(): void {
 	check_admin_referer( 'cvc_avatar' );
 	$token = cvc_require_token_or_die();
 	$back  = cvc_account_url( 'profile' );
+	$to_pw = 'partner' === ( $_POST['back'] ?? '' ) && function_exists( 'cvc_pw_url' ); // 26/12/2026: đổi ảnh từ trang cộng tác viên
 	$api   = new CVC_Api_Client();
 
 	$op    = sanitize_key( (string) ( $_POST['op'] ?? '' ) );
 	$fame  = isset( $_POST['fame_consent'] ) ? '1' : '0';
-	$back .= '#anh-dai-dien';
+	$back  = $to_pw ? cvc_pw_url( 'ho-so' ) : $back . '#anh-dai-dien';
 	if ( 'remove' === $op ) {
 		$res = $api->delete( '/api/profile/avatar', $token );
 	} elseif ( 'preset' === $op || 'google' === $op ) {

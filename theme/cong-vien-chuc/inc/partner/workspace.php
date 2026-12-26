@@ -129,6 +129,22 @@ foreach ( array( 'admin_post_cvc_pw_schedule', 'admin_post_nopriv_cvc_pw_schedul
 	} );
 }
 
+/* ------------------------------------------------------------------ 26/12/2026: cách hiện đơn vị công tác + cam kết xung đột lợi ích */
+foreach ( array( 'admin_post_cvc_pw_public', 'admin_post_nopriv_cvc_pw_public' ) as $cvc_hook ) {
+	add_action( $cvc_hook, static function (): void {
+		check_admin_referer( 'cvc_pw_public' );
+		$token = cvc_auth_token();
+		$vis   = sanitize_key( (string) ( $_POST['org_visibility'] ?? 'general' ) );
+		$body  = array(
+			'org_visibility' => in_array( $vis, array( 'full', 'general', 'hidden' ), true ) ? $vis : 'general',
+			'org_public'     => mb_substr( sanitize_text_field( wp_unslash( (string) ( $_POST['org_public'] ?? '' ) ) ), 0, 150 ),
+			'coi'            => ! empty( $_POST['coi'] ),
+		);
+		$res = $token ? ( new CVC_Api_Client( null, 15 ) )->put( '/api/me/mentor/public-profile', $body, $token ) : array( 'ok' => false );
+		cvc_redirect_with_notice( cvc_pw_url( 'ho-so' ), $res['ok'] ? 'success' : 'error', $res['ok'] ? 'Đã lưu cách hiển thị hồ sơ.' : cvc_api_error_message( $res ), null );
+	} );
+}
+
 /* ------------------------------------------------------------------ hiển thị phiếu đã gửi (dùng cho cộng tác viên + người đặt + quản trị) */
 function cvc_pw_review_html( array $r, array $rubric = array(), string $who = '' ): string {
 	$lv   = array( 'good' => 'Tốt', 'ok' => 'Đạt', 'fix' => 'Cần sửa' );
@@ -454,5 +470,101 @@ function cvc_pw_render_profile( array $me ): void {
 		<?php if ( ! empty( $me['review_note'] ) ) : ?><p class="pw-note"><b>Ghi chú của quản trị:</b> <?php echo esc_html( (string) $me['review_note'] ); ?></p><?php endif; ?>
 		<p class="pw-muted">Đổi hạng, môn, cấp, email Google hoặc phòng họp sẽ đưa hồ sơ về trạng thái chờ duyệt lại để đối chiếu minh chứng.</p>
 	</div>
+	<?php cvc_pw_render_public( $me ); ?>
+	<?php
+}
+
+/**
+ * 26/12/2026 (bước 1 hồ sơ công khai): ảnh đại diện (dùng chung ảnh tài khoản, chỉ ảnh thật: tải lên / Google)
+ * + cách hiện đơn vị công tác + cam kết không nhận góp ý cho kỳ thi mình tham gia ra đề, chấm thi. Xem trước thẻ hồ sơ.
+ */
+function cvc_pw_render_public( array $me ): void {
+	$token = cvc_auth_token();
+	$opt   = $token ? ( new CVC_Api_Client( null, 10 ) )->get( '/api/profile/avatar/options', array(), $token ) : array( 'ok' => false );
+	$av    = ! empty( $opt['ok'] ) ? (array) ( $opt['data']['data'] ?? array() ) : array();
+	$img   = (string) ( $me['avatar'] ?? '' );
+	$src   = (string) ( $me['avatar_source'] ?? '' );
+	$real  = '' !== $img && 'preset' !== $src && 'rejected' !== ( $me['avatar_check'] ?? '' );
+	$vis   = (string) ( $me['org_visibility'] ?? 'general' );
+	$org   = trim( (string) ( $me['organization'] ?? '' ) );
+	$sug   = (string) ( $me['org_suggest'] ?? '' );
+	$is_tk = 'thu_khoa' === ( $me['role'] ?? '' );
+	$fame  = ! empty( $av['fame_consent'] ) ? '1' : '';
+	$check = array( 'pending' => 'Ảnh đang được kiểm duyệt tự động (vài phút).', 'rejected' => 'Ảnh trước đã bị gỡ vì chưa phù hợp – hãy chọn ảnh khác.', 'reported' => 'Ảnh đang được quản trị viên xem lại.' );
+	$role  = $is_tk ? (string) ( $me['title_label'] ?? 'Thủ khoa / điểm cao vòng 1' ) : (string) ( $me['tier_label'] ?? 'Giáo viên góp ý' );
+	?>
+	<div class="pw-sec-head" id="cong-khai"><div><h2>Ảnh đại diện và hồ sơ công khai</h2><p>Người tập tin và chọn hồ sơ có ảnh thật, thông tin rõ ràng. Bạn quyết định đơn vị công tác hiện thế nào – có thể chỉ ghi chung, không nêu tên trường.</p></div></div>
+	<div class="pw-pub">
+		<div class="pw-card pw-pub-av">
+			<h3>Ảnh đại diện</h3>
+			<div class="pw-pub-row">
+				<?php echo cvc_avatar_html( (string) ( $me['full_name'] ?? '' ), $img ?: null, 88, 'is-lg' ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+				<div>
+					<?php if ( isset( $check[ (string) ( $me['avatar_check'] ?? '' ) ] ) ) : ?><p class="pw-note"><?php echo esc_html( $check[ (string) $me['avatar_check'] ] ); ?></p><?php endif; ?>
+					<?php if ( '' !== $img && 'preset' === $src ) : ?><p class="pw-note">Bạn đang dùng ảnh minh họa. Hồ sơ cộng tác viên cần <b>ảnh chân dung thật</b>; ảnh minh họa sẽ không hiện trên hồ sơ công khai.</p><?php endif; ?>
+					<p class="pw-muted" style="margin-top:0!important">Ảnh chân dung rõ mặt, nền gọn, không đeo kính râm, không chèn chữ, logo, số điện thoại. Đây là ảnh chung của tài khoản (hiện cả ở đầu trang, bảng xếp hạng).</p>
+				</div>
+			</div>
+			<form class="cvc-form" method="post" enctype="multipart/form-data" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+				<?php wp_nonce_field( 'cvc_avatar' ); ?>
+				<input type="hidden" name="action" value="cvc_avatar"><input type="hidden" name="op" value="upload"><input type="hidden" name="back" value="partner">
+				<?php if ( $fame ) : ?><input type="hidden" name="fame_consent" value="1"><?php endif; ?>
+				<?php cvc_render_image_picker( 'file', 'cover' ); ?>
+				<button type="submit" class="pw-btn is-gold"><i class="fa-solid fa-upload" aria-hidden="true"></i> <?php echo $real ? 'Đổi ảnh' : 'Tải ảnh chân dung'; ?></button>
+			</form>
+			<div class="pw-pub-alt">
+				<?php if ( ! empty( $av['google'] ) ) : ?>
+					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+						<?php wp_nonce_field( 'cvc_avatar' ); ?>
+						<input type="hidden" name="action" value="cvc_avatar"><input type="hidden" name="op" value="google"><input type="hidden" name="back" value="partner">
+						<?php if ( $fame ) : ?><input type="hidden" name="fame_consent" value="1"><?php endif; ?>
+						<button type="submit" class="pw-btn is-soft"><i class="fa-brands fa-google" aria-hidden="true"></i> Dùng ảnh tài khoản Google</button>
+					</form>
+				<?php endif; ?>
+				<?php if ( '' !== $img ) : ?>
+					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+						<?php wp_nonce_field( 'cvc_avatar' ); ?>
+						<input type="hidden" name="action" value="cvc_avatar"><input type="hidden" name="op" value="remove"><input type="hidden" name="back" value="partner">
+						<button type="submit" class="pw-btn is-soft">Xóa ảnh</button>
+					</form>
+				<?php endif; ?>
+			</div>
+		</div>
+
+		<div class="pw-card pw-pub-org">
+			<h3>Đơn vị công tác hiện thế nào?</h3>
+			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" data-pw-pub>
+				<?php wp_nonce_field( 'cvc_pw_public' ); ?>
+				<input type="hidden" name="action" value="cvc_pw_public">
+				<label class="pw-opt"><input type="radio" name="org_visibility" value="general" <?php checked( $vis, 'general' ); ?>> <span><b>Chỉ ghi chung</b> <small>khuyên dùng – không nêu tên trường, cơ quan</small></span></label>
+				<div class="pw-opt-sub">
+					<label for="pw-org-pub">Dòng hiển thị</label>
+					<input id="pw-org-pub" type="text" name="org_public" maxlength="150" value="<?php echo esc_attr( (string) ( $me['org_public'] ?? '' ) ); ?>" placeholder="<?php echo esc_attr( $sug ); ?>" data-pw-orgpub>
+					<small>Để trống sẽ dùng: “<?php echo esc_html( $sug ); ?>”. Có thể thêm tỉnh, số năm kinh nghiệm (VD “Giáo viên THCS · Quảng Ngãi · 12 năm”).</small>
+				</div>
+				<label class="pw-opt<?php echo '' === $org ? ' is-off' : ''; ?>"><input type="radio" name="org_visibility" value="full" <?php checked( $vis, 'full' ); ?> <?php disabled( '' === $org ); ?>> <span><b>Ghi đủ tên đơn vị</b> <small><?php echo '' !== $org ? esc_html( $org ) : 'hồ sơ chưa có đơn vị công tác'; ?></small></span></label>
+				<label class="pw-opt"><input type="radio" name="org_visibility" value="hidden" <?php checked( $vis, 'hidden' ); ?>> <span><b>Không hiện đơn vị</b></span></label>
+				<p class="pw-muted">Hồ sơ công khai chỉ ghi đơn vị bằng chữ, không dùng logo của trường, cơ quan, và luôn kèm dòng “Ý kiến cá nhân, không đại diện đơn vị công tác”. Đơn vị đầy đủ và minh chứng vẫn chỉ quản trị xem.</p>
+				<label class="pw-coi"><input type="checkbox" name="coi" value="1" <?php checked( ! empty( $me['coi_committed_at'] ) ); ?>> <span>Tôi cam kết <b>không nhận góp ý, hướng dẫn cho kỳ thi mà tôi tham gia ra đề, coi thi, chấm thi hoặc là thành viên Hội đồng tuyển dụng</b>, và báo ngay cho Công Viên Chức nếu được phân công vào các việc đó.</span></label>
+				<button type="submit" class="pw-btn is-gold"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Lưu cách hiển thị</button>
+			</form>
+		</div>
+
+		<div class="pw-card pw-pub-prev" aria-live="polite">
+			<h3>Xem trước thẻ hồ sơ</h3>
+			<div class="pw-prev">
+				<?php echo cvc_avatar_html( (string) ( $me['full_name'] ?? '' ), $real ? $img : null, 64 ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+				<div>
+					<b><?php echo esc_html( (string) ( $me['full_name'] ?? '' ) ); ?></b>
+					<span class="pw-prev-role"><?php echo esc_html( $role ); ?></span>
+					<span class="pw-prev-org" data-pw-prev-org data-full="<?php echo esc_attr( $org ); ?>" data-sug="<?php echo esc_attr( $sug ); ?>"><?php echo esc_html( (string) ( $me['org_display'] ?? '' ) ); ?></span>
+					<small>Ý kiến cá nhân, không đại diện đơn vị công tác</small>
+				</div>
+			</div>
+			<p class="pw-muted">Trang danh sách giảng viên sẽ mở khi đủ người được duyệt; hồ sơ chỉ hiện khi bạn ở trạng thái hoạt động và có ảnh thật.</p>
+			<?php if ( ! empty( $me['coi_committed_at'] ) ) : ?><p class="pw-ok"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Đã cam kết không xung đột lợi ích</p><?php endif; ?>
+		</div>
+	</div>
+	<script>(function(){var f=document.querySelector('[data-pw-pub]'),o=document.querySelector('[data-pw-prev-org]');if(!f||!o){return;}var t=f.querySelector('[data-pw-orgpub]');function u(){var v=(f.querySelector('input[name=org_visibility]:checked')||{}).value;o.textContent=v==='full'?o.dataset.full:(v==='hidden'?'':(t.value.trim()||o.dataset.sug));}f.addEventListener('change',u);t.addEventListener('input',u);})();</script>
 	<?php
 }

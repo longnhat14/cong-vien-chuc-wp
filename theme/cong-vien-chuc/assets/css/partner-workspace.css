@@ -337,3 +337,30 @@
 .pw-filter button{white-space:nowrap}
 @media (max-width:760px){.pw-filter{width:100%;overflow-x:auto}.pw-filter button{flex:1;padding:7px 9px}.pw-kpi>i{width:32px;height:32px;font-size:13px}.pw-kpi b{font-size:17px}}
 .pwf-ring b,.pwr-ring b{transform:translateY(-5px)}.pwf-ring small,.pwr-ring small{bottom:13px}
+/* 26/12/2026: ảnh đại diện + hồ sơ công khai */
+.pw-pub{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;align-items:start}
+.pw-pub h3{margin:0 0 10px;font-size:16px;color:var(--n)}
+.pw-pub-row{display:flex;gap:14px;align-items:flex-start;margin-bottom:10px}
+.pw-pub-row .cvc-avatar,.pw-prev .cvc-avatar{border-radius:50%;flex:none;box-shadow:0 0 0 3px #fff,0 0 0 4px var(--ln)}
+.pw-pub-alt{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.pw-pub-alt form{margin:0}
+.pw-pub .cvc-form{display:grid;gap:8px}
+.pw-opt{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--ln);border-radius:12px;margin:0 0 8px;cursor:pointer;transition:border-color .2s,background .2s}
+.pw-opt:has(input:checked){border-color:var(--g);background:var(--iv)}
+.pw-opt.is-off{opacity:.55;cursor:not-allowed}
+.pw-opt input{margin-top:4px;flex:none}
+.pw-opt span{display:grid;gap:2px;line-height:1.45}.pw-opt small{color:var(--m);font-size:13px}
+.pw-opt-sub{display:grid;gap:4px;margin:-2px 0 10px 32px;font-size:13.5px;color:var(--m)}
+.pw-opt-sub label{font-weight:700;color:var(--n)}
+.pw-opt-sub input{width:100%;box-sizing:border-box;padding:9px 11px;border:1px solid var(--ln);border-radius:10px;font:inherit;font-size:15px}
+.pw-opt-sub input:focus{outline:2px solid var(--g);border-color:var(--g)}
+.pw-coi{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:#fbf6ec;border:1px solid #edd9ad;font-size:14px;line-height:1.5;margin:6px 0 12px}
+.pw-coi input{margin-top:4px;flex:none}.pw-coi span{flex:1;min-width:0}
+.pw-prev{display:flex;gap:12px;align-items:center;padding:14px;border-radius:14px;border:1px solid var(--ln);background:linear-gradient(180deg,#fff,var(--iv))}
+.pw-prev div{display:grid;gap:2px;min-width:0}
+.pw-prev b{font-size:16px;color:var(--n)}
+.pw-prev-role{font-size:13px;font-weight:700;color:#8a6420}
+.pw-prev-org{font-size:14px;color:var(--n);min-height:1.2em}
+.pw-prev small{font-size:12px;color:var(--m)}
+.pw-ok{color:#1f6b47;font-weight:700;font-size:14px;margin:8px 0 0}
+@media (prefers-reduced-motion:reduce){.pw-opt{transition:none}}
