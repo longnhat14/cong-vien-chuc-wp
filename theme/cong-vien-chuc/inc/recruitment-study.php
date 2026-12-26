@@ -363,7 +363,7 @@ function cvc_render_round2_practice_section( array $sec, array $info ): void {
 	}
 	$items = array_values( array_filter( (array) ( $sec['scope_items'] ?? array() ), 'is_array' ) );
 	if ( $items ) {
-		echo '<details class="border border-slate-300 rounded-2xl bg-white px-4 py-2.5" open><summary class="cursor-pointer text-sm font-bold text-ink">Phạm vi ôn tập (phụ lục, chép nguyên văn)</summary><ul class="list-disc pl-5 mt-2 space-y-1.5 text-xs text-ink-2">';
+		echo '<details class="border border-slate-300 rounded-2xl bg-white px-4 py-2.5" open><summary class="cursor-pointer text-sm font-bold text-ink">Phạm vi ôn tập (phụ lục, chép nguyên văn)</summary><ul class="rd-vb list-disc pl-5 mt-2 space-y-1.5 text-xs text-ink-2">';
 		foreach ( $items as $it ) {
 			$cau = array_map( 'intval', (array) ( $it['cau'] ?? array() ) );
 			if ( array( 3 ) === $cau ) {
@@ -371,10 +371,11 @@ function cvc_render_round2_practice_section( array $sec, array $info ): void {
 			}
 			$txt = (string) ( $it['text'] ?? '' );
 			$tag = 'MN' === $lv && array( 2 ) === $cau ? ' <span class="text-[10px] text-ink-muted">(chỉ Câu 2)</span>' : '';
+			// 26/12/2026: "Tiêu đề – nội dung" -> tiêu đề đậm; ý "+" xuống dòng (cvc_syl_fmt).
 			if ( preg_match( '/^(.{2,80}?) – (.*)$/us', $txt, $m ) ) {
-				echo '<li><b>' . esc_html( $m[1] ) . ':</b> ' . esc_html( $m[2] ) . $tag . '</li>';
+				echo '<li><b class="rd-fh">' . esc_html( $m[1] ) . ':</b> ' . ( function_exists( 'cvc_syl_fmt' ) ? cvc_syl_fmt( $m[2], 1 ) : esc_html( $m[2] ) ) . $tag . '</li>'; // phpcs:ignore WordPress.Security.EscapeOutput
 			} else {
-				echo '<li>' . esc_html( $txt ) . $tag . '</li>';
+				echo '<li>' . ( function_exists( 'cvc_syl_fmt' ) ? cvc_syl_fmt( $txt ) : esc_html( $txt ) ) . $tag . '</li>'; // phpcs:ignore WordPress.Security.EscapeOutput
 			}
 		}
 		echo '</ul></details>';

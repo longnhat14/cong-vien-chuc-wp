@@ -571,8 +571,8 @@ function cvc_rd_render_hub( array $h, array $phase, int $rid, array $kw = array(
 							<?php if ( ! $x['groups'] ) : ?><p class="rd-muted rd-small">Đề luyện vòng 2 của vị trí này <?php echo cvc_rd_cnt( 0 ); // phpcs:ignore ?></p><?php endif; ?>
 							<?php if ( '' !== $x['tp'] ) : ?><p><a class="rd-btn is-ghost" href="<?php echo esc_url( $x['tp'] ); ?>">Bốc thăm và thi thử giảng ở Phòng tập giảng</a></p><?php endif; ?>
 							<?php if ( $x['scope'] ) : ?>
-								<details class="rd-hdocs"><summary>Phạm vi ôn tập của vị trí (phụ lục, chép nguyên văn) <span class="rd-cnt"><?php echo count( $x['scope'] ); ?></span></summary><ul>
-									<?php foreach ( $x['scope'] as $it ) : ?><li><?php echo esc_html( (string) ( $it['text'] ?? '' ) ); ?></li><?php endforeach; ?>
+								<details class="rd-hdocs"><summary>Phạm vi ôn tập của vị trí (phụ lục, chép nguyên văn) <span class="rd-cnt"><?php echo count( $x['scope'] ); ?></span></summary><ul class="rd-vb">
+									<?php foreach ( $x['scope'] as $it ) : ?><li><?php echo function_exists( 'cvc_syl_fmt' ) ? cvc_syl_fmt( (string) ( $it['text'] ?? '' ) ) : esc_html( (string) ( $it['text'] ?? '' ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?></li><?php endforeach; ?>
 								</ul></details>
 							<?php elseif ( ! empty( $x['sec']['books'] ) || ! empty( $x['sec']['topics'] ) ) : ?>
 								<details class="rd-hdocs"><summary>Danh sách bài bốc thăm</summary><?php if ( function_exists( 'cvc_render_round2_lessons' ) ) { cvc_render_round2_lessons( $x['sec'], $h['info'] ); } ?></details>

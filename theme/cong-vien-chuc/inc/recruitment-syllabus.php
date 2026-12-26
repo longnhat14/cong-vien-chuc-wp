@@ -22,6 +22,88 @@ function cvc_syl_topic_short( string $t ): string {
 	return wp_trim_words( $t, 6, '…' );
 }
 
+/**
+ * 26/12/2026 (Claude): trình bày 1 dòng nội dung ôn (đề cương, phụ lục chép nguyên văn) theo kiểu văn bản hành chính:
+ *  - phần trước dấu ":" đầu tiên (ngoài ngoặc) in đậm;
+ *  - các ý nhỏ "+ ..." (và "a) b) c)") sau dấu ":" xuống dòng thành danh sách riêng, mỗi ý giữ nguyên chữ, ý nhỏ cũng đậm phần trước ":".
+ * Không thêm/bớt chữ nào của văn bản gốc. Trả HTML đã escape.
+ */
+function cvc_syl_marks( string $s ): array {
+	$n     = strlen( $s );
+	$depth = 0;
+	$colon = -1;
+	$plus  = array();
+	$abc   = array();
+	for ( $i = 0; $i < $n; $i++ ) {
+		$c = $s[ $i ];
+		if ( '(' === $c || '[' === $c ) {
+			// "a)" không mở ngoặc; chỉ "(" và "[" mở.
+			$depth++;
+			continue;
+		}
+		if ( ( ')' === $c || ']' === $c ) ) {
+			if ( $depth > 0 ) {
+				$depth--;
+			}
+			continue;
+		}
+		if ( 0 !== $depth ) {
+			continue;
+		}
+		$prev = $i > 0 ? $s[ $i - 1 ] : ' ';
+		$next = $i + 1 < $n ? $s[ $i + 1 ] : '';
+		if ( ':' === $c && $colon < 0 && ! $plus && ! $abc && ! ( ctype_digit( $prev ) && ctype_digit( $next ) ) ) {
+			$colon = $i;
+		} elseif ( '+' === $c && ' ' === $prev && ' ' === $next || ( '+' === $c && 0 === $i && ' ' === $next ) ) {
+			$plus[] = $i;
+		} elseif ( $c >= 'a' && $c <= 'h' && ')' === $next && ( 0 === $i || ( ' ' === $prev && ( 1 === $i || in_array( $s[ $i - 2 ], array( ';', ':', '.' ), true ) ) ) ) && ( $i + 2 >= $n || ' ' === $s[ $i + 2 ] ) ) {
+			$abc[] = $i;
+		}
+	}
+	return array( $colon, $plus, $abc );
+}
+
+function cvc_syl_fmt( string $t, int $lvl = 0 ): string {
+	$t = trim( (string) preg_replace( '/\s+/u', ' ', $t ) );
+	if ( '' === $t ) {
+		return '';
+	}
+	list( $colon ) = cvc_syl_marks( $t );
+	$head = '';
+	$rest = $t;
+	if ( $colon >= 2 ) {
+		$h = trim( substr( $t, 0, $colon ) );
+		if ( mb_strlen( $h ) <= 110 && ! preg_match( '/^(https?|www)/i', $h ) ) {
+			$head = $h;
+			$rest = ltrim( substr( $t, $colon + 1 ) );
+		}
+	}
+	list( , $plus, $abc ) = cvc_syl_marks( ' ' . $rest );
+	$cuts = $lvl < 2 ? ( count( $plus ) >= 1 ? $plus : ( count( $abc ) >= 2 ? $abc : array() ) ) : array();
+	$out  = '' !== $head ? '<b class="rd-fh">' . esc_html( $head ) . ':</b>' . ( '' !== $rest ? ' ' : '' ) : '';
+	if ( ! $cuts ) {
+		return $out . esc_html( $rest );
+	}
+	$rest  = ' ' . $rest;
+	$is_pl = $cuts === $plus;
+	$intro = trim( substr( $rest, 0, $cuts[0] ) );
+	$out  .= '' !== $intro ? esc_html( $intro ) : '';
+	$out  .= '<ul class="rd-fsub' . ( $is_pl ? '' : ' is-abc' ) . '">';
+	foreach ( $cuts as $k => $pos ) {
+		$end = $cuts[ $k + 1 ] ?? strlen( $rest );
+		$seg = trim( substr( $rest, $pos, $end - $pos ) );
+		if ( $is_pl ) {
+			$mk  = '+';
+			$seg = ltrim( substr( $seg, 1 ) );
+		} else {
+			$mk  = substr( $seg, 0, 2 );
+			$seg = ltrim( substr( $seg, 2 ) );
+		}
+		$out .= '<li><span class="rd-fm" aria-hidden="true">' . esc_html( $mk ) . '</span>' . cvc_syl_fmt( $seg, $lvl + 1 ) . '</li>';
+	}
+	return $out . '</ul>';
+}
+
 /** Dong ngay thi gan nhat (chua qua) + so ngay con lai. */
 function cvc_syl_next_exam( array $dates ): ?array {
 	$tz    = wp_timezone();
@@ -82,11 +164,11 @@ function cvc_rd_render_essay_syllabus( array $plan, array $recruitment ): void {
 		<div class="rd-card-body">
 			<div class="rd-syl-facts">
 				<?php if ( 'kiem_tra_phieu' === ( $fmt['round_1'] ?? '' ) ) : ?>
-					<div class="rd-syl-part"><small>Vòng 1</small><b>Kiểm tra Phiếu đăng ký</b><span>Không thi</span></div>
+					<div class="rd-syl-part is-round is-soft"><small>Vòng 1</small><b>Kiểm tra Phiếu đăng ký</b><span>Không thi</span></div>
 				<?php endif; ?>
-				<div class="rd-syl-part"><small><?php echo 'kiem_tra_phieu' === ( $fmt['round_1'] ?? '' ) ? 'Vòng 2' : 'Bài thi'; ?></small><b><?php echo esc_html( mb_strtoupper( mb_substr( $kind, 0, 1 ) ) . mb_substr( $kind, 1 ) ); ?></b><span><?php echo esc_html( trim( ( ! empty( $fmt['minutes'] ) ? (int) $fmt['minutes'] . ' phút' : '' ) . ( ! empty( $fmt['max_score'] ) ? ' · ' . (int) $fmt['max_score'] . ' điểm' : '' ), ' ·' ) ); ?></span></div>
+				<div class="rd-syl-part is-round"><small><?php echo 'kiem_tra_phieu' === ( $fmt['round_1'] ?? '' ) ? 'Vòng 2' : 'Bài thi'; ?></small><b><?php echo esc_html( mb_strtoupper( mb_substr( $kind, 0, 1 ) ) . mb_substr( $kind, 1 ) ); ?></b><span><?php echo esc_html( trim( ( ! empty( $fmt['minutes'] ) ? (int) $fmt['minutes'] . ' phút' : '' ) . ( ! empty( $fmt['max_score'] ) ? ' · ' . (int) $fmt['max_score'] . ' điểm' : '' ), ' ·' ) ); ?></span></div>
 				<?php foreach ( $parts as $i => $p ) : ?>
-					<div class="rd-syl-part<?php echo $pref ? ' is-ref' : ''; ?>"><small><?php echo $pref ? 'Tham khảo · ' : ''; ?>Phần <?php echo esc_html( array( 'I', 'II', 'III', 'IV', 'V' )[ $i ] ?? (string) ( $i + 1 ) ); ?></small><b><?php echo esc_html( (string) $p['name'] ); ?></b><span><?php echo ! empty( $p['points'] ) ? esc_html( (int) $p['points'] . ' điểm' ) : ''; ?></span></div>
+					<div class="rd-syl-part is-part<?php echo $pref ? ' is-ref' : ''; ?>"<?php echo ! empty( $p['points'] ) && ! empty( $fmt['max_score'] ) ? ' style="--pct:' . (int) round( 100 * (int) $p['points'] / max( 1, (int) $fmt['max_score'] ) ) . '%"' : ''; ?>><small><?php echo $pref ? 'Tham khảo · ' : ''; ?>Phần <?php echo esc_html( array( 'I', 'II', 'III', 'IV', 'V' )[ $i ] ?? (string) ( $i + 1 ) ); ?></small><b><?php echo esc_html( (string) $p['name'] ); ?></b><span><?php echo ! empty( $p['points'] ) ? esc_html( (int) $p['points'] . ' điểm' ) : ''; ?></span></div>
 				<?php endforeach; ?>
 			</div>
 			<?php if ( $pref && ! empty( $fmt['parts_note'] ) ) : ?><p class="rd-small rd-muted"><b>Lưu ý:</b> <?php echo esc_html( (string) $fmt['parts_note'] ); ?></p><?php endif; ?>
@@ -116,7 +198,7 @@ function cvc_rd_render_essay_syllabus( array $plan, array $recruitment ): void {
 							<?php foreach ( $secs as $sec ) : ?>
 								<div class="rd-essay-sec">
 									<h4><?php echo esc_html( trim( (string) preg_replace( '/^(Trung học cơ sở|Tiểu học|Mầm non|Giáo viên mầm non)\s*[–-]\s*/u', '', (string) $sec['title'] ) ) ); ?></h4>
-									<ul><?php foreach ( (array) $sec['items'] as $it ) : ?><li><?php echo esc_html( (string) $it ); ?></li><?php endforeach; ?></ul>
+									<ul class="rd-vb"><?php foreach ( (array) $sec['items'] as $it ) : ?><li><?php echo cvc_syl_fmt( (string) $it ); // phpcs:ignore WordPress.Security.EscapeOutput -- đã escape trong hàm ?></li><?php endforeach; ?></ul>
 								</div>
 							<?php endforeach; ?>
 						</details>
@@ -369,7 +451,7 @@ function cvc_rd_render_official_syllabus( array $plan, array $recruitment ): voi
 						<div class="rd-syl-count<?php echo $next['days'] <= 7 ? ' is-soon' : ''; ?>"><b><?php echo esc_html( $next['days'] > 0 ? 'Còn ' . $next['days'] . ' ngày' : ( 0 === $next['days'] ? 'Thi hôm nay' : 'Đang thi' ) ); ?></b><span><?php echo esc_html( $next['label'] . ' dự kiến ' . $next['text'] ); ?></span></div>
 					<?php endif; ?>
 					<?php foreach ( $parts as $i => $p ) : ?>
-						<div class="rd-syl-part"><small><?php echo esc_html( count( $parts ) > 1 ? 'Phần ' . ( $i + 1 ) : 'Vòng 1' ); ?></small><b><?php echo esc_html( (string) ( $p['name'] ?? '' ) ); ?></b><span><?php echo esc_html( trim( ( ! empty( $p['questions'] ) ? (int) $p['questions'] . ' câu' : '' ) . ( ! empty( $p['minutes'] ) ? ' / ' . (int) $p['minutes'] . ' phút' : '' ) ) ); ?></span></div>
+						<div class="rd-syl-part <?php echo count( $parts ) > 1 ? 'is-part' : 'is-round'; ?>"><small><?php echo esc_html( count( $parts ) > 1 ? 'Phần ' . ( $i + 1 ) : 'Vòng 1' ); ?></small><b><?php echo esc_html( (string) ( $p['name'] ?? '' ) ); ?></b><span><?php echo esc_html( trim( ( ! empty( $p['questions'] ) ? (int) $p['questions'] . ' câu' : '' ) . ( ! empty( $p['minutes'] ) ? ' / ' . (int) $p['minutes'] . ' phút' : '' ) ) ); ?></span></div>
 					<?php endforeach; ?>
 				</div>
 			<?php endif; ?>
