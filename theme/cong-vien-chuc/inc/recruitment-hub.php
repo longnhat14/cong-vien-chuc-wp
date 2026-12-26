@@ -508,7 +508,8 @@ function cvc_rd_print_tabs( array $b, array $c ): void {
 		'tai-lieu'   => 'Tài liệu và sách',
 		'thong-bao'  => 'Thông báo gốc',
 	);
-	$first = ! empty( $phase['active'] ) ? 'on-thi' : 'tong-quan';
+	// Tin đang nhận hồ sơ: mở tab Tổng quan (điều kiện, vị trí, hạn nộp) trước; đã hết hạn và đang thi: mở tab Ôn thi.
+	$first = ! empty( $phase['active'] ) && empty( $c['is_open'] ) ? 'on-thi' : 'tong-quan';
 	if ( 'tong-quan' === $first ) {
 		$tabs = array_merge( array( 'tong-quan' => $tabs['tong-quan'] ), $tabs );
 	}
