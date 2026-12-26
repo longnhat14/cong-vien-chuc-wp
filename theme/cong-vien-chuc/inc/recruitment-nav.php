@@ -201,6 +201,26 @@ function cvc_rd_phase( array $c ): array {
 	);
 }
 
+/** Văn bản có toàn văn trên site -> [ {u, t} ] cho "Hôm nay ôn gì". */
+function cvc_rd_doc_links( array $docs ): array {
+	$out  = array();
+	$seen = array();
+	foreach ( $docs as $d ) {
+		if ( ! is_array( $d ) || empty( $d['slug'] ) || ! empty( $d['expired'] ) || ! function_exists( 'cvc_legal_document_url' ) ) {
+			continue;
+		}
+		$u = cvc_legal_document_url( (string) $d['slug'] );
+		if ( isset( $seen[ $u ] ) ) {
+			continue;
+		}
+		$seen[ $u ] = true;
+		$num        = trim( (string) ( $d['number'] ?? '' ) );
+		$title      = trim( (string) ( $d['title'] ?? '' ) );
+		$out[]      = array( 'u' => $u, 't' => '' !== $num && false === mb_strpos( $title, $num ) ? $num . ' – ' . mb_strimwidth( $title, 0, 90, '…' ) : mb_strimwidth( $title, 0, 110, '…' ) );
+	}
+	return array_slice( $out, 0, 60 );
+}
+
 /**
  * Lựa chọn vị trí cho ô "Ôn theo vị trí của bạn" + nội dung gom theo vị trí.
  * Nguồn vị trí: vòng 2 (chi tiết nhất) > đề tự luận theo vị trí > tài liệu bổ sung vòng 1 theo cấp học.
@@ -230,7 +250,7 @@ function cvc_rd_pos_options( array $plan, array $books, array $rounds, string $c
 				$links[] = $link( cvc_exam_url( (string) $e['slug'] ), 'Phần I' . ( preg_match( '/\(Đề (\d+)\)/u', (string) ( $e['title'] ?? '' ), $m ) ? ' – Đề ' . $m[1] : '' ), (int) ( $e['total_questions'] ?? 0 ) . ' câu' );
 			}
 		}
-		$r1_by_lv[ '' !== $lv ? $lv : 'X' ] = array( 'title' => $clean( (string) ( $p['title'] ?? '' ) ), 'links' => $links );
+		$r1_by_lv[ '' !== $lv ? $lv : 'X' ] = array( 'title' => $clean( (string) ( $p['title'] ?? '' ) ), 'links' => $links, 'docs' => cvc_rd_doc_links( (array) ( $p['documents'] ?? array() ) ) );
 	}
 	if ( ! $r1_pos ) {
 		$gen = array();
@@ -243,6 +263,12 @@ function cvc_rd_pos_options( array $plan, array $books, array $rounds, string $c
 			$r1_by_lv['*'] = array( 'title' => '', 'links' => $gen );
 		}
 	}
+
+	$r1_docs = cvc_rd_doc_links( (array) ( $plan['round_1']['documents'] ?? array() ) );
+	$r1_docs_for = static function ( string $lv ) use ( $r1_by_lv, $r1_docs ): array {
+		$own = (array) ( $r1_by_lv[ $lv ]['docs'] ?? array() );
+		return $own ? array_merge( $own, $r1_docs ) : $r1_docs;
+	};
 
 	// Sách theo cấp học / môn.
 	$books_for = static function ( string $lv, string $name ) use ( $books ): array {
@@ -312,6 +338,7 @@ function cvc_rd_pos_options( array $plan, array $books, array $rounds, string $c
 				'lv'     => $lv,
 				'r2'     => $id,
 				'groups' => $g,
+				'docs'   => array( 'r1' => $r1_docs_for( $lv ), 'r2' => cvc_rd_doc_links( (array) ( $sec['documents'] ?? array() ) ) ),
 			);
 		}
 	} elseif ( ! empty( $plan['essay'] ) ) {
@@ -333,6 +360,7 @@ function cvc_rd_pos_options( array $plan, array $books, array $rounds, string $c
 					'lv'     => $lv,
 					'r2'     => '',
 					'groups' => array_filter( array( 'r1' => array( 'head' => 'Đề thi thử tự luận', 'links' => array() ), 'books' => $bk ? array( 'head' => 'Sách của Tủ sách kỳ thi', 'links' => $bk ) : null ) ),
+					'docs'   => array( 'r1' => cvc_rd_doc_links( (array) ( $plan['documents'] ?? array() ) ) ),
 				);
 			}
 			$opts[ $seen[ $tc ] ]['groups']['r1']['links'][] = $link( cvc_essay_set_url( (string) $es['slug'] ), 'Đề số ' . (int) ( $es['variant'] ?? 1 ), 'đề + dàn ý + biểu điểm' );
@@ -354,7 +382,7 @@ function cvc_rd_pos_options( array $plan, array $books, array $rounds, string $c
 			if ( $bk ) {
 				$g['books'] = array( 'head' => 'Sách của Tủ sách kỳ thi', 'links' => $bk );
 			}
-			$opts[] = array( 'key' => 'r1-' . sanitize_title( (string) ( $p['key'] ?? $p['title'] ?? '' ) ), 'label' => $clean( (string) ( $p['title'] ?? '' ) ), 'lv' => $lv, 'r2' => '', 'groups' => $g );
+			$opts[] = array( 'key' => 'r1-' . sanitize_title( (string) ( $p['key'] ?? $p['title'] ?? '' ) ), 'label' => $clean( (string) ( $p['title'] ?? '' ) ), 'lv' => $lv, 'r2' => '', 'groups' => $g, 'docs' => array( 'r1' => $r1_docs_for( '' !== $lv ? $lv : 'X' ) ) );
 		}
 	}
 	// Thứ tự trong ô: vòng đang ôn trước.
@@ -402,6 +430,44 @@ function cvc_rd_render_jumpnav( array $items ): void {
 	echo '</div></nav>';
 }
 
+/**
+ * "Hôm nay ôn gì" trong ô vị trí: đếm ngược tới ngày thi của vòng đang ôn + việc của hôm nay
+ * (đề của vị trí, văn bản trong danh mục). Không có ngày thi sắp tới thì không in. JS tính ngày còn lại và chọn việc.
+ */
+function cvc_rd_render_today( array $o, array $phase ): void {
+	$cur = (string) ( $phase['current'] ?? '' );
+	$r   = (array) ( $phase['rounds'][ $cur ] ?? array() );
+	if ( empty( $phase['active'] ) || empty( $r['upcoming'] ) ) {
+		return;
+	}
+	$today = wp_date( 'Y-m-d' );
+	$next  = array_values( array_filter( (array) ( $r['dates'] ?? array() ), static fn ( $d ) => $d >= $today ) );
+	sort( $next );
+	if ( ! $next ) {
+		return;
+	}
+	$tests = array();
+	foreach ( (array) ( $o['groups'][ $cur ]['links'] ?? array() ) as $l ) {
+		$u = (string) ( $l['url'] ?? '' );
+		if ( '' !== $u && '#' !== $u[0] ) {
+			$tests[] = array( 'u' => $u, 't' => (string) ( $l['text'] ?? '' ) );
+		}
+	}
+	$docs = array_values( (array) ( $o['docs'][ $cur ] ?? array() ) );
+	if ( ! $tests && ! $docs ) {
+		return;
+	}
+	$data = array(
+		'date'  => $next[0],
+		'last'  => (string) end( $next ),
+		'round' => (string) ( $r['name'] ?? '' ),
+		'plan'  => 'plan' === ( $phase['dates']['src'] ?? '' ),
+		'tests' => $tests,
+		'docs'  => $docs,
+	);
+	echo '<div class="rd-today" data-rd-today="' . esc_attr( (string) wp_json_encode( $data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ) ) . '" hidden></div>';
+}
+
 /** Ô "Ôn theo vị trí của bạn": chọn một lần, hiện gọn đề, sách, phạm vi của đúng vị trí. */
 function cvc_rd_render_pos_picker( array $opts, array $phase ): void {
 	if ( ! $opts ) {
@@ -422,6 +488,7 @@ function cvc_rd_render_pos_picker( array $opts, array $phase ): void {
 			<p class="rd-pick-empty rd-muted rd-small" data-rd-pick-empty>Sau khi chọn, đề luyện, sách và phạm vi ôn của đúng vị trí hiện ngay tại đây; các mục bên dưới cũng tự mở đúng phần của vị trí đó.</p>
 			<?php foreach ( $opts as $o ) : ?>
 				<div class="rd-pick-panel" data-rd-pick-panel="<?php echo esc_attr( $o['key'] ); ?>" hidden>
+					<?php cvc_rd_render_today( $o, $phase ); ?>
 					<?php foreach ( $o['groups'] as $gk => $g ) : ?>
 						<?php
 						if ( empty( $g['links'] ) ) {

@@ -249,7 +249,17 @@ function cvc_render_round2_practice_plan( array $info ): void {
 		return;
 	}
 	$lv_name = array( 'MN' => 'Mầm non', 'TH' => 'Tiểu học', 'THCS' => 'THCS' );
+	// 26/12/2026: Lịch trình của tin đã có ngày thi vòng 2 -> hiện ngày đó, bỏ câu "Lịch thi chưa công bố" trong kế hoạch (chỉ hiển thị, không sửa dữ liệu).
+	$sd   = (array) ( $GLOBALS['cvc_rd_dates'] ?? array() );
+	$r2d  = (array) ( $sd[2] ?? array() );
+	$r2tx = $r2d && empty( $p['held'] ) && function_exists( 'cvc_rd_dates_text' ) ? cvc_rd_dates_text( $r2d ) : '';
+	if ( '' !== $r2tx && ! empty( $plan['intro'] ) ) {
+		$plan['intro'] = trim( (string) preg_replace( '/^\s*Lịch thi(?: vòng 2)? chưa (?:được )?(?:công bố|có)[^.]*\.\s*/u', '', (string) $plan['intro'] ) );
+	}
 	echo '<div class="border border-slate-300 rounded-2xl bg-white p-4 space-y-3 text-sm text-ink-2" id="ke-hoach-on-thi-giang">';
+	if ( '' !== $r2tx ) {
+		echo '<p class="text-xs"><b>Ngày thi vòng 2:</b> ' . esc_html( $r2tx ) . ( 'plan' === ( $sd['src'] ?? '' ) ? ' (theo Lịch trình trong thông báo tuyển dụng; giờ và địa điểm của từng vị trí có trong thông báo danh sách thí sinh vòng 2).' : '.' ) . '</p>';
+	}
 	if ( ! empty( $p['teach_minutes_by_level'] ) ) {
 		$t = array();
 		foreach ( (array) $p['teach_minutes_by_level'] as $lv => $m ) {

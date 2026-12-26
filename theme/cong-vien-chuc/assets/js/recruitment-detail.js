@@ -343,6 +343,66 @@
 		if (!hit.length) { return; }
 		list.forEach(function (d) { d.open = hit.indexOf(d) !== -1; });
 	}
+	// "Hôm nay ôn gì": đếm ngược tới ngày thi + việc của hôm nay; đánh dấu đã làm lưu trên máy.
+	var doneKey = 'cvc-rd-done-' + (rd.getAttribute('data-rd-id') || location.pathname);
+	function loadDone() { try { return JSON.parse(localStorage.getItem(doneKey) || '{}') || {}; } catch (e) { return {}; } }
+	function saveDone(d) { try { localStorage.setItem(doneKey, JSON.stringify(d)); } catch (e) {} }
+	function ymd(s) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; }
+	function dmy(s) { return s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4); }
+	function esc(t) { var e = document.createElement('span'); e.textContent = t; return e.innerHTML; }
+	function pickItems(list, n, done) {
+		var todo = list.filter(function (x) { return !done[x.u]; });
+		if (todo.length >= n) { return { items: todo.slice(0, n), again: false }; }
+		var rest = list.filter(function (x) { return done[x.u]; }).sort(function (a, b) { return done[a.u] - done[b.u]; });
+		return { items: todo.concat(rest).slice(0, n), again: !todo.length };
+	}
+	function renderToday(panel) {
+		var box = panel && panel.querySelector('[data-rd-today]');
+		if (!box) { return; }
+		var d;
+		try { d = JSON.parse(box.getAttribute('data-rd-today')); } catch (e) { return; }
+		var exam = ymd(d.date), now = new Date();
+		now = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+		if (!exam) { box.hidden = true; return; }
+		var n = Math.round((exam - now) / 86400000);
+		var last = ymd(d.last);
+		if (n < 0 && !(last && last >= now)) { box.hidden = true; return; }
+		var done = loadDone();
+		var when = dmy(d.date) + (d.last && d.last !== d.date ? ' – ' + dmy(d.last) : '');
+		var html = '';
+		if (n <= 0) {
+			html += '<p class="rd-today-h"><b>Hôm nay thi ' + esc(d.round) + '</b> · ' + esc(when) + '</p>';
+			html += '<p class="rd-small">Xem lại giờ, địa điểm và giấy tờ cần mang trong thông báo của Hội đồng. Chúc bạn làm bài tốt.</p>';
+		} else {
+			var days = Math.max(n, 1);
+			var tn = d.tests.length ? Math.min(n === 1 ? 1 : 3, Math.max(1, Math.ceil(d.tests.filter(function (x) { return !done[x.u]; }).length / days))) : 0;
+			var dn = d.docs.length ? Math.min(4, Math.max(1, Math.ceil(d.docs.filter(function (x) { return !done[x.u]; }).length / days))) : 0;
+			var t = pickItems(d.tests, tn, done), c = pickItems(d.docs, dn, done);
+			html += '<p class="rd-today-h"><b>' + (n === 1 ? 'Ngày mai thi' : 'Còn ' + n + ' ngày') + '</b> tới ' + esc(d.round) + ' · ' + esc(when) + (d.plan ? ' <small>(ngày theo kế hoạch trong thông báo)</small>' : '') + '</p>';
+			html += '<p class="rd-today-sub">Hôm nay ôn gì</p><ul class="rd-today-list">';
+			t.items.forEach(function (x) { html += '<li><a href="' + esc(x.u) + '" data-rd-done-u="' + esc(x.u) + '">' + (t.again ? 'Làm lại: ' : 'Làm: ') + esc(x.t) + '</a><button type="button" class="rd-today-ok' + (done[x.u] ? ' is-on' : '') + '" data-rd-done-t="' + esc(x.u) + '" aria-pressed="' + (done[x.u] ? 'true' : 'false') + '">' + (done[x.u] ? '✓ Đã xong' : 'Đánh dấu xong') + '</button></li>'; });
+			c.items.forEach(function (x) { html += '<li><a href="' + esc(x.u) + '" data-rd-done-u="' + esc(x.u) + '">' + (c.again ? 'Đọc lại: ' : 'Đọc: ') + esc(x.t) + '</a><button type="button" class="rd-today-ok' + (done[x.u] ? ' is-on' : '') + '" data-rd-done-t="' + esc(x.u) + '" aria-pressed="' + (done[x.u] ? 'true' : 'false') + '">' + (done[x.u] ? '✓ Đã xong' : 'Đánh dấu xong') + '</button></li>'; });
+			html += '</ul>';
+			if (n === 1) { html += '<p class="rd-small">Ngày cuối nên làm nhẹ: một đề để giữ nhịp, xem lại phần hay sai, rồi nghỉ sớm.</p>'; }
+			var tdone = d.tests.filter(function (x) { return done[x.u]; }).length, ddone = d.docs.filter(function (x) { return done[x.u]; }).length;
+			var prog = [];
+			if (d.tests.length) { prog.push('đã làm ' + tdone + '/' + d.tests.length + ' đề'); }
+			if (d.docs.length) { prog.push('đã đọc ' + ddone + '/' + d.docs.length + ' văn bản'); }
+			html += '<p class="rd-today-prog rd-muted rd-small">Tiến độ trên máy này: ' + prog.join(' · ') + '.</p>';
+		}
+		box.innerHTML = html;
+		box.hidden = false;
+	}
+	pick.addEventListener('click', function (e) {
+		var a = e.target.closest('[data-rd-done-u]');
+		var b = e.target.closest('[data-rd-done-t]');
+		if (!a && !b) { return; }
+		var u = (a || b).getAttribute(a ? 'data-rd-done-u' : 'data-rd-done-t');
+		var done = loadDone();
+		if (b && done[u]) { delete done[u]; } else { done[u] = Date.now(); }
+		saveDone(done);
+		if (b) { renderToday(b.closest('[data-rd-pick-panel]')); }
+	});
 	var syncing = false;
 	function apply(v, save) {
 		var opt = v ? sel.querySelector('option[value="' + v + '"]') : null;
@@ -351,6 +411,7 @@
 		if (empty) { empty.hidden = !!opt; }
 		if (save) { try { if (v) { localStorage.setItem(key, v); } else { localStorage.removeItem(key); } } catch (e) {} }
 		if (!opt) { return; }
+		renderToday(pick.querySelector('[data-rd-pick-panel="' + v + '"]'));
 		var lv = opt.getAttribute('data-lv') || '';
 		var r2 = opt.getAttribute('data-r2') || '';
 		var s2 = document.getElementById('cvc-study-position');

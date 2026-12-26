@@ -306,6 +306,16 @@ function cvc_rd_render_official_syllabus( array $plan, array $recruitment ): voi
 	$rules  = (array) ( $plan['rules'] ?? array() );
 	$parts  = (array) ( $fmt['parts'] ?? array() );
 	$next   = cvc_syl_next_exam( (array) ( $fmt['exam_dates'] ?? array() ) );
+	// 26/12/2026: danh mục chưa ghi ngày thi nhưng Lịch trình của tin có -> đếm ngược theo Lịch trình, ghi rõ nguồn.
+	if ( ! $next && empty( $fmt['exam_dates'] ) && 'plan' === ( $GLOBALS['cvc_rd_dates']['src'] ?? '' ) ) {
+		$sch = array();
+		foreach ( array( 1 => 'Vòng 1', 2 => 'Vòng 2' ) as $rn => $rl ) {
+			foreach ( (array) ( $GLOBALS['cvc_rd_dates'][ $rn ] ?? array() ) as $d ) {
+				$sch[] = array( 'date' => $d, 'label' => $rl . ' (theo Lịch trình của tin)' );
+			}
+		}
+		$next = cvc_syl_next_exam( $sch );
+	}
 	$docs   = (array) ( $r1['documents'] ?? array() );
 	$exams1 = (array) ( $r1['exams'] ?? array() );
 	$exams2 = $lang ? (array) ( $lang['exams'] ?? array() ) : array();

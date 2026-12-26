@@ -208,6 +208,8 @@ if ( function_exists( 'cvc_rd_phase' ) ) {
 		)
 	);
 	$rd_pick = cvc_rd_pos_options( $study_plan, function_exists( 'cvc_ts_books' ) ? (array) ( cvc_ts_books( $rid )['books'] ?? array() ) : array(), $rd_phase['rounds'], $rd_phase['current'] );
+	// 26/12/2026: ngày thi từng vòng (danh mục hoặc Lịch trình) cho các khối ôn bên dưới hiện đúng ngày, không ghi "chưa có lịch".
+	$GLOBALS['cvc_rd_dates'] = (array) ( $rd_phase['dates'] ?? array() );
 }
 $rd_exam_stage = ! $is_open && ! empty( $rd_phase['active'] ); // hết hạn nộp hồ sơ nhưng kỳ thi còn đang diễn ra
 
