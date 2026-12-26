@@ -461,10 +461,10 @@ function cvc_rd_render_hub( array $h, array $phase, int $rid, array $kw = array(
 			<p class="rd-hub-count" data-rd-countdown="<?php echo esc_attr( isset( $next[ $cur ] ) ? (string) min( $next[ $cur ] ) : '' ); ?>" data-rd-countdown-last="<?php echo esc_attr( isset( $next[ $cur ] ) ? (string) max( $next[ $cur ] ) : '' ); ?>" data-name="<?php echo esc_attr( (string) ( $rounds[ $cur ]['name'] ?? '' ) ); ?>" hidden></p>
 
 			<?php if ( count( $h['opts'] ) > 1 ) : ?>
-				<div class="rd-pick2-me" data-rd-hub-me hidden>
-					<span class="rd-pick2-me-k">Vị trí của bạn</span>
-					<b data-rd-hub-me-t></b>
-					<button type="button" class="rd-pick2-change" data-rd-hub-change>Đổi vị trí</button>
+				<div class="rd-pick2-me" data-rd-hub-me hidden title="Bấm để chọn vị trí khác">
+					<span class="rd-pick2-me-ico" aria-hidden="true">◎</span>
+					<span class="rd-pick2-me-main"><span class="rd-pick2-me-k">Vị trí của bạn · bấm để đổi</span><b data-rd-hub-me-t></b></span>
+					<button type="button" class="rd-pick2-change" data-rd-hub-change>Đổi vị trí <span aria-hidden="true">▾</span></button>
 				</div>
 				<p class="rd-pick-l" id="rd-hub-pl">Bạn dự tuyển vị trí nào? <small class="rd-muted">Chọn một lần, trang nhớ lựa chọn. Số trong chấm là số đề đang công khai của vòng 1 (V1) và vòng 2 (V2).</small></p>
 				<div class="rd-chips" role="listbox" aria-labelledby="rd-hub-pl">

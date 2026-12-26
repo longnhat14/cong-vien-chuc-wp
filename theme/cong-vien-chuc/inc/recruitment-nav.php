@@ -294,11 +294,24 @@ function cvc_rd_pos_options( array $plan, array $books, array $rounds, string $c
 				}
 			}
 		}
-		$out = array();
-		foreach ( array_merge( $exact, $level ) as $b ) {
-			$out[] = array( 'url' => cvc_document_url( (string) $b['slug'] ), 'text' => (string) ( $b['title'] ?? '' ), 'meta' => ! empty( $b['owned'] ) ? 'Đọc trọn' : 'Đọc thử miễn phí' );
+		// 26/12/2026 (Claude): liệt kê ĐỦ sách của tin – sách đúng vị trí / cấp học trước (nhãn "Đúng vị trí"), rồi các cuốn còn lại; kèm bìa, giá.
+		$fit  = array_merge( $exact, $level );
+		$ids  = array_map( static fn ( $b ) => (string) $b['slug'], $fit );
+		$rest = array_values( array_filter( $books, static fn ( $b ) => ! empty( $b['slug'] ) && ! in_array( (string) $b['slug'], $ids, true ) ) );
+		$out  = array();
+		foreach ( array_merge( $fit, $rest ) as $i => $b ) {
+			$price = (int) ( $b['quote']['final'] ?? 0 );
+			$out[] = array(
+				'url'   => cvc_document_url( (string) $b['slug'] ),
+				'text'  => (string) ( $b['title'] ?? '' ),
+				'meta'  => ! empty( $b['owned'] ) ? 'Đã có – đọc trọn' : ( ( $price > 0 ? number_format( $price, 0, ',', '.' ) . ' ₫ · ' : '' ) . 'đọc thử miễn phí' ),
+				'kind'  => 'book',
+				'thumb' => (string) ( $b['thumb'] ?? '' ),
+				'fit'   => $i < count( $fit ),
+				'pages' => (int) ( $b['page_count'] ?? 0 ),
+			);
 		}
-		return array_slice( $out, 0, 4 );
+		return $out;
 	};
 
 	$opts = array();
@@ -502,10 +515,10 @@ function cvc_rd_render_pos_picker( array $opts, array $phase ): void {
 			</div>
 		</div>
 		<div class="rd-card-body">
-			<div class="rd-pick2-me" data-rd-pick-me hidden>
-				<span class="rd-pick2-me-k">Vị trí của bạn</span>
-				<b data-rd-pick-me-t></b>
-				<button type="button" class="rd-pick2-change" data-rd-pick-change>Đổi vị trí</button>
+			<div class="rd-pick2-me" data-rd-pick-me hidden title="Bấm để chọn vị trí khác">
+				<span class="rd-pick2-me-ico" aria-hidden="true">◎</span>
+				<span class="rd-pick2-me-main"><span class="rd-pick2-me-k">Vị trí của bạn · bấm để đổi</span><b data-rd-pick-me-t></b></span>
+				<button type="button" class="rd-pick2-change" data-rd-pick-change>Đổi vị trí <span aria-hidden="true">▾</span></button>
 			</div>
 			<div class="rd-pick2-choose" data-rd-pick-choose>
 				<?php if ( count( $by_lv ) > 1 ) : ?>
@@ -542,7 +555,7 @@ function cvc_rd_render_pos_picker( array $opts, array $phase ): void {
 						$n_exam = count( array_filter( (array) $g['links'], static fn ( $l ) => '#' !== substr( (string) $l['url'], 0, 1 ) && 'books' !== $gk ) );
 						?>
 						<div class="rd-pick-g<?php echo $gk === $phase['current'] ? ' is-cur' : ''; ?><?php echo 'books' === $gk ? ' is-books' : ''; ?>">
-							<p class="rd-pick-gh"><?php echo esc_html( (string) $g['head'] ); ?><?php echo $n_exam > 1 ? ' <span class="rd-pick2-cnt">' . (int) $n_exam . ' đề</span>' : ''; ?><?php echo $gk === $phase['current'] && $phase['active'] ? ' <span class="rd-tag is-ok">Đang ôn</span>' : ''; ?></p>
+							<p class="rd-pick-gh"><?php echo esc_html( (string) $g['head'] ); ?><?php echo 'books' === $gk ? ' <span class="rd-pick2-cnt">' . (int) count( (array) $g['links'] ) . ' cuốn</span>' : ( $n_exam > 1 ? ' <span class="rd-pick2-cnt">' . (int) $n_exam . ' đề</span>' : '' ); ?><?php echo $gk === $phase['current'] && $phase['active'] ? ' <span class="rd-tag is-ok">Đang ôn</span>' : ''; ?></p>
 							<div class="rd-pick-links rd-pick2-tiles">
 								<?php foreach ( array_values( $g['links'] ) as $li => $l ) : ?>
 									<?php
@@ -550,9 +563,13 @@ function cvc_rd_render_pos_picker( array $opts, array $phase ): void {
 									$kind = (string) ( $l['kind'] ?? ( 'books' === $gk ? 'book' : ( '#' === substr( $url, 0, 1 ) ? 'anchor' : 'exam' ) ) );
 									$num  = (int) ( $l['n'] ?? ( preg_match( '/(?:Đề(?: số| luyện thi giảng)?)\s*(\d+)\b/u', (string) $l['text'], $m ) ? $m[1] : 0 ) );
 									?>
-									<a class="rd-pick2-tile is-<?php echo esc_attr( $kind ); ?>" href="<?php echo esc_url( $url ); ?>" style="--i:<?php echo (int) $li; ?>">
+									<a class="rd-pick2-tile is-<?php echo esc_attr( $kind ); ?><?php echo ! empty( $l['fit'] ) ? ' is-fit' : ''; ?>" href="<?php echo esc_url( $url ); ?>" style="--i:<?php echo (int) $li; ?>">
+										<?php if ( 'book' === $kind ) : ?>
+											<span class="rd-pick2-cover" aria-hidden="true"><?php if ( ! empty( $l['thumb'] ) ) : ?><img src="<?php echo esc_url( (string) $l['thumb'] ); ?>" alt="" width="60" height="85" loading="lazy" decoding="async"><?php else : ?><i>SỔ TAY<br>ÔN THI</i><?php endif; ?></span>
+										<?php else : ?>
 										<span class="rd-pick2-num" aria-hidden="true"><?php echo $num > 0 && in_array( $kind, array( 'essay', 'room', 'exam' ), true ) ? (int) $num : esc_html( $ico[ $kind ] ?? '•' ); ?></span>
-										<span class="rd-pick2-tx"><b><?php echo esc_html( (string) $l['text'] ); ?></b><?php echo '' !== (string) $l['meta'] ? '<small>' . ( 'room' === $kind ? '🔒 ' : '' ) . esc_html( (string) $l['meta'] ) . '</small>' : ''; ?></span>
+										<?php endif; ?>
+										<span class="rd-pick2-tx"><?php if ( ! empty( $l['fit'] ) ) : ?><em class="rd-pick2-fit">Đúng vị trí</em><?php endif; ?><b><?php echo esc_html( (string) $l['text'] ); ?></b><?php echo '' !== (string) $l['meta'] ? '<small>' . ( 'room' === $kind ? '🔒 ' : '' ) . esc_html( ( ! empty( $l['pages'] ) ? (int) $l['pages'] . ' trang · ' : '' ) . (string) $l['meta'] ) . '</small>' : ''; ?></span>
 									</a>
 								<?php endforeach; ?>
 							</div>

@@ -633,3 +633,15 @@
 	hub.querySelector('[data-rd-hub-change]').addEventListener('click', function () { me.hidden = true; pickers.forEach(function (x) { x.hidden = false; }); });
 	sync(false);
 })();
+
+/* 26/12/2026 (Claude) – cả dải "Vị trí của bạn" bấm được (không chỉ nút "Đổi vị trí"). */
+(function () {
+	'use strict';
+	document.querySelectorAll('.rd-pick2-me').forEach(function (bar) {
+		var btn = bar.querySelector('.rd-pick2-change');
+		if (!btn) { return; }
+		bar.setAttribute('role', 'button'); bar.tabIndex = 0;
+		bar.addEventListener('click', function (e) { if (!e.target.closest('.rd-pick2-change')) { btn.click(); } });
+		bar.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target === bar) { e.preventDefault(); btn.click(); } });
+	});
+})();

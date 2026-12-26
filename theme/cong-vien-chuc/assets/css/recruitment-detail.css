@@ -890,3 +890,28 @@
 .rd-hub2 .rd-hlv-h{font-size:17px;font-weight:bold;color:#0b2238}
 .rd-hub2 .is-in .rd-pick2-tile{animation:rdTile .4s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(.08s + var(--i,0) * 35ms)}
 .rd-hub2 .is-in{animation:rdPop .3s ease-out}
+
+/* ===== 26/12/2026 (Claude) – dải "Vị trí của bạn" bấm được + sách có bìa trong khung vị trí ===== */
+.rd-pick2-me{cursor:pointer;display:grid!important;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px!important;transition:border-color .2s,box-shadow .2s,transform .2s}
+.rd-pick2-me[hidden]{display:none!important}
+.rd-pick2-me:hover,.rd-pick2-me:focus-visible{border-color:#c99c43;box-shadow:0 8px 22px #c99c4333;transform:translateY(-1px);outline:0}
+.rd-pick2-me-ico{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;font-size:19px;color:#2b1d05;background:linear-gradient(140deg,#f3dea0,#c99c43)}
+.rd-pick2-me-main{display:flex;flex-direction:column;gap:1px;min-width:0}
+.rd-pick2-me-main b{min-width:0!important;font-size:17px;color:#0b2238}
+.rd-pick2-change{display:inline-flex;align-items:center;gap:6px;background:#0b2238!important;border-color:#0b2238!important;color:#fff!important;box-shadow:0 4px 12px #0b223833}
+.rd-pick2-change span{transition:transform .2s}
+.rd-pick2-me:hover .rd-pick2-change span{transform:translateY(2px)}
+@media (max-width:760px){
+	.rd-pick2-me{grid-template-columns:auto minmax(0,1fr)!important}
+	.rd-pick2-me-ico{width:34px;height:34px;font-size:16px}
+	.rd-pick2-change{grid-column:1/-1;justify-content:center}
+	.rd-pick2-me-k{grid-column:auto!important}
+}
+.rd-pick2-tile.is-book{align-items:flex-start!important}
+.rd-pick2-cover{flex:none;width:52px;height:74px;border-radius:5px;overflow:hidden;box-shadow:3px 4px 10px #0b22383d,inset -3px 0 0 #0002;background:#0b2238}
+.rd-pick2-cover img{display:block;width:100%;height:100%;object-fit:cover}
+.rd-pick2-cover i{display:flex;align-items:center;justify-content:center;height:100%;font:800 8.5px/1.25 "Times New Roman",serif;font-style:normal;color:#e7c879;text-align:center}
+.rd-pick2-tile.is-book:hover .rd-pick2-cover{transform:rotate(-3deg) scale(1.04);transition:transform .2s}
+.rd-pick2-fit{align-self:flex-start;font-style:normal;font-size:11px;font-weight:bold;padding:1px 8px;border-radius:99px;background:#e6f6ef;color:#0e6b4b;margin-bottom:2px}
+.rd-pick2-tile.is-fit.is-book{border-color:#9fd9bf!important;background:linear-gradient(180deg,#f3fbf7,#fff)}
+@media (max-width:760px){.rd-pick-g.is-books .rd-pick2-tiles{grid-template-columns:1fr!important}.rd-pick-g.is-books .rd-pick2-tile{flex-direction:row!important}}
