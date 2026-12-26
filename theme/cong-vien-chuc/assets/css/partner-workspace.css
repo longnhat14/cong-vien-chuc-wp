@@ -336,3 +336,4 @@
 .pw-sched .pw-btn{justify-self:start}
 .pw-filter button{white-space:nowrap}
 @media (max-width:760px){.pw-filter{width:100%;overflow-x:auto}.pw-filter button{flex:1;padding:7px 9px}.pw-kpi>i{width:32px;height:32px;font-size:13px}.pw-kpi b{font-size:17px}}
+.pwf-ring b,.pwr-ring b{transform:translateY(-5px)}.pwf-ring small,.pwr-ring small{bottom:13px}
