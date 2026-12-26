@@ -63,6 +63,7 @@ $has_text    = ! empty( $articles ) || '' !== $full_text;
 $ver         = is_array( $document['verification'] ?? null ) ? $document['verification'] : null;
 $recs        = (array) ( $document['recruitments'] ?? array() );
 $checked_at  = (string) ( $document['source_checked_at'] ?? '' );
+$history     = (array) ( $document['history'] ?? array() ); // 26/12/2026: lịch sử văn bản.
 $is_pdf      = $file && 'pdf' === strtolower( (string) ( $file['extension'] ?? '' ) );
 $pdf_inline  = $is_pdf ? add_query_arg( 'inline', 1, (string) $file['download_url'] ) : '';
 $vcode       = (string) ( $validity['code'] ?? 'unknown' );
@@ -480,6 +481,32 @@ get_header();
 				<section class="ld-section" id="tai-lieu-dan">
 					<div class="ld-section-title"><div><h2>Tài liệu ôn thi có dẫn văn bản này</h2><p>Xếp theo lượt đọc và lượt tải của thí sinh</p></div></div>
 					<div class="ld-section-body"><?php cvc_doc_popular_row( $ld_pop['items'], array( 'place' => 'van-ban' ) ); ?></div>
+				</section>
+			<?php endif; ?>
+			<?php if ( $history ) : ?>
+				<section class="ld-section" id="lich-su">
+					<div class="ld-section-title"><div><h2>Lịch sử văn bản</h2><p>Ban hành, hiệu lực, văn bản thay thế – sửa đổi và các lần cập nhật toàn văn trong thư viện</p></div></div>
+					<div class="ld-section-body">
+						<ol class="ld-history">
+							<?php foreach ( $history as $ev ) : ?>
+								<?php
+								$ev_doc   = is_array( $ev['doc'] ?? null ) ? $ev['doc'] : null;
+								$ev_kind  = (string) ( $ev['kind'] ?? '' );
+								$ev_class = str_starts_with( $ev_kind, 'library' ) ? ' is-lib' : ( in_array( $ev_kind, array( 'expired', 'in_replaces' ), true ) ? ' is-bad' : '' );
+								?>
+								<li class="ld-history-item<?php echo esc_attr( $ev_class ); ?>">
+									<span class="ld-history-date"><?php echo ! empty( $ev['date'] ) ? esc_html( cvc_format_date_vn( (string) $ev['date'] ) ) : 'Chưa rõ ngày'; ?></span>
+									<span class="ld-history-text"><b><?php echo esc_html( (string) ( $ev['label'] ?? '' ) ); ?></b>
+										<?php if ( $ev_doc ) : ?>
+											<?php $ev_label = trim( (string) ( $ev_doc['document_number'] ?? '' ) ) ?: (string) ( $ev_doc['title'] ?? '' ); ?>
+											<?php if ( ! empty( $ev_doc['slug'] ) ) : ?><a href="<?php echo esc_url( cvc_legal_document_url( (string) $ev_doc['slug'] ) ); ?>"><?php echo esc_html( $ev_label ); ?></a><?php else : ?><?php echo esc_html( $ev_label ); ?><?php endif; ?>
+										<?php endif; ?>
+										<?php if ( ! empty( $ev['detail'] ) ) : ?><small><?php echo esc_html( (string) $ev['detail'] ); ?></small><?php endif; ?>
+									</span>
+								</li>
+							<?php endforeach; ?>
+						</ol>
+					</div>
 				</section>
 			<?php endif; ?>
 			<section class="ld-section" id="lien-quan">
