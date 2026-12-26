@@ -160,12 +160,13 @@ function cvc_rd_hub_build( array $plan ): array {
 		$title = trim( (string) ( $sec['title'] ?? '' ) );
 		$lv    = cvc_rd_level_of( (string) ( $sec['code'] ?? '' ) );
 		$lv    = '' !== $lv ? $lv : cvc_rd_level_of( $title );
-		$sets  = array_values( array_filter( (array) ( $sec['essay_sets'] ?? array() ), static fn ( $x ) => is_array( $x ) && ! empty( $x['slug'] ) ) );
+		// Đề 1–3 có trang công khai; đề 4+ (essay_more) chỉ trong phòng thi, không lập chỉ mục – vẫn tính và liệt kê.
+		$sets  = array_values( array_filter( array_merge( (array) ( $sec['essay_sets'] ?? array() ), array_map( static fn ( $x ) => is_array( $x ) ? $x + array( 'more' => true ) : $x, (array) ( $sec['essay_more'] ?? array() ) ) ), static fn ( $x ) => is_array( $x ) && ! empty( $x['slug'] ) ) );
 		usort( $sets, static fn ( $a, $b ) => (int) ( $a['variant'] ?? 0 ) <=> (int) ( $b['variant'] ?? 0 ) );
 		$items = array();
 		if ( function_exists( 'cvc_essay_set_url' ) ) {
 			foreach ( $sets as $x ) {
-				$items[] = cvc_rd_hub_item( cvc_essay_set_url( (string) $x['slug'] ), 'Đề ' . (int) ( $x['variant'] ?? 1 ), 'hướng dẫn, biểu điểm', 's:' . $x['slug'] );
+				$items[] = cvc_rd_hub_item( cvc_essay_set_url( (string) $x['slug'] ), 'Đề ' . (int) ( $x['variant'] ?? 1 ), empty( $x['more'] ) ? 'hướng dẫn, biểu điểm' : 'trong phòng thi', 's:' . $x['slug'] );
 			}
 		}
 		$exam = array();
@@ -343,8 +344,8 @@ function cvc_rd_render_hub( array $h, array $phase, int $rid ): void {
 					}
 					?>
 					<?php foreach ( $by_lv as $lv => $list ) : ?>
-						<div class="rd-chips-g">
-							<?php if ( count( $by_lv ) > 1 ) : ?><p class="rd-chips-h"><?php echo esc_html( $lv_name[ $lv ] ?? $lv ); ?></p><?php endif; ?>
+						<details class="rd-chips-g" data-rd-chips-g<?php echo count( $by_lv ) > 1 ? '' : ' open'; ?>>
+							<summary class="rd-chips-h"><?php echo esc_html( $lv_name[ $lv ] ?? $lv ); ?> <small><?php echo count( $list ); ?> vị trí</small><span class="rd-chips-sel" data-rd-chips-sel></span></summary>
 							<div class="rd-chips-row">
 								<?php foreach ( $list as $o ) : ?>
 									<button type="button" role="option" aria-selected="false" class="rd-chip" data-rd-chip="<?php echo esc_attr( $o['key'] ); ?>" data-lv="<?php echo esc_attr( $o['lv'] ); ?>" data-r2="<?php echo esc_attr( $o['r2'] ); ?>">
@@ -353,7 +354,7 @@ function cvc_rd_render_hub( array $h, array $phase, int $rid ): void {
 									</button>
 								<?php endforeach; ?>
 							</div>
-						</div>
+						</details>
 					<?php endforeach; ?>
 				</div>
 				<p class="rd-muted rd-small" data-rd-hub-empty>Chọn vị trí để xem đề, văn bản và việc của hôm nay cho đúng vị trí đó.</p>
