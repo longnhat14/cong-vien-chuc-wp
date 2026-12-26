@@ -392,7 +392,8 @@
 		if (!tabs) { return; }
 		rd.querySelectorAll('[data-rd-pane]').forEach(function (p) { p.hidden = p.getAttribute('data-rd-pane') !== k; });
 		tabs.querySelectorAll('[data-rd-tab]').forEach(function (a) { var on = a.getAttribute('data-rd-tab') === k; a.classList.toggle('is-on', on); a.setAttribute('aria-selected', on ? 'true' : 'false'); });
-		if (push && history.replaceState) { history.replaceState(null, '', location.pathname + location.search + '#tab-' + k); }
+		var ta = tabs.querySelector('[data-rd-tab="' + k + '"]');
+		if (push && ta && history.replaceState) { history.replaceState(null, '', location.pathname + location.search + '#' + (ta.getAttribute('data-rd-anchor') || ('tab-' + k))); }
 	}
 	window.cvcRdOpenFor = function (el) {
 		var p = el && el.closest ? el.closest('[data-rd-pane]') : null;
@@ -403,7 +404,9 @@
 	if (tabs) {
 		var h0 = location.hash.slice(1), t0 = h0 && document.getElementById(decodeURIComponent(h0));
 		var first = tabs.getAttribute('data-first') || 'on-thi';
-		if (t0 && /^tab-/.test(h0)) { openPane(h0.slice(4), false); } else { openPane(first, false); if (t0) { window.cvcRdOpenFor(t0); } }
+		// Neo cũ #tab-on-thi... (link đã chia sẻ trước 26/12) vẫn mở đúng tab.
+		var legacy = /^tab-(on-thi|tong-quan|tai-lieu|thong-bao)$/.exec(h0 || '');
+		if (legacy) { openPane(legacy[1], false); } else { openPane(first, false); if (t0) { window.cvcRdOpenFor(t0); } }
 		tabs.addEventListener('click', function (e) {
 			var a = e.target.closest('[data-rd-tab]');
 			if (!a) { return; }
