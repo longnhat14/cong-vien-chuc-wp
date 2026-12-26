@@ -963,3 +963,4 @@ ul.rd-fsub .rd-fh{font-weight:700;font-style:italic}
 .rd-syl-count.is-soon{background:linear-gradient(150deg,#b4232a,#8a1c22)!important}
 @media (prefers-reduced-motion:reduce){.rd-syl-part,.rd-syl-count{animation:none;transition:none}.rd-syl-part:hover,.rd-syl-count:hover{transform:none}}
 @media (max-width:760px){.rd-syl-facts{grid-template-columns:1fr 1fr!important}.rd-syl-part b{font-size:15px!important}}
+@media (max-width:760px){.rd-syl-facts>*:last-child:nth-child(odd){grid-column:1/-1}}
