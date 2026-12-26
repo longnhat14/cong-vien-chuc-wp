@@ -500,6 +500,7 @@ function cvc_nav_icon( string $name ): string {
 		'so-do'          => '<circle cx="12" cy="12" r="2.6"/><circle cx="4.8" cy="6" r="1.8"/><circle cx="19.2" cy="6" r="1.8"/><circle cx="4.8" cy="18" r="1.8"/><circle cx="19.2" cy="18" r="1.8"/><path d="M6.3 7.1l3.6 3.2M17.7 7.1l-3.6 3.2M6.3 16.9l3.6-3.2M17.7 16.9l-3.6-3.2"/>',
 		'sach'           => '<path d="M12 6.5C10.3 5 7.8 4.5 4 4.8v13.4c3.8-.3 6.3.2 8 1.7 1.7-1.5 4.2-2 8-1.7V4.8c-3.8-.3-6.3.2-8 1.7z"/><path d="M12 6.5v13.4"/>',
 		'tap-giang'      => '<rect x="3.5" y="4" width="17" height="11" rx="1.6"/><path d="M12 15v3M8.5 20.5l3.5-2.5 3.5 2.5M7 8h6.5M7 11h4"/><path d="M16.3 9.2l1.4 1.4"/>',
+		'phong-van'      => '<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h9A1.5 1.5 0 0 1 16 5.5v6a1.5 1.5 0 0 1-1.5 1.5H9l-3.5 3v-3h0A1.5 1.5 0 0 1 4 11.5z"/><path d="M16 8h2.5A1.5 1.5 0 0 1 20 9.5v6a1.5 1.5 0 0 1-1.5 1.5H18v3l-3.5-3H11a1.5 1.5 0 0 1-1.5-1.5V13"/><path d="M7.5 7.5h5M7.5 10h3"/>',
 		'bieu-mau'       => '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M8.5 11.5h2M12.5 11.5h3M8.5 15h2M12.5 15h3"/>',
 	);
 	$d = $p[ $name ] ?? '<circle cx="12" cy="12" r="3.2"/>';
@@ -719,6 +720,88 @@ function cvc_nav_add_tap_giang_once(): void {
 			'menu-item-classes'     => $classes,
 			'menu-item-attr-title'  => '',
 			'menu-item-description' => 'Tập thi giảng vòng 2 theo đồng hồ, tự chấm, AI nhận xét',
+		)
+	);
+	$done( is_wp_error( $id ) ? array( 'status' => 'error', 'error' => $id->get_error_message() ) : array( 'status' => 'added', 'item' => (int) $id, 'menu' => $menu_id, 'after' => $prev ? (int) $prev->ID : 0, 'classes' => $classes ) );
+}
+
+
+/**
+ * 27/12/2026 (anh Nhật đồng ý): thêm MỘT LẦN mục "Phòng luyện phỏng vấn" (/phong-phong-van/) vào menu "Ôn thi",
+ * ngay sau "Phòng tập giảng" (không có thì sau "Đề thi thử tự luận" / mục cuối nhóm luyện tập). Dấu ở option cvc_nav_mig_phong_van.
+ */
+add_action( 'init', 'cvc_nav_add_phong_van_once', 32 );
+function cvc_nav_add_phong_van_once(): void {
+	if ( false !== get_option( 'cvc_nav_mig_phong_van', false ) || wp_doing_ajax() || wp_doing_cron() ) {
+		return;
+	}
+	if ( ! add_option( 'cvc_nav_mig_phong_van', array( 'status' => 'running', 'at' => gmdate( 'c' ) ), '', true ) ) {
+		return;
+	}
+	$done    = static function ( array $v ): void {
+		update_option( 'cvc_nav_mig_phong_van', $v + array( 'at' => gmdate( 'c' ) ), true );
+		error_log( '[cvc-nav] mig phong_van ' . wp_json_encode( $v ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+	};
+	$menu_id = (int) ( get_nav_menu_locations()['primary'] ?? 0 );
+	$items   = $menu_id > 0 ? wp_get_nav_menu_items( $menu_id, array( 'update_post_term_cache' => false ) ) : array();
+	if ( ! is_array( $items ) || ! $items ) {
+		$done( array( 'status' => 'no_menu' ) );
+		return;
+	}
+	$path = static fn ( string $u ) => untrailingslashit( (string) wp_parse_url( $u, PHP_URL_PATH ) );
+	$top  = null;
+	foreach ( $items as $it ) {
+		if ( '/phong-phong-van' === $path( (string) $it->url ) ) {
+			$done( array( 'status' => 'exists', 'item' => (int) $it->ID ) );
+			return;
+		}
+		if ( 0 === (int) $it->menu_item_parent && 'Ôn thi' === trim( (string) $it->title ) ) {
+			$top = $it;
+		}
+	}
+	if ( null === $top ) {
+		$done( array( 'status' => 'no_parent' ) );
+		return;
+	}
+	$prev = null;
+	$alt  = null;
+	foreach ( $items as $it ) {
+		if ( (int) $it->menu_item_parent !== (int) $top->ID ) {
+			continue;
+		}
+		$u = $path( (string) $it->url );
+		if ( '/phong-tap-giang' === $u ) {
+			$prev = $it;
+			break;
+		}
+		if ( '/de-thi-thu-tu-luan' === $u || in_array( 'nhom-luyen-tap', (array) $it->classes, true ) ) {
+			$alt = $it;
+		}
+	}
+	$prev  ??= $alt;
+	$group   = $prev ? array_values( array_intersect( (array) $prev->classes, array_keys( CVC_NAV_GROUPS ) ) ) : array();
+	$classes = implode( ' ', array_merge( $group ?: array( 'nhom-luyen-tap' ), array( 'ico-phong-van' ) ) );
+	$pos     = $prev ? (int) $prev->menu_order + 1 : 0;
+	if ( $pos > 0 ) {
+		foreach ( $items as $it ) {
+			if ( (int) $it->menu_order >= $pos ) {
+				wp_update_post( array( 'ID' => (int) $it->ID, 'menu_order' => (int) $it->menu_order + 1 ) );
+			}
+		}
+	}
+	$id = wp_update_nav_menu_item(
+		$menu_id,
+		0,
+		array(
+			'menu-item-title'       => 'Phòng luyện phỏng vấn',
+			'menu-item-url'         => home_url( '/phong-phong-van/' ),
+			'menu-item-type'        => 'custom',
+			'menu-item-status'      => 'publish',
+			'menu-item-parent-id'   => (int) $top->ID,
+			'menu-item-position'    => $pos,
+			'menu-item-classes'     => $classes,
+			'menu-item-attr-title'  => '',
+			'menu-item-description' => 'Bốc thăm câu hỏi phỏng vấn vòng 2, trả lời theo giờ, AI nhận xét',
 		)
 	);
 	$done( is_wp_error( $id ) ? array( 'status' => 'error', 'error' => $id->get_error_message() ) : array( 'status' => 'added', 'item' => (int) $id, 'menu' => $menu_id, 'after' => $prev ? (int) $prev->ID : 0, 'classes' => $classes ) );
