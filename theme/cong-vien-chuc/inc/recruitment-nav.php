@@ -349,7 +349,7 @@ function cvc_rd_pos_options( array $plan, array $books, array $rounds, string $c
 	} elseif ( ! empty( $plan['essay'] ) ) {
 		$seen = array();
 		foreach ( (array) ( $plan['essay_sets'] ?? array() ) as $es ) {
-			if ( empty( $es['slug'] ) || (int) ( $es['variant'] ?? 1 ) > 3 ) {
+			if ( empty( $es['slug'] ) ) { // 26/12/2026 (Claude): lấy đủ mọi đề (4+ dẫn vào phòng thi viết)
 				continue;
 			}
 			$tc = (string) ( $es['target_code'] ?? $es['slug'] );
