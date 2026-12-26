@@ -297,7 +297,7 @@ $doc_icon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H
 	$sx_exit = ! empty( $exam_info['slug'] ) ? cvc_exam_url( (string) $exam_info['slug'] ) : cvc_exams_url();
 	?>
 	<div class="sx-mbar" id="sx-mbar">
-		<a class="sx-mb-exit" href="<?php echo esc_url( $sx_exit ); ?>" aria-label="Thoát (bài làm đã được lưu)" title="Thoát - bài làm đã được lưu">✕</a>
+		<a class="sx-mb-exit" href="<?php echo esc_url( $sx_exit ); ?>" aria-label="Thoát (bài làm đã được lưu)" title="Thoát - bài làm đã được lưu"><span aria-hidden="true">‹</span> Thoát</a>
 		<span class="sx-mb-count" id="sx-mbCount">Câu 1/<?php echo (int) $total_q; ?></span>
 		<span class="sx-mb-stat<?php echo $is_practice && ! $is_submitted ? ' is-score' : ''; ?>" id="sx-mbStat" aria-live="off"></span>
 		<button type="button" class="sx-mb-menu" id="sx-mbMenu" aria-controls="sx-side" aria-expanded="false"><span aria-hidden="true">☰</span> <small id="sx-mbAns">0/<?php echo (int) $total_q; ?></small><span class="sx-sr"> - bản đồ câu, thời gian và nộp bài</span></button>
@@ -396,6 +396,13 @@ $doc_icon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H
 
 		<aside class="sx-side" id="sx-side" aria-label="Bản đồ câu, thời gian và nộp bài">
 			<div class="sx-sheethead"><span class="sx-sheetgrip" aria-hidden="true"></span><strong>Bài làm</strong><button type="button" class="sx-btn" id="sx-sheetClose" aria-label="Đóng">✕</button></div>
+			<?php // 26/12/2026: điện thoại ẩn đầu trang để tập trung làm bài - đường ra trang khác đặt ngay trong ngăn kéo ☰ (bài làm tự lưu). ?>
+			<nav class="sx-mgo" aria-label="Rời bài làm (bài làm đã được lưu)">
+				<a href="<?php echo esc_url( $sx_exit ); ?>">‹ Về trang đề</a>
+				<a href="<?php echo esc_url( home_url( '/' ) ); ?>">⌂ Trang chủ</a>
+				<a href="<?php echo esc_url( cvc_exams_url() ); ?>">☷ Đề thi khác</a>
+				<a href="<?php echo esc_url( cvc_account_url() ); ?>">◉ Tài khoản</a>
+			</nav>
 			<div class="sx-mtools">
 				<?php if ( $is_practice || $is_submitted ) : ?><button type="button" class="sx-btn" data-mt="explain">▤ Đáp án &amp; căn cứ</button><?php endif; ?>
 				<button type="button" class="sx-btn" data-mt="note">✎ Ghi chú</button>

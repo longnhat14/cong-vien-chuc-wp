@@ -143,6 +143,7 @@ function cvc_qp_render( array $a ): void {
 				</div>
 				<p class="qp-err" data-qp-err hidden></p>
 				<p class="qp-foot"><a href="<?php echo esc_url( $more ); ?>" data-qp-skip>So sánh đầy đủ các gói</a> · Thanh toán VietQR, mở khóa tự động khi tiền về</p>
+				<p class="qp-foot"><a href="<?php echo esc_url( $back ); ?>">Để sau – quay lại trang đề</a> · <a href="<?php echo esc_url( home_url( '/' ) ); ?>">Về trang chủ</a></p>
 			</section>
 			<section class="qp-step" data-qp-step="pay" hidden>
 				<p class="qp-kick"><i class="fa-solid fa-qrcode" aria-hidden="true"></i> Quét mã để thanh toán</p>
