@@ -83,7 +83,7 @@
 	function frames(k) {
 		var x = S.xung, X = x.charAt(0).toUpperCase() + x.slice(1), y = P && P.yccd[0] ? lower1(stripDot(P.yccd[0])) : '';
 		var bai = P ? P.bai : '', a = P ? P.acts : [{}, {}, {}, {}], em = isMn() ? 'các con' : 'các em', Em = isMn() ? 'Các con' : 'Các em';
-		if (P && P.set) { bai = P.topic ? P.topic.slice(0, 90) + (P.topic.length > 90 ? '…' : '') : P.bai; }
+		if (P && P.set) { bai = P.topic || P.bai; }
 		switch (k) {
 			case 'c1': return [isMn() ? 'Thưa Hội đồng, với tình huống ở Câu 1, kiến thức đúng cần giúp trẻ hiểu là …; em sẽ hướng dẫn trẻ bằng …' : 'Thưa Hội đồng, em xin trình bày lời giải Câu 1, sau đó là cách em hướng dẫn học sinh: đọc và tìm hiểu đề → câu hỏi gợi mở từng bước → học sinh tự làm → chốt cách làm, lỗi hay mắc.'];
 			case 'd2': return ['Câu 2, em thiết kế ' + (isMn() ? 'hoạt động' : 'nội dung') + ' “' + slot(bai, 'nội dung Câu 2') + '”, ' + esc(ctxLabel()) + '.', 'Mục tiêu: ' + em + ' ' + slot(y, 'mục tiêu') + '. Phương pháp, hình thức: …; phương tiện: ' + slot(P && P.dodung, 'đồ dùng') + '; đánh giá bằng …'];
@@ -142,7 +142,7 @@
 			+ '<label><input type="checkbox" id="tp-video"' + (S.video ? ' checked' : '') + '> Quay video buổi tập để xem lại <small class="tp-note">(thử nghiệm – video chỉ lưu trên máy bạn)</small></label>'
 			+ (SR ? '<label><input type="checkbox" id="tp-speech"' + (S.speech ? ' checked' : '') + '> Ghi lời giảng thành chữ để nhờ AI nhận xét sau khi giảng <small class="tp-note">(trình duyệt chuyển giọng nói thành chữ qua dịch vụ nhận dạng của Google/Apple; chữ chỉ gửi cho Công Viên Chức khi bạn bấm “Nhờ AI nhận xét”)</small></label>' : '<p class="tp-note" style="margin:4px 0 0">Trình duyệt này chưa ghi được lời giảng thành chữ. Sau khi giảng, bạn vẫn có thể gõ tóm tắt lời giảng để AI nhận xét.</p>')
 			+ '</div>' + pendingBox() + '<div class="tp-vids" id="tp-vids" hidden></div>'
-			+ '<p style="margin-top:14px"><button type="button" class="tp-btn" id="tp-go" disabled>Bốc thăm nội dung →</button> <span class="tp-note" id="tp-msg"></span></p>'
+			+ '<p style="margin-top:14px"><button type="button" class="tp-btn" id="tp-go" disabled>' + (p.mode === 'sets' ? 'Bốc đề →' : 'Bốc thăm nội dung →') + '</button> <span class="tp-note" id="tp-msg"></span></p>'
 			+ (hist.length ? '<div class="tp-hist"><b>Các lượt đã tập trên máy này</b><ul>' + hist.slice(0, 5).map(function (h) { return '<li>' + esc(h.date) + ' · ' + esc(h.label) + ' · “' + esc(h.bai) + '” · ' + h.score + '/100 · lệch giờ ' + esc(h.dev) + '</li>'; }).join('') + '</ul></div>' : '');
 		function grades() {
 			if (posMode()) { var po = POS(), inf = $('#tp-posinfo'); if (inf) { inf.innerHTML = po ? '<span class="tp-note">' + (po.sets ? esc((po.grade_label ? po.grade_label + ' · ' : '') + 'chuẩn bị ' + S.prep + ' phút · thi tối đa ' + po.teach + ' phút') + '<br>' : '') + esc((po.parts || []).map(function (x) { return x.name + ' ' + x.points + ' điểm'; }).join(' + ') || 'Thực hành giảng dạy') + '</span>' : ''; } return; }
@@ -217,10 +217,10 @@
 	function paperHtml(d, open) {
 		return '<div class="tp-paper">' + (d.parts || []).map(function (pt, i) {
 			return pt.questions.map(function (q) {
-				var stem = q.stem || q.question || '';
+				var stem = q.stem || q.question || '', mat = String(q.material || '').trim(), dup = mat && stem.replace(/\s+/g, ' ').indexOf(mat.replace(/\s+/g, ' ')) >= 0;
 				return '<div class="tp-act"><h4>' + esc(q.label || ('Câu ' + (i + 1))) + (pt.name ? ' – ' + esc(pt.name) : '') + ' <small class="tp-note">· ' + (q.points || pt.points) + ' điểm</small></h4>'
 					+ '<p style="white-space:pre-line;overflow-wrap:anywhere;margin:4px 0">' + esc(stem) + '</p>'
-					+ (q.material ? '<div style="white-space:pre-line;overflow-wrap:anywhere;border-left:3px solid #c9a05a;padding:4px 10px;margin:6px 0;background:#fffaf0">' + esc(q.material) + (q.source ? '<br><small class="tp-note">' + esc(q.source) + '</small>' : '') + '</div>' : '')
+					+ (mat && !dup ? '<div style="white-space:pre-line;overflow-wrap:anywhere;border-left:3px solid #c9a05a;padding:4px 10px;margin:6px 0;background:#fffaf0">' + esc(mat) + (q.source ? '<br><small class="tp-note">' + esc(q.source) + '</small>' : '') + '</div>' : (dup && q.source ? '<p class="tp-note" style="margin:0">' + esc(q.source) + '</p>' : ''))
 					+ '</div>';
 			}).join('');
 		}).join('') + '</div>';
@@ -253,7 +253,11 @@
 			+ '<p class="tp-note">Bốc ngẫu nhiên trong ' + n + ' đề luyện của vị trí. Phòng thi thật không cho mang sách giáo khoa, tài liệu – chuẩn bị trong đúng ' + S.prep + ' phút, rồi trình bày liền 3 câu trong tối đa ' + S.teach + ' phút.</p>';
 		$('#tp-again').addEventListener('click', function () { drawSet(po, ''); }); $('#tp-back').addEventListener('click', renderSetup);
 		$('#tp-start').addEventListener('click', function () {
-			P = { set: d, bai: 'Đề thi giảng số ' + d.variant + ' – ' + po.title, topic: c2t.slice(0, 160), yccd: [], muctieu: '', c1: '', c3: '', pcnl: '', dodung: '', nls: '', acts: [{}, {}, {}, {}] };
+			// Nội dung Câu 2 (chữ trong ngoặc sau "nội dung" / "hoạt động"); mục tiêu điền sẵn từ "Yêu cầu cần đạt" / "Kết quả mong đợi" mà đề đã in.
+			var mq = /(?:nội dung|hoạt động|chủ đề|bài)[^'"“‘]{0,40}['"“‘]([^'"”’]{3,140})['"”’]/i.exec(c2t), topic = mq ? mq[1] : c2t.replace(/^(anh\/chị|thí sinh)\s+hãy\s+/i, '').slice(0, 140);
+			var my = /(?:yêu cầu cần đạt|kết quả mong đợi)[^:]{0,40}:\s*(.+?)(?:\.\s*(?:Anh\/chị|Thí sinh|Yêu cầu)|$)/i.exec(c2t);
+			var mt = my ? my[1].split(/;\s*/).map(function (x) { x = x.trim().replace(/[.;]+$/, ''); return x ? x.charAt(0).toUpperCase() + x.slice(1) : ''; }).filter(Boolean).slice(0, 3).join('\n') : '';
+			P = { set: d, bai: 'Đề thi giảng số ' + d.variant + ' – ' + po.title, topic: topic, yccd: [], muctieu: mt, c1: '', c3: '', pcnl: '', dodung: '', nls: '', acts: [{}, {}, {}, {}] };
 			startPrep();
 		});
 		app.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'start' });
@@ -321,7 +325,7 @@
 				: '<div class="tp-facts"><b>Yêu cầu cần đạt:</b><ul style="margin:4px 0 0;padding-left:18px">' + P.yccd.map(function (y) { return '<li>' + esc(y) + '</li>'; }).join('') + '</ul></div>')
 			+ '<label class="tp-f"><span>Phẩm chất, năng lực hướng tới</span><textarea class="tp-ta" data-f="pcnl" placeholder="VD: năng lực giải quyết vấn đề toán học; chăm chỉ"></textarea></label>'
 			+ acts.map(function (a, i) {
-				return '<div class="tp-act"><h4>' + (i + 1) + '. ' + esc(a.name) + ' <small class="tp-note">· ' + a.min + ' phút</small></h4>'
+				return '<div class="tp-act"><h4>' + (i + 1) + '. ' + esc(a.name) + ' <small class="tp-note">· ' + String(a.min).replace('.', ',') + ' phút</small></h4>'
 					+ '<label class="tp-f"><span>' + (isMn() ? 'Trẻ làm gì' : 'Học sinh làm gì') + '</span><textarea class="tp-ta" data-a="' + i + '" data-k="task" placeholder="Nhiệm vụ cụ thể, cá nhân / nhóm"></textarea></label>'
 					+ '<label class="tp-f"><span>Sản phẩm của ' + HS() + '</span><input class="tp-in" data-a="' + i + '" data-k="product" placeholder="VD: phiếu học tập đã điền, câu trả lời, sơ đồ"></label>'
 					+ '<div class="tp-frame" data-frame="a' + (i + 1) + '"></div></div>';
@@ -568,7 +572,7 @@
 			+ '<h3>Điểm theo nhóm</h3><ul>' + GROUPS.map(function (g) { return '<li>' + esc(g.name) + ': <b>' + (Math.round(by[g.k] * 2) / 2) + '</b>/' + g.max + '</li>'; }).join('') + '</ul>'
 			+ (T.cards.length ? '<p class="tp-note">Thẻ học sinh giả định lượt này: ' + T.cards.map(esc).join('; ') + '</p>' : '')
 			+ '<div id="tp-parts"></div><div class="tp-video" id="tp-video"></div><div class="tp-ai" id="tp-ai"></div>'
-			+ '<p style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button type="button" class="tp-btn" id="tp-redo">Tập lại bài này</button><button type="button" class="tp-btn is-ghost" id="tp-new">Bốc bài khác</button>'
+			+ '<p style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button type="button" class="tp-btn" id="tp-redo">' + (P.set ? 'Tập lại đề này' : 'Tập lại bài này') + '</button><button type="button" class="tp-btn is-ghost" id="tp-new">' + (P.set ? 'Bốc đề khác' : 'Bốc bài khác') + '</button>'
 			+ '<a class="tp-btn is-ghost" href="' + esc(C.lp + (C.lp.indexOf('?') < 0 ? '?' : '&') + 'mon=' + encodeURIComponent(S.subject) + '&lop=' + S.grade) + '">Soạn đủ kế hoạch ở Xưởng (AI nhận xét)</a></p>';
 		if (T.video) { renderVideo(T.video, T.marks, $('#tp-video')); }
 		renderAi($('#tp-ai')); renderParts($('#tp-parts'), total);
@@ -677,7 +681,7 @@
 		function count() { var n = $$('[data-sp]', box).reduce(function (s, t) { return s + t.value.trim().length; }, 0); box.querySelector('#tp-ai-count').textContent = n + ' ký tự' + (n < 300 ? ' (cần ít nhất 300)' : ''); return n; }
 		$$('[data-sp]', box).forEach(function (t) { t.addEventListener('input', count); }); count();
 		box.querySelector('#tp-ai-go').addEventListener('click', function () {
-			if (!P.yccd.length) { box.querySelector('#tp-ai-out').innerHTML = '<p class="tp-fix">Ghi ít nhất 1 mục tiêu của bài ở phiếu chuẩn bị (bấm “Tập lại bài này”) để AI có căn cứ nhận xét.</p>'; return; }
+			if (!P.yccd.length) { box.querySelector('#tp-ai-out').innerHTML = '<p class="tp-fix">Ghi ít nhất 1 mục tiêu của bài ở phiếu chuẩn bị (bấm “Tập lại”) để AI có căn cứ nhận xét.</p>'; return; }
 			if (count() < 300) { box.querySelector('#tp-ai-out').innerHTML = '<p class="tp-fix">Lời giảng còn quá ngắn để nhận xét – cần ít nhất 300 ký tự (khoảng 1–2 phút nói).</p>'; return; }
 			var payload = { subject: S.subject, grade: S.grade, title: P.bai, teach_min: S.teach, yccd: P.yccd, plan: planText(), cards: T.cards,
 				source: had ? 'speech' : 'typed', phases: T.phases.map(function (p, i) { return { name: p.name, plan_sec: Math.round(p.min * 60), actual_sec: Math.round(T.actual[i]), text: box.querySelector('[data-sp="' + i + '"]').value.trim() }; }) };
