@@ -84,6 +84,52 @@ function cvc_tp_lesson(): void {
 	! empty( $raw['ok'] ) ? wp_send_json_success( (array) ( $raw['data']['data'] ?? array() ) ) : wp_send_json_error( array( 'message' => 'Chưa tải được câu luyện.' ) );
 }
 
+// 26/12/2026 (Khương Đình): kỳ thi giảng bốc 01 đề của vị trí – lấy đề luyện (3 câu) để bốc thăm. Người đăng nhập gửi token:
+// đề số 4+ chỉ hiện đề bài khi có Vé đúng vị trí / gói (giữ nguyên quy tắc của trang đề). Không trả dàn ý, biểu điểm.
+add_action( 'wp_ajax_cvc_tp_set', 'cvc_tp_set' );
+add_action( 'wp_ajax_nopriv_cvc_tp_set', 'cvc_tp_set' );
+function cvc_tp_set(): void {
+	$slug = sanitize_title( wp_unslash( (string) ( $_GET['de'] ?? '' ) ) ); // phpcs:ignore WordPress.Security.NonceVerification
+	if ( '' === $slug ) {
+		wp_send_json_error( array( 'message' => 'Chưa có đề.' ) );
+	}
+	$tok = function_exists( 'cvc_is_logged_in' ) && cvc_is_logged_in() && function_exists( 'cvc_auth_token' ) ? cvc_auth_token() : null;
+	if ( $tok ) {
+		nocache_headers();
+	}
+	$raw = cvc_ci_api( '/api/essay-sets/' . $slug, array(), $tok, 15, $tok ? 0 : 600 );
+	$d   = ! empty( $raw['ok'] ) ? (array) ( $raw['data']['data'] ?? array() ) : array();
+	if ( empty( $d['slug'] ) ) {
+		wp_send_json_error( array( 'message' => 'Chưa tải được đề.' ) );
+	}
+	$parts = array();
+	foreach ( (array) ( $d['parts'] ?? array() ) as $pt ) {
+		$qs = array();
+		foreach ( (array) ( $pt['questions'] ?? array() ) as $q ) {
+			$qs[] = array(
+				'id'       => (int) ( $q['id'] ?? 0 ),
+				'label'    => (string) ( $q['label'] ?? '' ),
+				'points'   => (float) ( $q['points'] ?? 0 ),
+				'stem'     => (string) ( $q['stem'] ?? '' ),
+				'question' => (string) ( $q['question'] ?? '' ),
+				'material' => (string) ( $q['material'] ?? '' ),
+				'source'   => (string) ( $q['material_source'] ?? '' ),
+			);
+		}
+		$parts[] = array( 'name' => (string) ( $pt['name'] ?? '' ), 'points' => (float) ( $pt['points'] ?? 0 ), 'questions' => $qs );
+	}
+	wp_send_json_success(
+		array(
+			'slug'    => (string) $d['slug'],
+			'variant' => (int) ( $d['variant'] ?? 0 ),
+			'public'  => ! empty( $d['public'] ),
+			'content' => ! empty( $d['access']['content'] ),
+			'title'   => (string) ( $d['position_label'] ?? '' ),
+			'parts'   => $parts,
+		)
+	);
+}
+
 add_action( 'wp_ajax_cvc_tp_event', 'cvc_tp_event' );
 add_action( 'wp_ajax_nopriv_cvc_tp_event', 'cvc_tp_event' );
 function cvc_tp_event(): void {

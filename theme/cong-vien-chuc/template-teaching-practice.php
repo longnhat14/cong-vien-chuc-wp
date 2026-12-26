@@ -136,7 +136,7 @@ cvc_tc_styles();
 			<noscript><p>Phòng tập cần bật JavaScript.</p></noscript>
 			<p class="tp-note">Đang tải phòng tập…</p>
 		</section>
-		<script>window.CVC_TP=<?php echo wp_json_encode( array( 'data' => $d, 'ky' => $ky, 'vt' => absint( $_GET['vt'] ?? 0 ), 'eg' => cvc_eg_url(), 'ajax' => admin_url( 'admin-ajax.php' ), 'lp' => cvc_lp_url(), 'tc' => cvc_tc_url(), 'gr' => cvc_gr_url(), 'nonce' => wp_create_nonce( 'cvc_tp_review' ), 'gcid' => (string) cvc_google_client_id() ) ); ?>;</script>
+		<script>window.CVC_TP=<?php echo wp_json_encode( array( 'data' => $d, 'ky' => $ky, 'vt' => absint( $_GET['vt'] ?? 0 ), 'de' => sanitize_title( (string) ( $_GET['de'] ?? '' ) ), 'li' => function_exists( 'cvc_is_logged_in' ) && cvc_is_logged_in(), 'esu' => function_exists( 'cvc_essay_set_url' ) ? cvc_essay_set_url( '__DE__' ) : '', 'eg' => cvc_eg_url(), 'ajax' => admin_url( 'admin-ajax.php' ), 'lp' => cvc_lp_url(), 'tc' => cvc_tc_url(), 'gr' => cvc_gr_url(), 'nonce' => wp_create_nonce( 'cvc_tp_review' ), 'gcid' => (string) cvc_google_client_id() ) ); ?>;</script>
 
 		<div class="tc-cols">
 			<section class="pds-box tp-sec">
