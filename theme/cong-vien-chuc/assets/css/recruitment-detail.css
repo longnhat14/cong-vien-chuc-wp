@@ -976,3 +976,6 @@ ul.rd-fsub .rd-fh{font-weight:700;font-style:italic}
 .rd-pe-exempt input{margin-top:4px;flex:none;width:17px;height:17px;accent-color:#0e6b6b}
 .rd-pe-exempt-out{margin:8px 0 0!important;padding:8px 10px;border-radius:9px;background:#fff4e0;color:#7a5a1e;font-weight:600}
 .rd-pe-exempt-out.is-ok{background:#e6f4f1;color:#0e6b6b}
+/* 26/12/2026 (P3): khối vòng 2 trong đề tham khảo */
+.rd .rd-pe-r2 .rd-btn{white-space:normal;text-align:left}
+.rd .rd-pe-r2 .r2c{margin-top:6px}

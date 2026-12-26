@@ -444,6 +444,48 @@ function cvc_rd_render_personal_exams( array $groups, string $focus_position = '
 					</div>
 				</div>
 			<?php endif; ?>
+			<?php
+			// 26/12/2026 (P3): vòng 2 thi viết + phỏng vấn – đề viết mẫu theo nhóm ngành (kho dùng chung), phòng luyện phỏng vấn, máy tính điểm theo thông báo.
+			$r2g   = array_values( array_filter( $groups, static fn ( $g ) => ! empty( $g['round2']['code'] ) ) );
+			$rules = $r2g ? (array) ( $r2g[0]['round2']['rules'] ?? array() ) : array();
+			if ( $r2g && function_exists( 'cvc_ir_url' ) ) :
+				$wm  = (int) ( $rules['written_minutes'] ?? 0 );
+				$im  = (int) ( $rules['interview_minutes'] ?? 0 );
+				$seen = array();
+				?>
+				<div class="rd-block rd-pe-group rd-pe-r2" id="vong-2">
+					<h3>Vòng 2 – Thi viết<?php echo $wm ? ' ' . (int) $wm . ' phút' : ''; ?><?php echo ! empty( $rules['interview'] ) ? ' và phỏng vấn' . ( $im ? ' tối đa ' . (int) $im . ' phút' : '' ) : ''; ?> <small class="rd-muted">ôn song song ngay từ bây giờ</small></h3>
+					<p class="rd-muted">Đề viết mẫu do Công Viên Chức biên soạn theo yêu cầu của vị trí việc làm, có dàn ý và biểu điểm gợi ý; cấu trúc 3 phần (kiến thức chuyên môn – nghiệp vụ – tình huống) là tham khảo vì thông báo không quy định.</p>
+					<?php foreach ( $r2g as $g ) : ?>
+						<?php
+						$r2 = (array) $g['round2'];
+						if ( isset( $seen[ $r2['code'] ] ) ) {
+							continue;
+						}
+						$seen[ $r2['code'] ] = true;
+						?>
+						<p class="rd-pe-sub"><b><?php echo esc_html( (string) ( $g['label'] ?? $r2['label'] ) ); ?></b></p>
+						<?php if ( ! empty( $r2['essays'] ) && function_exists( 'cvc_essay_set_url' ) ) : ?>
+							<div class="rd-linkgrid">
+								<?php foreach ( (array) $r2['essays'] as $e ) : ?>
+									<a href="<?php echo esc_url( cvc_essay_set_url( (string) $e['slug'] ) ); ?>"><b>Đề viết số <?php echo (int) $e['variant']; ?></b><small>Tự luận<?php echo $wm ? ' ' . (int) $wm . ' phút' : ''; ?> · dàn ý, biểu điểm · AI chấm bài</small></a>
+								<?php endforeach; ?>
+							</div>
+						<?php else : ?>
+							<p class="rd-muted">Đề viết mẫu của vị trí này đang được biên soạn. Trong lúc chờ, bạn luyện phỏng vấn ngay bên dưới.</p>
+						<?php endif; ?>
+						<?php if ( ! empty( $rules['interview'] ) ) : ?>
+							<p><a class="rd-btn is-ghost" href="<?php echo esc_url( add_query_arg( 'pv', $im ?: 30, cvc_ir_url( (string) $r2['code'], $recruitment_id ) ) ); ?>">Luyện phỏng vấn vị trí này (bốc thăm 3 câu, AI nhận xét)</a></p>
+						<?php endif; ?>
+					<?php endforeach; ?>
+					<?php $calc = function_exists( 'cvc_r2_calc_html' ) ? cvc_r2_calc_html( $rules, 'r2c-' . $recruitment_id ) : ''; ?>
+					<?php if ( '' !== $calc ) : ?>
+						<p class="rd-pe-sub"><b>Tính điểm vòng 2</b></p>
+						<?php echo $calc; // phpcs:ignore WordPress.Security.EscapeOutput ?>
+						<?php cvc_r2_calc_assets(); ?>
+					<?php endif; ?>
+				</div>
+			<?php endif; ?>
 		</div>
 	</section>
 	<?php
