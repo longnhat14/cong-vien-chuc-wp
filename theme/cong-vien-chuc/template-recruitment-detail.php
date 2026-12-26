@@ -396,7 +396,7 @@ get_header();
 			<?php
 			// 19/12/2026: lối vào nhanh đề kiến thức chung (đo: có xem nhưng gần như không ai làm vì khối đề nằm cuối trang).
 			$rd_ktc = array_values( array_filter( $gen_sets, static fn ( $e ) => (bool) preg_match( '/^GEN-KT(?:C|CC|VC)-\d+$/', (string) ( $e['code'] ?? '' ) ) && 'reference' !== ( $e['link_type'] ?? '' ) ) );
-			if ( $rd_ktc ) :
+			if ( $rd_ktc && ! ( function_exists( 'cvc_rd_preview_on' ) && cvc_rd_preview_on() ) ) :
 				?>
 				<a class="rd-btn is-white is-lg" href="#de-on-tap-chung" data-cvc-go="rd-hero-ktc">✎ <?php echo (int) count( $rd_ktc ); ?> đề kiến thức chung · miễn phí</a>
 			<?php endif; ?>
@@ -413,7 +413,9 @@ get_header();
 					<button type="submit" class="rd-btn is-ghost" title="Email nhắc khi còn 3 ngày hết hạn nộp hồ sơ; thông báo khi hội đồng có văn bản mới">☆ Lưu tin · nhắc hạn nộp hồ sơ</button>
 				</form>
 			<?php endif; ?>
+			<?php if ( ! ( $rd_exam_stage && function_exists( 'cvc_rd_preview_on' ) && cvc_rd_preview_on() ) ) : ?>
 			<p class="rd-hero-note"><?php echo $rd_exam_stage ? 'Đã nộp hồ sơ? Ôn tiếp theo vòng đang thi ở ngay bên dưới.' : ( $can_cq ? 'Miễn phí: lộ trình ôn theo văn bản của kỳ thi, đề gắn với tin này, tiến độ sẵn sàng và báo ngay khi hội đồng có thông báo mới.' : 'Đợt tuyển dụng đã kết thúc — trang được giữ lại để tham khảo.' ); ?></p>
+			<?php endif; ?>
 		</div>
 		<div class="rd-metrics">
 			<div class="rd-metric">
@@ -461,6 +463,8 @@ get_header();
 			<b><?php echo esc_html( 'result' === $stage ? 'Đợt tuyển dụng đã có kết quả.' : 'Đã hết hạn nhận phiếu đăng ký — đợt tuyển dụng đang được tổ chức.' ); ?></b>
 			<span>Theo dõi danh sách, triệu tập, tài liệu ôn tập, lịch thi và kết quả ở mục <a href="#van-ban-dot">Văn bản của đợt tuyển</a>.</span>
 		</div>
+	<?php elseif ( $rd_exam_stage && function_exists( 'cvc_rd_preview_on' ) && cvc_rd_preview_on() ) : ?>
+		<p class="rd-prev-nothd">Chưa nộp hồ sơ? <a href="<?php echo esc_url( add_query_arg( 'con-han', 1, cvc_positions_url() ) ); ?>">Xem vị trí đang nhận hồ sơ →</a></p>
 	<?php elseif ( $rd_exam_stage ) : ?>
 		<div class="rd-banner is-mid">
 			<b>Đã hết hạn nộp hồ sơ, kỳ thi đang diễn ra.</b>

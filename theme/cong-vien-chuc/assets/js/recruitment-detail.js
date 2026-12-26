@@ -451,8 +451,20 @@
 			hub.querySelectorAll('[data-rd-lv]').forEach(function (p) { if (hub.querySelectorAll('[data-rd-lv]').length > 1) { p.hidden = p.getAttribute('data-rd-lv') !== lv; } });
 			hub.querySelectorAll('[data-rd-pos]').forEach(function (p) { if (hub.querySelectorAll('[data-rd-pos]').length > 1) { p.hidden = p.getAttribute('data-rd-pos') !== r2; } });
 			hub.querySelectorAll('[data-rd-hub-today]').forEach(function (p) { var on = !!c && p.getAttribute('data-rd-hub-today') === k; p.hidden = !on; if (on) { renderToday(p); } });
+			var anyToday = false;
+			hub.querySelectorAll('[data-rd-hub-today]').forEach(function (p) { if (!p.hidden && p.querySelector('.rd-today:not([hidden])')) { anyToday = true; } });
+			var cd = hub.querySelector('[data-rd-countdown]');
+			if (cd) { if (anyToday) { cd.hidden = true; } else { countdown(); } }
+			var narrow = window.matchMedia && window.matchMedia('(max-width: 640px)').matches;
+			hub.querySelectorAll('[data-rd-chips-g]').forEach(function (g) {
+				var has = !!c && g.contains(c);
+				var sel = g.querySelector('[data-rd-chips-sel]');
+				if (sel) { sel.textContent = has ? ' · ' + (c.querySelector('.rd-chip-t') || c).textContent : ''; }
+				if (has) { g.open = true; } else if (c && narrow && save) { g.open = false; }
+			});
 			if (save) { try { if (c) { localStorage.setItem(hkey, k); } else { localStorage.removeItem(hkey); } } catch (e) {} }
 		};
+		if (!(window.matchMedia && window.matchMedia('(max-width: 640px)').matches)) { hub.querySelectorAll('[data-rd-chips-g]').forEach(function (g) { g.open = true; }); }
 		if (chips.length === 1) { choose(chips[0].getAttribute('data-rd-chip'), false); }
 		var saved = null;
 		try { saved = localStorage.getItem(hkey); } catch (e) {}
