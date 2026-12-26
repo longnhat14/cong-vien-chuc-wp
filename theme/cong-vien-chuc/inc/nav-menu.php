@@ -499,6 +499,7 @@ function cvc_nav_icon( string $name ): string {
 		'ban-do'         => '<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/>',
 		'so-do'          => '<circle cx="12" cy="12" r="2.6"/><circle cx="4.8" cy="6" r="1.8"/><circle cx="19.2" cy="6" r="1.8"/><circle cx="4.8" cy="18" r="1.8"/><circle cx="19.2" cy="18" r="1.8"/><path d="M6.3 7.1l3.6 3.2M17.7 7.1l-3.6 3.2M6.3 16.9l3.6-3.2M17.7 16.9l-3.6-3.2"/>',
 		'sach'           => '<path d="M12 6.5C10.3 5 7.8 4.5 4 4.8v13.4c3.8-.3 6.3.2 8 1.7 1.7-1.5 4.2-2 8-1.7V4.8c-3.8-.3-6.3.2-8 1.7z"/><path d="M12 6.5v13.4"/>',
+		'tap-giang'      => '<rect x="3.5" y="4" width="17" height="11" rx="1.6"/><path d="M12 15v3M8.5 20.5l3.5-2.5 3.5 2.5M7 8h6.5M7 11h4"/><path d="M16.3 9.2l1.4 1.4"/>',
 		'bieu-mau'       => '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M8.5 11.5h2M12.5 11.5h3M8.5 15h2M12.5 15h3"/>',
 	);
 	$d = $p[ $name ] ?? '<circle cx="12" cy="12" r="3.2"/>';
@@ -638,6 +639,86 @@ function cvc_nav_add_essay_sets_once(): void {
 			'menu-item-classes'     => $classes,
 			'menu-item-attr-title'  => '',
 			'menu-item-description' => 'Đề viết có dàn ý, biểu điểm; vào phòng thi để AI chấm từng câu',
+		)
+	);
+	$done( is_wp_error( $id ) ? array( 'status' => 'error', 'error' => $id->get_error_message() ) : array( 'status' => 'added', 'item' => (int) $id, 'menu' => $menu_id, 'after' => $prev ? (int) $prev->ID : 0, 'classes' => $classes ) );
+}
+
+
+/**
+ * 27/12/2026 (anh Nhật: "Thêm menu Phòng tập giảng"): thêm MỘT LẦN mục "Phòng tập giảng" (/phong-tap-giang/) vào menu "Ôn thi"
+ * của Primary Menu, ngay sau "Đề thi thử tự luận" (không có thì sau mục cuối nhóm luyện tập). Dấu ở option cvc_nav_mig_tap_giang
+ * -> sửa / xoá sau đó trong Giao diện → Menu, code không tự thêm lại.
+ */
+add_action( 'init', 'cvc_nav_add_tap_giang_once', 31 );
+function cvc_nav_add_tap_giang_once(): void {
+	if ( false !== get_option( 'cvc_nav_mig_tap_giang', false ) || wp_doing_ajax() || wp_doing_cron() ) {
+		return;
+	}
+	if ( ! add_option( 'cvc_nav_mig_tap_giang', array( 'status' => 'running', 'at' => gmdate( 'c' ) ), '', true ) ) {
+		return;
+	}
+	$done    = static function ( array $v ): void {
+		update_option( 'cvc_nav_mig_tap_giang', $v + array( 'at' => gmdate( 'c' ) ), true );
+		error_log( '[cvc-nav] mig tap_giang ' . wp_json_encode( $v ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+	};
+	$menu_id = (int) ( get_nav_menu_locations()['primary'] ?? 0 );
+	$items   = $menu_id > 0 ? wp_get_nav_menu_items( $menu_id, array( 'update_post_term_cache' => false ) ) : array();
+	if ( ! is_array( $items ) || ! $items ) {
+		$done( array( 'status' => 'no_menu' ) );
+		return;
+	}
+	$path = static fn ( string $u ) => untrailingslashit( (string) wp_parse_url( $u, PHP_URL_PATH ) );
+	$top  = null;
+	foreach ( $items as $it ) {
+		if ( '/phong-tap-giang' === $path( (string) $it->url ) ) {
+			$done( array( 'status' => 'exists', 'item' => (int) $it->ID ) );
+			return;
+		}
+		if ( 0 === (int) $it->menu_item_parent && 'Ôn thi' === trim( (string) $it->title ) ) {
+			$top = $it;
+		}
+	}
+	if ( null === $top ) {
+		$done( array( 'status' => 'no_parent' ) );
+		return;
+	}
+	$prev = null;
+	foreach ( $items as $it ) {
+		if ( (int) $it->menu_item_parent !== (int) $top->ID ) {
+			continue;
+		}
+		if ( '/de-thi-thu-tu-luan' === $path( (string) $it->url ) ) {
+			$prev = $it;
+			break;
+		}
+		if ( in_array( 'nhom-luyen-tap', (array) $it->classes, true ) ) {
+			$prev = $it;
+		}
+	}
+	$group   = $prev ? array_values( array_intersect( (array) $prev->classes, array_keys( CVC_NAV_GROUPS ) ) ) : array();
+	$classes = implode( ' ', array_merge( $group ?: array( 'nhom-luyen-tap' ), array( 'ico-tap-giang' ) ) );
+	$pos     = $prev ? (int) $prev->menu_order + 1 : 0;
+	if ( $pos > 0 ) {
+		foreach ( $items as $it ) {
+			if ( (int) $it->menu_order >= $pos ) {
+				wp_update_post( array( 'ID' => (int) $it->ID, 'menu_order' => (int) $it->menu_order + 1 ) );
+			}
+		}
+	}
+	$id = wp_update_nav_menu_item(
+		$menu_id,
+		0,
+		array(
+			'menu-item-title'       => 'Phòng tập giảng',
+			'menu-item-url'         => home_url( '/phong-tap-giang/' ),
+			'menu-item-type'        => 'custom',
+			'menu-item-status'      => 'publish',
+			'menu-item-parent-id'   => (int) $top->ID,
+			'menu-item-position'    => $pos,
+			'menu-item-classes'     => $classes,
+			'menu-item-attr-title'  => '',
+			'menu-item-description' => 'Tập thi giảng vòng 2 theo đồng hồ, tự chấm, AI nhận xét',
 		)
 	);
 	$done( is_wp_error( $id ) ? array( 'status' => 'error', 'error' => $id->get_error_message() ) : array( 'status' => 'added', 'item' => (int) $id, 'menu' => $menu_id, 'after' => $prev ? (int) $prev->ID : 0, 'classes' => $classes ) );
