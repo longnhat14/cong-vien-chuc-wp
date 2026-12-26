@@ -402,7 +402,7 @@
 	function startSpeech(st) {
 		if (!S.speech || !SR) { return; }
 		var r; try { r = new SR(); } catch (e) { return; }
-		r.lang = 'vi-VN'; r.continuous = true; r.interimResults = true; T.srRestarts = 0;
+		r.lang = srLang(T.phases[T.i].k); r.continuous = true; r.interimResults = true; T.srRestarts = 0;
 		var live = st.querySelector('#tp-s-live');
 		r.onresult = function (e) {
 			var interim = '';
@@ -417,9 +417,11 @@
 			else if (e.error === 'audio-capture') { T.srStop = true; T.speechNote = 'Máy không cho vừa quay video vừa ghi lời giảng. Lần sau hãy tắt quay video nếu muốn AI nhận xét từ lời nói.'; }
 			else if (e.error === 'network') { T.speechNote = 'Mạng chập chờn nên có đoạn lời giảng chưa ghi được.'; }
 		};
-		r.onend = function () { if (T && T.running && !T.srStop && T.srRestarts < 300) { T.srRestarts++; setTimeout(function () { try { r.start(); } catch (e) { /* đang chạy */ } }, 250); } };
+		r.onend = function () { if (T && T.running && !T.srStop && T.srRestarts < 300) { T.srRestarts++; r.lang = srLang(T.phases[T.i].k); setTimeout(function () { try { r.start(); } catch (e) { /* đang chạy */ } }, 250); } };
 		try { r.start(); T.sr = r; if (live) { live.textContent = '🎙 Đang ghi lời giảng…'; } } catch (e) { /* bỏ qua */ }
 	}
+	// 26/12/2026: vị trí / môn Tiếng Anh – phần thực hành dạy bằng tiếng Anh (các hoạt động), phần còn lại nói tiếng Việt.
+	function srLang(k) { return S.subject === 'tieng-anh' && /^(a\d|end)$/.test(k || '') ? 'en-US' : 'vi-VN'; }
 	function stopSpeech() { if (T && T.sr) { T.srStop = true; try { T.sr.stop(); } catch (e) { /* bỏ qua */ } } }
 	function mark(label) { T.marks.push({ t: Math.max(0, (Date.now() - (T.recStart || T.start)) / 1000), label: label }); }
 
@@ -462,7 +464,7 @@
 		}
 		function next() {
 			var now = Date.now(); T.actual[T.i] += (now - T.phaseStart) / 1000;
-			if (T.i < ph.length - 1) { T.i++; T.phaseStart = now; mark(ph[T.i].name); showPhase(); tick(); } else { finish(); }
+			if (T.i < ph.length - 1) { T.i++; T.phaseStart = now; mark(ph[T.i].name); showPhase(); tick(); if (T.sr && T.sr.lang !== srLang(ph[T.i].k)) { try { T.sr.stop(); } catch (e) { /* tự khởi động lại với ngôn ngữ mới */ } } } else { finish(); }
 		}
 		function finish() {
 			if (!T.running) { return; }
@@ -670,7 +672,7 @@
 	}
 	function renderAi(box) {
 		if (!box) { return; }
-		if (P && P.set && (!S.subject || !S.grade)) { box.innerHTML = '<p class="tp-note">AI nhận xét lời giảng hiện dùng khung theo môn và lớp của tiểu học, THCS, nên chưa dùng được cho vị trí này. Bạn vẫn tự chấm và xem lại video như thường.</p>'; return; }
+		if (P && P.set && !isMn() && (!S.subject || !S.grade)) { box.innerHTML = '<p class="tp-note">AI nhận xét lời giảng chưa xác định được môn của vị trí này. Bạn vẫn tự chấm và xem lại video như thường.</p>'; return; }
 		var had = T.speech && T.speech.some(function (x) { return x.trim().length > 0; });
 		box.innerHTML = '<h3>AI nhận xét bài giảng</h3>'
 			+ (T.speechNote ? '<div class="tp-fix">' + esc(T.speechNote) + '</div>' : '')
@@ -683,7 +685,7 @@
 		box.querySelector('#tp-ai-go').addEventListener('click', function () {
 			if (!P.yccd.length) { box.querySelector('#tp-ai-out').innerHTML = '<p class="tp-fix">Ghi ít nhất 1 mục tiêu của bài ở phiếu chuẩn bị (bấm “Tập lại”) để AI có căn cứ nhận xét.</p>'; return; }
 			if (count() < 300) { box.querySelector('#tp-ai-out').innerHTML = '<p class="tp-fix">Lời giảng còn quá ngắn để nhận xét – cần ít nhất 300 ký tự (khoảng 1–2 phút nói).</p>'; return; }
-			var payload = { subject: S.subject, grade: S.grade, title: P.bai, teach_min: S.teach, yccd: P.yccd, plan: planText(), cards: T.cards,
+			var payload = { subject: S.subject || (isMn() ? 'mam-non' : ''), grade: isMn() ? 0 : S.grade, age: isMn() && POS() ? POS().grade_label || '' : '', title: P.bai, teach_min: S.teach, yccd: P.yccd, plan: planText(), cards: T.cards,
 				source: had ? 'speech' : 'typed', phases: T.phases.map(function (p, i) { return { name: p.name, plan_sec: Math.round(p.min * 60), actual_sec: Math.round(T.actual[i]), text: box.querySelector('[data-sp="' + i + '"]').value.trim() }; }) };
 			sendReview(payload, box.querySelector('#tp-ai-out'), this);
 		});
