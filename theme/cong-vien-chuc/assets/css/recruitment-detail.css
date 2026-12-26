@@ -616,3 +616,17 @@
 	.rd-round-h b{font-size:17.5px}
 }
 @media print{.rd-jump,.rd-stage-acts{display:none!important}.rd-round.is-past .rd-round-body{display:flex}}
+
+/* 26/12/2026: "Hôm nay ôn gì" trong ô vị trí */
+.rd-today{border:1px solid #f0d58a;background:#fffaf0;border-radius:12px;padding:10px 12px}
+.rd-today-h{color:var(--n);margin-bottom:6px!important}
+.rd-today-h b{font-size:17px}
+.rd-today-h small{color:var(--m);font-size:13px}
+.rd-today-sub{font-weight:bold;color:var(--n);font-size:14px;margin-bottom:6px!important}
+.rd-today-list{list-style:none;margin:0 0 6px!important;padding:0;display:flex;flex-direction:column;gap:6px}
+.rd-today-list li{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.rd-today-list a{color:var(--n);font-weight:600;min-width:0;overflow-wrap:anywhere}
+.rd-today-ok{flex:none;font-size:13px;padding:5px 9px;border:1px solid #b9c6cd;border-radius:8px;background:#fff;color:var(--m);cursor:pointer}
+.rd-today-ok.is-on{border-color:#9fd6c6;background:var(--tbg);color:var(--t)}
+.rd-today-prog{margin:0!important}
+@media print{.rd-today{display:none!important}}
