@@ -833,6 +833,7 @@ get_header();
 	if ( function_exists( 'cvc_rd_render_experiences' ) ) {
 		cvc_rd_render_experiences( $recruitment );
 	}
+	$rd_cut( 'xp' ); // 26/12/2026 (Claude): kinh nghiệm kỳ thi tách riêng – trước ngày thi thu gọn ở chân trang
 	// 11/12/2026: người dùng gửi tài liệu ôn tập (quản trị duyệt).
 	if ( function_exists( 'cvc_rd_render_syllabus_submit' ) ) {
 		cvc_rd_render_syllabus_submit( $recruitment, $rd_has_official );
@@ -1164,7 +1165,9 @@ get_header();
 		</section>
 	<?php endif; ?>
 
+	<?php $rd_cut( 'hoso' ); // 26/12/2026 (Claude): "Hồ sơ ôn thi" – tin có hub đã có ở tab Ôn thi -> bỏ; tin cũ đặt cuối tab Ôn thi ?>
 	<?php if ( function_exists( 'cvc_ci_render_detail_block' ) ) { cvc_ci_render_detail_block( $rid ); } ?>
+	<?php $rd_cut( 'ci' ); // "Hồ sơ chinh phục: đề thi & văn bản" – cùng quy tắc với hoso ?>
 	<?php
 	// 19/12/2026: tin còn hạn khác cùng tỉnh - liên kết thường trực (khối "gần bạn" tải bằng JS nên Google không thấy).
 	if ( function_exists( 'cvc_rec_open_siblings' ) ) {
@@ -1175,9 +1178,12 @@ get_header();
 		cvc_render_blog_related( implode( ' ', array_filter( array( (string) ( $recruitment['title'] ?? '' ), (string) ( $recruitment['agency']['name'] ?? '' ), (string) ( $recruitment['province']['name'] ?? '' ), (string) ( $type_lbl ?? '' ), implode( ' ', array_slice( array_map( static fn ( $p ) => (string) ( $p['name'] ?? '' ), (array) ( $recruitment['positions'] ?? array() ) ), 0, 5 ) ) ) ) ), 'Bài hướng dẫn liên quan', 3, 'rd-card' );
 	}
 	?>
+	<?php $rd_cut( 'more' ); // tin khác cùng tỉnh + bài hướng dẫn -> chân trang "Khám phá thêm" ?>
 	<?php if ( function_exists( 'cvc_render_leaderboard_mini' ) && $rid ) { cvc_render_leaderboard_mini( array( 'dot' => (int) $rid ), 'Bảng xếp hạng ôn thi đợt này', 'rd-card cvc-lb-rd' ); } // Bảng xếp hạng (21/10/2026) ?>
 
+	<?php $rd_cut( 'lb' ); // bảng xếp hạng ôn thi -> cuối tab Ôn thi ?>
 	<div class="rd-legacy"><?php cvc_render_candidate_kit( $recruitment ); ?></div>
+	<?php $rd_cut( 'kit' ); // Chuẩn bị hồ sơ dự tuyển -> tab Tổng quan khi còn hạn nộp, sau đó thu gọn ở chân trang ?>
 
 	<?php
 	// 01/11/2026: tài liệu được đọc nhiều khớp kỳ tuyển (công chức / viên chức, ngành, tỉnh).
@@ -1193,6 +1199,8 @@ get_header();
 		</section>
 	<?php endif; ?>
 
+	<?php $rd_cut( 'popdocs' ); // tài liệu đọc nhiều khớp kỳ tuyển -> tab Tài liệu và sách ?>
+	<?php if ( ! $study_plan ) : // 26/12/2026: tin đã có lộ trình ôn / tab Ôn thi thì bỏ 3 bước chung chung ?>
 	<!-- ============ BẮT ĐẦU CHUẨN BỊ ============ -->
 	<section class="rd-card" id="chuan-bi" aria-labelledby="rd-prep-h">
 		<div class="rd-card-head"><h2 id="rd-prep-h"><span class="rd-ico" aria-hidden="true">▣</span>Bắt đầu chuẩn bị kỳ thi</h2></div>
@@ -1209,6 +1217,7 @@ get_header();
 			<?php endif; ?>
 		</div>
 	</section>
+	<?php endif; ?>
 
 	<?php
 	$rd_cut( 'rest' );
@@ -1234,6 +1243,9 @@ get_header();
 			'title'        => $title,
 			'agency'       => $agency_name,
 			'r2_tp'        => (bool) $rd_tp,
+			'days_left'    => $days_left,
+			'deadline'     => $deadline,
+			'source_url'   => $source_url,
 		)
 	);
 	?>

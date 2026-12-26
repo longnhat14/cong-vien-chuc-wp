@@ -710,3 +710,40 @@
 .rd-kw-h{margin:2px 0 8px;font-size:16px;font-weight:700;line-height:1.35;color:var(--n)}
 .rd-round>.rd-kw-h,.rd-round-body>.rd-kw-h{margin:-4px 2px -8px}
 @media (max-width:640px){.rd-pane-h{font-size:14px}.rd-kw-h{font-size:15px}}
+
+/* ===== 26/12/2026 (Claude) – trang tin gọn hơn (claude/ke-hoach-sap-xep-trang-tin-tuyen-dung.md, P1) ===== */
+/* Nhãn đầu trang: lớp .rd-chips/.rd-chip của bộ chọn vị trí (dòng ~655) đè lên – trả lại dạng hàng chip nhỏ trên nền tối. */
+.rd-hero .rd-chips{flex-direction:row;flex-wrap:wrap;gap:6px}
+.rd-hero .rd-chip{padding:4px 10px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.07);color:#e6f0f2;font-size:13px;cursor:default}
+.rd-hero .rd-chip.is-warn{background:#f6e3b4;border-color:#f6e3b4;color:#5a3d00;font-weight:bold}
+.rd-hero .rd-chip.is-ok{background:rgba(52,199,140,.18);border-color:rgba(52,199,140,.5);color:#d7fbe9}
+/* Thanh hành động dính đáy (chỉ điện thoại). */
+.rd-mbar{display:none}
+/* Chân trang: tin khác + bài hướng dẫn xếp 2 cột trên máy tính. */
+.rd-more{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px;align-items:start}
+.rd-more>*{margin:0!important}
+.rd-foot .rd-fold>summary small{font-weight:normal;color:var(--m,#5a6c79);margin-left:6px}
+@media (max-width:760px){
+	.rd-hero{padding:16px 14px!important}
+	.rd-hero h1{font-size:24px!important;line-height:1.22!important}
+	.rd-hero-eyebrow{font-size:11.5px!important}
+	.rd-hero-org{font-size:14.5px!important}
+	.rd-hero-orgicon{display:none!important}
+	.rd-hero-parent{display:none!important} /* văn bản gốc / liên kết hub vẫn trong HTML (SEO), có ở tab Thông báo gốc */
+	.rd-hero .rd-chips{margin-top:10px!important}
+	.rd-hero .rd-chip.is-views{display:none!important}
+	.rd-hero-side{grid-template-columns:1fr 1fr!important;gap:8px!important}
+	.rd-hero-side .rd-btn.is-lg{min-height:42px;padding:9px 10px;font-size:14px;white-space:normal;line-height:1.25}
+	.rd-hero-side form{grid-column:1/-1}
+	.rd-hero-note{display:none!important}
+	.rd-metrics,.rd-metrics.is-3{gap:6px!important;margin-top:4px!important}
+	.rd-metric{padding:8px 10px!important}
+	.rd-metric small{font-size:12px}
+	.rd-mbar{display:flex;align-items:center;gap:10px;position:fixed;left:0;right:0;bottom:0;z-index:70;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));background:#fff;border-top:1px solid #dfe6ea;box-shadow:0 -6px 18px rgba(11,34,56,.08);font-size:14px;color:#0b2238}
+	.rd-mbar-t{flex:1;min-width:0;line-height:1.3}
+	.rd-mbar-t b{color:#b3261e}
+	.rd-mbar-b{flex:none;padding:10px 14px;border-radius:11px;background:#0b2238;color:#fff!important;font-weight:bold;text-decoration:none!important;white-space:nowrap}
+	body:has(.rd-mbar){padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
+	body:has(.rd-mbar) .aic-launcher{bottom:calc(72px + env(safe-area-inset-bottom,0px))}
+}
+@media print{.rd-mbar{display:none!important}}

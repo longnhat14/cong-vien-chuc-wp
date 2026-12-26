@@ -622,6 +622,11 @@ function cvc_rd_print_tabs( array $b, array $c ): void {
 		echo cvc_rd_gen_card( $gen, (string) ( $c['type'] ?? '' ), ! empty( $c['has_official'] ) ); // phpcs:ignore WordPress.Security.EscapeOutput
 	}
 	echo $g( 'diff' ); // phpcs:ignore WordPress.Security.EscapeOutput
+	// 26/12/2026 (Claude): "Hồ sơ ôn thi" + "Hồ sơ chinh phục" trùng nội dung hub -> chỉ in cho tin chưa có hub; bảng xếp hạng cuối tab.
+	if ( ! $hub ) {
+		echo $g( 'hoso' ) . $g( 'ci' ); // phpcs:ignore WordPress.Security.EscapeOutput
+	}
+	echo $g( 'lb' ); // phpcs:ignore WordPress.Security.EscapeOutput
 	echo '</div>';
 
 	// TỔNG QUAN.
@@ -651,12 +656,17 @@ function cvc_rd_print_tabs( array $b, array $c ): void {
 	if ( '' !== trim( $g( 'verify' ) ) ) {
 		echo '<details class="rd-card rd-fold"><summary>Điểm xác minh thông báo</summary>' . $g( 'verify' ) . '</details>'; // phpcs:ignore
 	}
+	// 26/12/2026 (Claude): còn hạn nộp -> "Chuẩn bị hồ sơ dự tuyển" (điểm ưu tiên, phiếu đăng ký, Mẫu 01) ngay trong Tổng quan.
+	if ( ! empty( $c['is_open'] ) ) {
+		echo $g( 'kit' ); // phpcs:ignore WordPress.Security.EscapeOutput
+	}
 	echo '</div>';
 
 	// TÀI LIỆU VÀ SÁCH.
 	$open( 'tai-lieu' );
 	echo $g( 'books' ); // phpcs:ignore WordPress.Security.EscapeOutput
 	echo (string) ( $c['pdf_html'] ?? '' ); // phpcs:ignore WordPress.Security.EscapeOutput
+	echo $g( 'popdocs' ); // phpcs:ignore WordPress.Security.EscapeOutput -- 26/12/2026: tài liệu đọc nhiều khớp kỳ tuyển (trước ở chân trang)
 	if ( $hub && ! empty( $c['personal'] ) && function_exists( 'cvc_rd_render_personal_exams' ) ) {
 		$pn = array_sum( array_map( static fn ( $x ) => count( (array) ( $x['exams'] ?? array() ) ), (array) $c['personal'] ) );
 		echo '<details class="rd-card rd-fold"><summary>Đề tham khảo dựng trước khi có danh mục ' . cvc_rd_cnt( $pn ) . ' <small>đã có đề bám sát danh mục ở tab Ôn thi</small></summary>'; // phpcs:ignore
@@ -670,8 +680,42 @@ function cvc_rd_print_tabs( array $b, array $c ): void {
 	echo $g( 'docs' ) . $g( 'timeline' ); // phpcs:ignore WordPress.Security.EscapeOutput
 	echo '</div>';
 
-	// Chân trang: cộng đồng, email, gửi tài liệu, phần còn lại.
-	echo '<div class="rd-foot">' . $g( 'community' ) . $g( 'rest' ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput
+	// Chân trang gọn (26/12/2026, Claude – claude/ke-hoach-sap-xep-trang-tin-tuyen-dung.md mục E):
+	// kinh nghiệm kỳ thi mở rộng khi đã có vòng thi xong, trước đó thu gọn; gửi tài liệu + email; hồ sơ (khi hết hạn) thu gọn; khám phá thêm.
+	$past = (bool) array_filter( (array) ( $phase['rounds'] ?? array() ), static fn ( $r ) => ! empty( $r['past'] ) );
+	echo '<div class="rd-foot">';
+	if ( '' !== trim( $g( 'xp' ) ) ) {
+		echo $past ? $g( 'xp' ) : '<details class="rd-card rd-fold"><summary>Kinh nghiệm thi &amp; tôn vinh người đóng góp <small>thí sinh chia sẻ sau ngày thi</small></summary>' . $g( 'xp' ) . '</details>'; // phpcs:ignore
+	}
+	echo $g( 'community' ); // phpcs:ignore WordPress.Security.EscapeOutput
+	if ( empty( $c['is_open'] ) && '' !== trim( $g( 'kit' ) ) ) {
+		echo '<details class="rd-card rd-fold"><summary>Chuẩn bị hồ sơ dự tuyển <small>điểm ưu tiên, phiếu đăng ký</small></summary>' . $g( 'kit' ) . '</details>'; // phpcs:ignore
+	}
+	if ( '' !== trim( $g( 'more' ) ) ) {
+		echo '<div class="rd-more">' . $g( 'more' ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput
+	}
+	echo $g( 'rest' ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput
+	cvc_rd_render_mbar( $c, $phase );
+}
+
+/**
+ * 26/12/2026 (Claude) – Thanh hành động dính đáy trên điện thoại: còn hạn -> "Còn N ngày nộp hồ sơ · Hồ sơ & điều kiện";
+ * đang ôn -> "Thi vòng X dd/mm · Ôn ngay"; không có gì cần làm -> không in. Nút mở đúng tab qua neo (JS tab sẵn có).
+ */
+function cvc_rd_render_mbar( array $c, array $phase ): void {
+	$days = $c['days_left'] ?? null;
+	$cur  = (string) ( $phase['current'] ?? '' );
+	$r    = (array) ( $phase['rounds'][ $cur ] ?? array() );
+	if ( ! empty( $c['is_open'] ) && null !== $days && $days >= 0 ) {
+		$txt = 0 === (int) $days ? 'Hạn nộp hồ sơ: hôm nay' : 'Còn <b>' . (int) $days . ' ngày</b> nộp hồ sơ';
+		$btn = array( '#chuan-bi-ho-so', 'Hồ sơ & điều kiện' );
+	} elseif ( ! empty( $phase['active'] ) && $r ) {
+		$txt = esc_html( ucfirst( (string) ( $r['name'] ?? 'vòng thi' ) ) ) . ( ! empty( $r['when'] ) ? ' · <b>' . esc_html( (string) $r['when'] ) . '</b>' : '' );
+		$btn = array( '#' . (string) ( $r['anchor'] ?? 'on-thi' ), (string) ( $r['label'] ?? 'Ôn thi' ) . ' ngay' );
+	} else {
+		return;
+	}
+	echo '<div class="rd-mbar" role="region" aria-label="Việc cần làm"><span class="rd-mbar-t">' . $txt . '</span><a class="rd-mbar-b" href="' . esc_attr( $btn[0] ) . '" data-cvc-go="rd-mbar">' . esc_html( $btn[1] ) . ' →</a></div>'; // phpcs:ignore WordPress.Security.EscapeOutput
 }
 
 /** Nút tải bộ đề PDF bám sát danh mục (một chỗ, ở tab Tài liệu). */
