@@ -188,11 +188,11 @@ function cvc_paywall_page( array $c ): void {
 						?>
 						<article class="px-card <?php echo esc_attr( $x[0] ); ?><?php echo $best ? ' is-best' : ''; ?>">
 							<?php if ( $best ) : ?><p class="px-ribbon"><i class="fa-solid fa-crown" aria-hidden="true"></i> Đề xuất · Cân bằng nhất</p><?php endif; ?>
-							<?php if ( $saved > 0 && ! $credit ) : ?><p class="px-seal"><small>Tiết kiệm</small><b><?php echo esc_html( number_format( $saved, 0, ',', '.' ) ); ?> ₫</b></p><?php endif; ?>
 							<p class="px-tag"><i class="fa-solid <?php echo esc_attr( $x[1] ); ?>" aria-hidden="true"></i> <?php echo esc_html( $best ? $m[0] : $x[2] ); ?></p>
 							<h3><?php echo esc_html( (string) $p['label'] ); ?></h3>
 							<p class="px-desc"><?php echo esc_html( $m[1] ); ?></p>
 							<div class="px-was">
+								<?php if ( $saved > 0 && ! $credit ) : ?><span class="px-seal"><small>Tiết kiệm</small><b><?php echo esc_html( number_format( $saved, 0, ',', '.' ) ); ?> ₫</b></span><?php endif; ?>
 								<?php if ( $credit > 0 ) : ?>
 									<s><?php echo esc_html( $money( $p['price'] ) ); ?></s><span class="px-off">− <?php echo esc_html( $money( $credit ) ); ?> tiền Vé</span>
 								<?php elseif ( $save > 0 ) : ?>
