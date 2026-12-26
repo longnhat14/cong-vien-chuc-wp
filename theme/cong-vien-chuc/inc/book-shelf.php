@@ -171,7 +171,7 @@ function cvc_book_shelf( array $data, array $o = array() ): void {
 			<div class="bk-grid">
 				<?php foreach ( $items as $it ) : ?>
 					<a class="bk-tile" href="<?php echo esc_url( cvc_document_url( (string) $it['slug'] ) ); ?>">
-						<span class="bk-art"><img src="<?php echo esc_url( (string) ( $it['card'] ?? $it['thumb'] ?? '' ) ); ?>" alt="" width="600" height="800" loading="lazy" decoding="async"></span>
+						<span class="bk-art"><?php cvc_shelf_img( (string) ( $it['card'] ?? $it['thumb'] ?? '' ), 'width="600" height="800" loading="lazy" decoding="async"' ); ?></span>
 						<span class="bk-tags"><?php echo cvc_book_tags( $it ); // phpcs:ignore WordPress.Security.EscapeOutput ?></span>
 						<b><?php echo esc_html( (string) $it['title'] ); ?></b>
 						<span class="bk-meta"><?php echo esc_html( implode( ' · ', array_filter( array( (string) ( $it['category_label'] ?? '' ), cvc_book_meta( $it ) ) ) ) ); ?></span>
@@ -184,7 +184,7 @@ function cvc_book_shelf( array $data, array $o = array() ): void {
 			<div class="bk-feats<?php echo 2 === count( $items ) ? ' is-2' : ''; ?>">
 				<?php foreach ( $items as $it ) : ?>
 					<article class="bk-feat">
-						<a class="bk-art" href="<?php echo esc_url( cvc_document_url( (string) $it['slug'] ) ); ?>" tabindex="-1" aria-hidden="true"><img src="<?php echo esc_url( (string) ( $it['card'] ?? $it['thumb'] ?? '' ) ); ?>" alt="" width="600" height="800" loading="lazy" decoding="async"></a>
+						<a class="bk-art" href="<?php echo esc_url( cvc_document_url( (string) $it['slug'] ) ); ?>" tabindex="-1" aria-hidden="true"><?php cvc_shelf_img( (string) ( $it['card'] ?? $it['thumb'] ?? '' ), 'width="600" height="800" loading="lazy" decoding="async"' ); ?></a>
 						<div>
 							<div class="bk-tags"><?php echo cvc_book_tags( $it ); // phpcs:ignore WordPress.Security.EscapeOutput ?></div>
 							<h3><a href="<?php echo esc_url( cvc_document_url( (string) $it['slug'] ) ); ?>"><?php echo esc_html( (string) $it['title'] ); ?></a></h3>
@@ -205,7 +205,7 @@ function cvc_book_shelf( array $data, array $o = array() ): void {
 			<div class="bk-shelf">
 				<?php foreach ( $items as $it ) : ?>
 					<a class="bk-tile" href="<?php echo esc_url( cvc_document_url( (string) $it['slug'] ) ); ?>">
-						<span class="bk-art"><img src="<?php echo esc_url( (string) ( $it['card'] ?? $it['thumb'] ?? '' ) ); ?>" alt="" width="600" height="800" loading="lazy" decoding="async"></span>
+						<span class="bk-art"><?php cvc_shelf_img( (string) ( $it['card'] ?? $it['thumb'] ?? '' ), 'width="600" height="800" loading="lazy" decoding="async"' ); ?></span>
 						<span class="bk-tags"><?php echo cvc_book_tags( $it ); // phpcs:ignore WordPress.Security.EscapeOutput ?></span>
 						<b><?php echo esc_html( (string) $it['title'] ); ?></b>
 						<span class="bk-meta"><?php echo esc_html( cvc_book_meta( $it ) ); ?></span>
@@ -248,7 +248,7 @@ function cvc_book_side( array $items, string $title = 'Sách nổi bật', strin
 			<<?php echo $tag; // phpcs:ignore ?>><?php echo esc_html( $title ); ?></<?php echo $tag; // phpcs:ignore ?>>
 			<ul>
 				<?php foreach ( array_slice( $items, 0, 3 ) as $it ) : ?>
-					<li><a href="<?php echo esc_url( cvc_document_url( (string) $it['slug'] ) ); ?>"><img src="<?php echo esc_url( (string) ( $it['thumb'] ?? '' ) ); ?>" alt="" width="38" height="54" loading="lazy" decoding="async"><span><?php echo esc_html( (string) $it['title'] ); ?><br><small class="bk-meta" style="font-weight:400"><?php echo esc_html( implode( ' · ', array_filter( array( cvc_book_meta( $it ), ! empty( $it['is_free'] ) ? 'Miễn phí' : '' ) ) ) ); ?></small></span></a></li>
+					<li><a href="<?php echo esc_url( cvc_document_url( (string) $it['slug'] ) ); ?>"><?php cvc_shelf_img( (string) ( $it['thumb'] ?? '' ), 'width="38" height="54" loading="lazy" decoding="async"' ); ?><span><?php echo esc_html( (string) $it['title'] ); ?><br><small class="bk-meta" style="font-weight:400"><?php echo esc_html( implode( ' · ', array_filter( array( cvc_book_meta( $it ), ! empty( $it['is_free'] ) ? 'Miễn phí' : '' ) ) ) ); ?></small></span></a></li>
 				<?php endforeach; ?>
 			</ul>
 			<a class="bk-all" href="<?php echo esc_url( cvc_book_tu_sach_url() ); ?>">Tủ sách Công Viên Chức →</a>
@@ -260,7 +260,7 @@ function cvc_book_side( array $items, string $title = 'Sách nổi bật', strin
 	<div class="bk-side<?php echo ! empty( $o['static'] ) ? ' is-static' : ''; ?>" role="complementary" aria-label="<?php echo esc_attr( $title ); ?>">
 		<<?php echo $tag; // phpcs:ignore ?>><?php echo esc_html( $title ); ?></<?php echo $tag; // phpcs:ignore ?>>
 		<a class="bk-main" href="<?php echo esc_url( cvc_document_url( (string) $top['slug'] ) ); ?>">
-			<span class="bk-art"><img src="<?php echo esc_url( (string) ( ( $top['card_side'] ?? '' ) ?: ( $top['card'] ?? $top['thumb'] ?? '' ) ) ); ?>" alt="" width="600" height="800" loading="lazy" decoding="async"></span>
+			<span class="bk-art"><?php cvc_shelf_img( (string) ( ( $top['card_side'] ?? '' ) ?: ( $top['card'] ?? $top['thumb'] ?? '' ) ), 'width="600" height="800" loading="lazy" decoding="async"' ); ?></span>
 			<span class="bk-tags" style="margin-top:8px"><?php echo cvc_book_tags( $top ); // phpcs:ignore WordPress.Security.EscapeOutput ?></span>
 			<b><?php echo esc_html( (string) $top['title'] ); ?></b>
 			<span class="bk-meta"><?php echo esc_html( cvc_book_meta( $top ) ); ?></span>
@@ -269,7 +269,7 @@ function cvc_book_side( array $items, string $title = 'Sách nổi bật', strin
 		<?php if ( count( $items ) > 1 ) : ?>
 			<ul>
 				<?php foreach ( array_slice( $items, 1, 2 ) as $it ) : ?>
-					<li><a href="<?php echo esc_url( cvc_document_url( (string) $it['slug'] ) ); ?>"><img src="<?php echo esc_url( (string) ( $it['thumb'] ?? '' ) ); ?>" alt="" width="38" height="54" loading="lazy" decoding="async"><span><?php echo esc_html( (string) $it['title'] ); ?><br><small class="bk-meta" style="font-weight:400"><?php echo esc_html( cvc_book_meta( $it ) ); ?></small></span></a></li>
+					<li><a href="<?php echo esc_url( cvc_document_url( (string) $it['slug'] ) ); ?>"><?php cvc_shelf_img( (string) ( $it['thumb'] ?? '' ), 'width="38" height="54" loading="lazy" decoding="async"' ); ?><span><?php echo esc_html( (string) $it['title'] ); ?><br><small class="bk-meta" style="font-weight:400"><?php echo esc_html( cvc_book_meta( $it ) ); ?></small></span></a></li>
 				<?php endforeach; ?>
 			</ul>
 		<?php endif; ?>
@@ -291,7 +291,7 @@ function cvc_book_menu(): string {
 		<p class="ch-mega-h">Sách &amp; cẩm nang</p>
 		<?php foreach ( $b['items'] as $it ) : ?>
 			<a class="ch-mg-book" href="<?php echo esc_url( cvc_document_url( (string) $it['slug'] ) ); ?>">
-				<img src="<?php echo esc_url( (string) ( $it['thumb'] ?? '' ) ); ?>" alt="" width="36" height="51" loading="lazy" decoding="async">
+				<?php cvc_shelf_img( (string) ( $it['thumb'] ?? '' ), 'width="36" height="51" loading="lazy" decoding="async"' ); ?>
 				<span><b><?php echo esc_html( (string) $it['title'] ); ?></b><small><?php echo esc_html( implode( ' · ', array_filter( array( ! empty( $it['pages'] ) ? (int) $it['pages'] . ' trang' : '', ! empty( $it['is_free'] ) ? 'Miễn phí' : number_format( (float) ( $it['price'] ?? 0 ), 0, ',', '.' ) . 'đ' ) ) ) ); ?></small></span>
 			</a>
 		<?php endforeach; ?>
@@ -299,4 +299,21 @@ function cvc_book_menu(): string {
 	</div>
 	<?php
 	return (string) ob_get_clean();
+}
+
+
+/**
+ * 26/12/2026: ảnh bìa trong kệ sách – bìa đang dựng lại (vd vừa đổi giá) thì hiện bìa chữ thay vì ảnh vỡ.
+ */
+function cvc_shelf_img( string $url, string $attrs ): void {
+	if ( '' !== $url ) {
+		echo '<img src="' . esc_url( $url ) . '" alt="" ' . $attrs . '>'; // phpcs:ignore WordPress.Security.EscapeOutput
+		return;
+	}
+	echo '<span class="bk-ph" aria-hidden="true"><b>CÔNG VIÊN CHỨC</b><i>SÁCH ÔN THI</i></span>';
+	static $css = false;
+	if ( ! $css ) {
+		$css = true;
+		echo '<style>.bk-ph{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:100%;height:100%;min-height:54px;aspect-ratio:3/4;border-radius:6px;background:linear-gradient(160deg,#17364d,#0b2238);color:#e7c879;text-align:center;font:800 11px/1.3 "Times New Roman",serif;letter-spacing:.06em}.bk-ph i{font-style:normal;font-size:10px;color:#f3dea0;opacity:.8}</style>';
+	}
 }
