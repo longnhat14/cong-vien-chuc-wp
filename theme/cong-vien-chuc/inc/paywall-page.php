@@ -362,6 +362,12 @@ function cvc_paywall_page( array $c ): void {
 	</section>
 
 	</main>
+	<?php
+	// 26/12/2026: người đã đăng nhập bấm "Chọn gói…" -> hộp QR ngay trên trang (inc/quick-pay.php), không chuyển trang.
+	if ( $token && $c['res_ok'] && $can_buy && function_exists( 'cvc_qp_render' ) ) {
+		cvc_qp_render( array( 'rid' => 0, 'feature' => $feature, 'back' => $back, 'auto' => '', 'title' => 'Chọn gói ôn thi' ) );
+	}
+	?>
 	<?php if ( ! empty( $c['explicit'] ) && function_exists( 'cvc_pw_beacon_js' ) ) : // chỉ đếm khi đến từ một tính năng bị khóa ?><script><?php echo cvc_pw_beacon_js( $feature, 'page_view' ); // phpcs:ignore WordPress.Security.EscapeOutput ?></script><?php endif; ?>
 	<?php
 }
