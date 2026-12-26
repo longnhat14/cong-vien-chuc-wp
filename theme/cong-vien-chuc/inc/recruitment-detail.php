@@ -399,6 +399,24 @@ function cvc_rd_render_personal_exams( array $groups, string $focus_position = '
 							<?php endforeach; ?>
 						</div>
 					<?php endif; ?>
+					<?php $cov = (array) ( $g['round2']['coverage'] ?? array() ); ?>
+					<?php if ( ! empty( $cov['sector']['exams'] ) ) : // 27/12/2026: bộ đề phủ – phần ngành + phần chung dùng chung toàn quốc ?>
+						<p class="rd-pe-sub is-cover"><b>Ôn phủ toàn bộ luật vòng 1</b> <small>làm hết các đề dưới đây là đã gặp mọi Điều có câu hỏi ít nhất một lần; không câu nào lặp lại trong bộ</small></p>
+						<div class="rd-pe-cover">
+							<?php foreach ( array( 'sector' => 'Phần ngành', 'common' => 'Phần chung' ) as $ck => $cl ) : ?>
+								<?php $cs = (array) ( $cov[ $ck ] ?? array() ); ?>
+								<?php if ( empty( $cs['exams'] ) ) { continue; } ?>
+								<div class="rd-pe-cover-row">
+									<p><b><?php echo esc_html( $cl . ' · ' . ( 'common' === $ck ? 'Kiến thức chung' : (string) ( $cs['name'] ?? '' ) ) ); ?></b> <small><?php echo esc_html( count( (array) $cs['exams'] ) . ' đề · ' . number_format( (int) ( $cs['articles'] ?? 0 ), 0, ',', '.' ) . ' Điều' ); ?></small></p>
+									<div class="rd-pe-chips">
+										<?php foreach ( (array) $cs['exams'] as $ei => $e ) : ?>
+											<a href="<?php echo esc_url( cvc_exam_url( (string) ( $e['slug'] ?? '' ) ) ); ?>" title="<?php echo esc_attr( (string) ( $e['title'] ?? '' ) ); ?>"><?php echo (int) $ei + 1; ?></a>
+										<?php endforeach; ?>
+									</div>
+								</div>
+							<?php endforeach; ?>
+						</div>
+					<?php endif; ?>
 					<?php if ( $sections ) : ?>
 						<details class="rd-doctext rd-pe-docs">
 							<summary>Văn bản dùng để dựng đề <small>(tỷ trọng câu hỏi)</small></summary>

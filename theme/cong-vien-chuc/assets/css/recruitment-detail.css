@@ -979,3 +979,11 @@ ul.rd-fsub .rd-fh{font-weight:700;font-style:italic}
 /* 26/12/2026 (P3): khối vòng 2 trong đề tham khảo */
 .rd .rd-pe-r2 .rd-btn{white-space:normal;text-align:left}
 .rd .rd-pe-r2 .r2c{margin-top:6px}
+/* 27/12/2026: bộ đề phủ theo nhóm vị trí */
+.rd .rd-pe-cover{display:grid;gap:10px;margin:6px 0 12px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(180deg,#fff,#f7f9fc)}
+.rd .rd-pe-cover-row p{margin:0 0 6px;font-size:14.5px}.rd .rd-pe-cover-row small{color:#5b6b7b;font-weight:400}
+.rd .rd-pe-chips{display:flex;flex-wrap:wrap;gap:6px}
+.rd .rd-pe-chips a{display:inline-grid;place-items:center;min-width:38px;height:38px;padding:0 8px;border-radius:10px;border:1px solid #cfe1dc;background:#eef7f4;color:#0e5b52;font-weight:700;font-variant-numeric:tabular-nums;text-decoration:none;transition:transform .15s,box-shadow .15s}
+.rd .rd-pe-chips a:hover{transform:translateY(-1px);box-shadow:0 6px 14px -8px #0e5b52}
+.rd .rd-pe-chips a:focus-visible{outline:2px solid #c9a05a;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.rd .rd-pe-chips a{transition:none}}
