@@ -623,8 +623,8 @@ function cvc_rd_print_tabs( array $b, array $c ): void {
 	}
 	echo $g( 'diff' ); // phpcs:ignore WordPress.Security.EscapeOutput
 	// 26/12/2026 (Claude): "Hồ sơ ôn thi" + "Hồ sơ chinh phục" trùng nội dung hub -> chỉ in cho tin chưa có hub; bảng xếp hạng cuối tab.
-	if ( ! $hub ) {
-		echo $g( 'hoso' ) . $g( 'ci' ); // phpcs:ignore WordPress.Security.EscapeOutput
+	if ( ! $hub && '' !== trim( $g( 'hoso' ) . $g( 'ci' ) ) ) {
+		echo '<details class="rd-card rd-fold"><summary>Đề luyện chung &amp; văn bản tham khảo thêm <small>ngoài nội dung ôn chính ở trên</small></summary>' . $g( 'hoso' ) . $g( 'ci' ) . '</details>'; // phpcs:ignore WordPress.Security.EscapeOutput
 	}
 	echo $g( 'lb' ); // phpcs:ignore WordPress.Security.EscapeOutput
 	echo '</div>';

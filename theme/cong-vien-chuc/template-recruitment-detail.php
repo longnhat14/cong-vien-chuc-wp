@@ -1254,7 +1254,7 @@ get_header();
 	<!-- ============ CỘT PHẢI ============ -->
 	<aside class="rd-side" aria-label="Thông tin nhanh">
 		<?php if ( function_exists( 'cvc_pr_card' ) && preg_match( '/giáo dục|giáo viên|trường|mầm non|tiểu học|THCS|THPT/ui', (string) $title ) ) { echo cvc_pr_card(); } // phpcs:ignore WordPress.Security.EscapeOutput -- 23/12/2026 R1 ?>
-		<div class="rd-scard is-gold">
+		<div class="rd-scard is-gold rd-m-hide"><?php // 26/12/2026 (Claude): rd-m-hide = ẩn trên điện thoại (đã có ở thanh đáy / tab Tổng quan) ?>
 			<h2><span class="rd-ico is-gold" aria-hidden="true">◷</span>Thời hạn quan trọng</h2>
 			<?php if ( $countdown ) : ?>
 				<p class="rd-dl"><?php echo esc_html( cvc_format_date_vn( $deadline ) ); ?></p>
@@ -1276,7 +1276,7 @@ get_header();
 			<?php endif; ?>
 		</div>
 
-		<div class="rd-scard">
+		<div class="rd-scard rd-m-hide">
 			<h2><span class="rd-ico is-gold" aria-hidden="true">✓</span>Điểm xác minh</h2>
 			<p class="rd-vmini <?php echo esc_attr( $vv['class'] ); ?>"><b><?php echo esc_html( $vv['label'] ); ?></b></p>
 			<div class="rd-bar <?php echo esc_attr( $vv['class'] ); ?>"><span style="width:<?php echo (int) ( $vv['score'] ?? 0 ); ?>%"></span></div>
@@ -1284,13 +1284,13 @@ get_header();
 			<a class="rd-btn is-block" href="#xac-minh">Xem tiêu chí xác minh ↓</a>
 		</div>
 
-		<div class="rd-scard" id="gan-ban" data-rd-near>
+		<div class="rd-scard rd-m-hide" id="gan-ban" data-rd-near>
 			<h2><span class="rd-ico" aria-hidden="true">⌖</span>Tuyển dụng gần bạn</h2>
 			<div class="rd-near-body" aria-live="polite"><p class="rd-small rd-muted">Đang tìm tin đang nhận hồ sơ gần bạn…</p></div>
 		</div>
 
 		<?php if ( '' !== $agency_name ) : ?>
-			<div class="rd-scard">
+			<div class="rd-scard rd-m-hide">
 				<h2><span class="rd-ico" aria-hidden="true">▥</span>Đơn vị tuyển dụng</h2>
 				<p class="rd-agency"><?php echo esc_html( $agency_name ); ?></p>
 				<?php if ( '' !== $location ) : ?><p class="rd-small rd-muted"><?php echo esc_html( $location ); ?></p><?php endif; ?>
@@ -1301,7 +1301,7 @@ get_header();
 			</div>
 		<?php endif; ?>
 
-		<nav class="rd-scard" aria-label="Trên trang này">
+		<nav class="rd-scard rd-m-hide" aria-label="Trên trang này">
 			<h2><span class="rd-ico" aria-hidden="true">▣</span>Liên quan đến ôn thi</h2>
 			<a class="rd-navitem" href="#tai-lieu"><span aria-hidden="true">▤</span><b>Tài liệu cần đọc<small>Thông báo và <?php echo count( $attachments ); ?> tệp đính kèm</small></b></a>
 			<a class="rd-navitem" href="#vi-tri"><span aria-hidden="true">☷</span><b>Danh sách vị trí<small><?php echo esc_html( count( $positions ) . ' vị trí · lọc theo mã, chuyên ngành' ); ?></small></b></a>
@@ -1333,7 +1333,7 @@ get_header();
 
 		<?php // 01/11/2026: sách nổi bật cho tin này (claude/ke-hoach-sach-cam-nang-noi-bat.md). ?>
 		<?php if ( function_exists( 'cvc_book_side' ) ) { cvc_book_side( cvc_book_side_items( 'recruitment', array( 'slug' => (string) ( $recruitment['slug'] ?? '' ) ) ), 'Sách ôn thi nổi bật', 'h2', array( 'static' => true ) ); } ?>
-		<div class="rd-scard">
+		<div class="rd-scard rd-m-hide">
 			<h2><span class="rd-ico is-gold" aria-hidden="true">ⓘ</span>Gợi ý nhanh</h2>
 			<p class="rd-small rd-muted">Đừng chỉ dựa vào bản tóm tắt. Hãy kiểm tra điều kiện, thời hạn và phụ lục trong văn bản gốc trước khi chuẩn bị hồ sơ; khi có điều chỉnh, cơ quan sẽ ban hành văn bản mới.</p>
 		</div>
