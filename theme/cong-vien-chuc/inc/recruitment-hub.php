@@ -1,0 +1,572 @@
+<?php
+/**
+ * 26/12/2026 – BẢN XEM TRƯỚC bố cục mới trang tin tuyển dụng (chỉ hiện khi mở ?bo-cuc=moi, không index):
+ * 4 tab trên cùng một địa chỉ (Tổng quan · Ôn thi · Tài liệu và sách · Thông báo gốc), mỗi thông tin, mỗi đề chỉ một lần,
+ * chấm số đề cho vòng / vị trí / nhóm đề. Mọi nội dung vẫn nằm trong HTML (tab chỉ ẩn bằng JS).
+ *
+ * Số đề: chỉ đề đang công khai mà API trả về cho tin; mỗi đề tính một lần (theo slug). Đề ôn tập chung toàn site (GEN)
+ * có thẻ và số riêng, không cộng vào số của vòng. Số lấy từ đúng danh sách đang in ra.
+ *
+ * @package cong-vien-chuc
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+/** Đang xem bản mẫu bố cục mới? */
+function cvc_rd_preview_on(): bool {
+	return isset( $_GET['bo-cuc'] ) && 'moi' === sanitize_key( wp_unslash( $_GET['bo-cuc'] ) ); // phpcs:ignore WordPress.Security.NonceVerification
+}
+
+/** Một đề -> {u, t, m, k} (k = khóa đếm). */
+function cvc_rd_hub_item( string $url, string $text, string $meta, string $key ): array {
+	return array( 'u' => $url, 't' => $text, 'm' => $meta, 'k' => $key );
+}
+
+/** Số đề khác nhau trong các nhóm. */
+function cvc_rd_hub_count( array ...$lists ): int {
+	$seen = array();
+	foreach ( $lists as $list ) {
+		foreach ( $list as $it ) {
+			$seen[ (string) ( $it['k'] ?? $it['u'] ?? '' ) ] = true;
+		}
+	}
+	unset( $seen[''] );
+	return count( $seen );
+}
+
+/**
+ * Dữ liệu ô "Ôn thi" theo vị trí. Rỗng khi tin chưa có cấu trúc đủ (khi đó tab Ôn thi dùng các khối cũ).
+ *
+ * @return array{levels:array,shared:array,shared_docs:array,r2:array,opts:array,totals:array,format:array,source:string}|array{}
+ */
+function cvc_rd_hub_build( array $plan ): array {
+	if ( ! function_exists( 'cvc_exam_url' ) ) {
+		return array();
+	}
+	$r1     = (array) ( $plan['round_1'] ?? array() );
+	$pos1   = array_values( array_filter( (array) ( $r1['positions'] ?? array() ), 'is_array' ) );
+	$secs   = array_values( array_filter( (array) ( $plan['round_2'] ?? array() ), 'is_array' ) );
+	if ( ! $pos1 && ! $secs ) {
+		return array();
+	}
+	$lv_name = array( 'MN' => 'Mầm non', 'TH' => 'Tiểu học', 'THCS' => 'THCS', 'THPT' => 'THPT' );
+	$de_no   = static fn ( string $t ): string => preg_match( '/\(Đề (\d+)\)/u', $t, $m ) ? $m[1] : '';
+	$q       = static fn ( array $e ): string => trim( ( ! empty( $e['total_questions'] ) ? (int) $e['total_questions'] . ' câu' : '' ) . ( ! empty( $e['duration_minutes'] ) ? ' · ' . (int) $e['duration_minutes'] . ' phút' : '' ) );
+	$ex      = static function ( array $e, string $text ) use ( $q ): ?array {
+		return empty( $e['slug'] ) ? null : cvc_rd_hub_item( cvc_exam_url( (string) $e['slug'] ), $text, $q( $e ), 'e:' . $e['slug'] );
+	};
+
+	// Dùng chung mọi vị trí: Phần I phần chung.
+	$shared = array();
+	foreach ( (array) ( $r1['exams'] ?? array() ) as $e ) {
+		$n = $de_no( (string) ( $e['title'] ?? '' ) );
+		if ( $it = $ex( (array) $e, 'Phần I – phần chung' . ( '' !== $n ? ' · Đề ' . $n : '' ) ) ) {
+			$shared[] = $it;
+		}
+	}
+	$shared_docs = function_exists( 'cvc_rd_doc_links' ) ? cvc_rd_doc_links( (array) ( $r1['documents'] ?? array() ) ) : array();
+
+	// Phần II theo kho ngoại ngữ.
+	$lang  = is_array( $plan['language'] ?? null ) ? $plan['language'] : array();
+	$banks = array();
+	foreach ( (array) ( $lang['banks'] ?? array() ) as $bk ) {
+		if ( ! is_array( $bk ) || empty( $bk['bank'] ) ) {
+			continue;
+		}
+		$items = array();
+		foreach ( (array) ( $bk['exams'] ?? array() ) as $e ) {
+			$n = $de_no( (string) ( $e['title'] ?? '' ) );
+			if ( $it = $ex( (array) $e, (string) ( $bk['label'] ?? 'Ngoại ngữ' ) . ( '' !== $n ? ' · Đề ' . $n : '' ) ) ) {
+				$items[] = $it;
+			}
+		}
+		$banks[ (string) $bk['bank'] ] = array( 'label' => (string) ( $bk['label'] ?? '' ), 'items' => $items );
+	}
+	$lang_single = array();
+	if ( ! $banks ) {
+		foreach ( (array) ( $lang['exams'] ?? array() ) as $e ) {
+			$n = $de_no( (string) ( $e['title'] ?? '' ) );
+			if ( $it = $ex( (array) $e, 'Phần II – ' . (string) ( $lang['name'] ?? 'Ngoại ngữ' ) . ( '' !== $n ? ' · Đề ' . $n : '' ) ) ) {
+				$lang_single[] = $it;
+			}
+		}
+	}
+
+	// Đề phủ kiến thức theo cấp học.
+	$cov = array();
+	foreach ( (array) ( $plan['coverage_sets'] ?? array() ) as $set ) {
+		if ( ! is_array( $set ) ) {
+			continue;
+		}
+		$lv    = cvc_rd_level_of( (string) ( $set['title'] ?? '' ) . ' ' . (string) ( $set['prefix'] ?? '' ) );
+		$list  = array_values( (array) ( $set['exams'] ?? array() ) );
+		$items = array();
+		foreach ( $list as $i => $e ) {
+			if ( $it = $ex( (array) $e, 'Đề phủ ' . ( $i + 1 ) . '/' . count( $list ) ) ) {
+				$items[] = $it;
+			}
+		}
+		$cov[ '' !== $lv ? $lv : '*' ] = array_merge( $cov[ '' !== $lv ? $lv : '*' ] ?? array(), $items );
+	}
+
+	// Theo cấp học (vòng 1 giống nhau trong một cấp học -> in một lần cho cả cấp).
+	$levels = array();
+	foreach ( $pos1 as $p ) {
+		$lv     = cvc_rd_level_of( (string) ( $p['title'] ?? '' ) . ' ' . (string) ( $p['key'] ?? '' ) );
+		$lv     = '' !== $lv ? $lv : 'X';
+		$bl     = array_column( array_filter( (array) ( $p['banks'] ?? array() ), 'is_array' ), 'label', 'bank' );
+		$full   = array();
+		foreach ( (array) ( $p['full_exams'] ?? array() ) as $e ) {
+			$n  = $de_no( (string) ( $e['title'] ?? '' ) );
+			$bk = count( $bl ) > 1 ? (string) ( $bl[ (string) ( $e['bank'] ?? '' ) ] ?? '' ) : '';
+			if ( $it = $ex( (array) $e, 'Đề ' . $n . ( '' !== $bk ? ' · ' . $bk : '' ) ) ) {
+				$full[] = $it;
+			}
+		}
+		$p1 = array();
+		foreach ( (array) ( $p['exams'] ?? array() ) as $e ) {
+			$n = $de_no( (string) ( $e['title'] ?? '' ) );
+			if ( $it = $ex( (array) $e, 'Phần I cấp học · Đề ' . $n ) ) {
+				$p1[] = $it;
+			}
+		}
+		$p2 = array();
+		foreach ( array_keys( $bl ) as $code ) {
+			$p2 = array_merge( $p2, (array) ( $banks[ $code ]['items'] ?? array() ) );
+		}
+		$groups = array_filter(
+			array(
+				'full' => array( 'h' => 'Đề thi thử 2 phần, như thi thật', 'items' => $full ),
+				'p1'   => array( 'h' => 'Phần I – tài liệu của cấp học', 'items' => $p1 ),
+				'p2'   => array( 'h' => 'Phần II – ngoại ngữ' . ( $bl ? ' (' . implode( ' hoặc ', $bl ) . ')' : '' ), 'items' => $p2 ),
+				'phu'  => array( 'h' => 'Đề phủ kiến thức', 'items' => (array) ( $cov[ $lv ] ?? array() ) ),
+			),
+			static fn ( $g ) => ! empty( $g['items'] )
+		);
+		$levels[ $lv ] = array(
+			'name'   => $lv_name[ $lv ] ?? trim( (string) preg_replace( '/\s*\(mã số[^)]*\)/iu', '', (string) ( $p['title'] ?? '' ) ) ),
+			'title'  => trim( (string) preg_replace( '/\s*\(mã số[^)]*\)/iu', '', (string) ( $p['title'] ?? '' ) ) ),
+			'groups' => $groups,
+			'docs'   => function_exists( 'cvc_rd_doc_links' ) ? cvc_rd_doc_links( (array) ( $p['documents'] ?? array() ) ) : array(),
+			'banks'  => array_values( $bl ),
+		);
+	}
+	$shared_all = array_merge( $shared, $lang_single, (array) ( $cov['*'] ?? array() ) );
+
+	// Vòng 2 theo vị trí.
+	$r2 = array();
+	foreach ( $secs as $i => $sec ) {
+		$id    = (string) ( $sec['id'] ?? $i );
+		$title = trim( (string) ( $sec['title'] ?? '' ) );
+		$lv    = cvc_rd_level_of( (string) ( $sec['code'] ?? '' ) );
+		$lv    = '' !== $lv ? $lv : cvc_rd_level_of( $title );
+		$sets  = array_values( array_filter( (array) ( $sec['essay_sets'] ?? array() ), static fn ( $x ) => is_array( $x ) && ! empty( $x['slug'] ) ) );
+		usort( $sets, static fn ( $a, $b ) => (int) ( $a['variant'] ?? 0 ) <=> (int) ( $b['variant'] ?? 0 ) );
+		$items = array();
+		if ( function_exists( 'cvc_essay_set_url' ) ) {
+			foreach ( $sets as $x ) {
+				$items[] = cvc_rd_hub_item( cvc_essay_set_url( (string) $x['slug'] ), 'Đề ' . (int) ( $x['variant'] ?? 1 ), 'hướng dẫn, biểu điểm', 's:' . $x['slug'] );
+			}
+		}
+		$exam = array();
+		if ( ! empty( $sec['exam']['slug'] ) ) {
+			$exam[] = cvc_rd_hub_item( cvc_exam_url( (string) $sec['exam']['slug'] ), 'Đề thi thử vòng 2', $q( (array) $sec['exam'] ), 'e:' . $sec['exam']['slug'] );
+		}
+		$r2[ $id ] = array(
+			'title'   => $title,
+			'lv'      => $lv,
+			'groups'  => array_filter(
+				array(
+					'tg' => array( 'h' => 'Đề luyện thi giảng', 'items' => $items ),
+					'ex' => array( 'h' => 'Đề thi thử vòng 2', 'items' => $exam ),
+				),
+				static fn ( $g ) => ! empty( $g['items'] )
+			),
+			'tp'      => ! empty( $sec['practice_key'] ) && function_exists( 'cvc_tp_url' ) ? add_query_arg( 'vt', (int) ( $sec['id'] ?? 0 ), cvc_tp_url( (string) $sec['practice_key'] ) ) : '',
+			'scope'   => array_values( array_filter( (array) ( $sec['scope_items'] ?? array() ), 'is_array' ) ),
+			'docs'    => function_exists( 'cvc_rd_doc_links' ) ? cvc_rd_doc_links( (array) ( $sec['documents'] ?? array() ) ) : array(),
+			'sec'     => $sec,
+		);
+	}
+
+	// Danh sách chọn vị trí (chip): vòng 2 chi tiết nhất; không có thì theo cấp học vòng 1.
+	$opts = array();
+	if ( $r2 ) {
+		foreach ( $r2 as $id => $x ) {
+			$lv     = '' !== $x['lv'] ? $x['lv'] : 'X';
+			$opts[] = array(
+				'key'   => 'r2-' . $id,
+				'label' => trim( (string) preg_replace( '/^(?:Giáo viên\s+)?(?:mầm non|tiểu học|THCS|trung học cơ sở)\s*[:·–-]?\s*/iu', '', (string) preg_replace( '/^(MN|TH|THCS|THPT)\.?[\dIVX.]*\s*/u', '', $x['title'] ) ) ) ?: $x['title'],
+				'lv'    => $lv,
+				'r2'    => (string) $id,
+			);
+		}
+	} else {
+		foreach ( $levels as $lv => $l ) {
+			$opts[] = array( 'key' => 'lv-' . strtolower( $lv ), 'label' => $l['title'], 'lv' => $lv, 'r2' => '' );
+		}
+	}
+
+	// Đếm.
+	$all_r1 = array( $shared_all );
+	foreach ( $levels as $l ) {
+		foreach ( $l['groups'] as $g ) {
+			$all_r1[] = $g['items'];
+		}
+	}
+	$all_r2 = array();
+	foreach ( $r2 as $x ) {
+		foreach ( $x['groups'] as $g ) {
+			$all_r2[] = $g['items'];
+		}
+	}
+	foreach ( $opts as &$o ) {
+		$lists = array( $shared_all );
+		foreach ( (array) ( $levels[ $o['lv'] ]['groups'] ?? array() ) as $g ) {
+			$lists[] = $g['items'];
+		}
+		$o['v1'] = $levels || $shared_all ? cvc_rd_hub_count( ...$lists ) : null;
+		$r2l     = array();
+		foreach ( (array) ( $r2[ $o['r2'] ]['groups'] ?? array() ) as $g ) {
+			$r2l[] = $g['items'];
+		}
+		$o['v2'] = $r2 ? cvc_rd_hub_count( ...( $r2l ?: array( array() ) ) ) : null;
+	}
+	unset( $o );
+
+	$fmt   = (array) ( $plan['exam_format'] ?? array() );
+	$syl   = (array) ( $plan['syllabus'] ?? array() );
+	$num   = trim( (string) preg_replace( '/^số\s+/iu', '', (string) ( $syl['notice_number'] ?? '' ) ) );
+	$src   = '' !== $num ? 'Theo danh mục số ' . $num . ( ! empty( $syl['issued_date'] ) ? ' ngày ' . wp_date( 'd/m/Y', strtotime( (string) $syl['issued_date'] ) ) : '' ) : '';
+	return array(
+		'levels'      => $levels,
+		'shared'      => $shared_all,
+		'shared_docs' => $shared_docs,
+		'r2'          => $r2,
+		'opts'        => $opts,
+		'totals'      => array(
+			'r1' => $pos1 || $shared_all ? cvc_rd_hub_count( ...$all_r1 ) : null,
+			'r2' => $r2 ? cvc_rd_hub_count( ...( $all_r2 ?: array( array() ) ) ) : null,
+		),
+		'format'      => array_values( array_filter( (array) ( $fmt['parts'] ?? array() ), 'is_array' ) ),
+		'pass'        => (string) ( $fmt['pass_rule'] ?? '' ),
+		'exempt'      => array_values( array_filter( (array) ( $fmt['exemptions'] ?? array() ), 'is_string' ) ),
+		'topics'      => array_values( array_filter( (array) ( $lang['topics'] ?? array() ), 'is_string' ) ),
+		'source'      => $src,
+		'info'        => (array) ( $plan['round_2_info'] ?? array() ),
+	);
+}
+
+/** Chấm số đề. $tone: cur | off. */
+function cvc_rd_cnt( ?int $n, string $tone = 'off', string $prefix = '' ): string {
+	if ( null === $n ) {
+		return '';
+	}
+	$cls = 'rd-cnt' . ( 0 === $n ? ' is-zero' : ( 'cur' === $tone ? ' is-cur' : '' ) );
+	$tip = 0 === $n ? 'Chưa có đề công khai – sắp có' : 'Số đề đang công khai';
+	return '<span class="' . esc_attr( $cls ) . '" title="' . esc_attr( $tip ) . '" aria-label="' . esc_attr( ( '' !== $prefix ? $prefix . ' ' : '' ) . ( 0 === $n ? 'sắp có đề' : $n . ' đề' ) ) . '">' . ( '' !== $prefix ? '<i>' . esc_html( $prefix ) . '</i>' : '' ) . ( 0 === $n ? 'sắp có' : (int) $n ) . '</span>';
+}
+
+/** Một nhóm đề. */
+function cvc_rd_hub_group( array $g, string $tone, string $extra_class = '' ): void {
+	echo '<div class="rd-hg' . esc_attr( '' !== $extra_class ? ' ' . $extra_class : '' ) . '"><p class="rd-hg-h">' . esc_html( (string) $g['h'] ) . ' ' . cvc_rd_cnt( count( (array) $g['items'] ), $tone ) . '</p><div class="rd-hg-links">'; // phpcs:ignore WordPress.Security.EscapeOutput
+	foreach ( (array) $g['items'] as $it ) {
+		echo '<a href="' . esc_url( (string) $it['u'] ) . '"><b>' . esc_html( (string) $it['t'] ) . '</b>' . ( '' !== (string) $it['m'] ? '<small>' . esc_html( (string) $it['m'] ) . '</small>' : '' ) . '</a>';
+	}
+	echo '</div></div>';
+}
+
+/** Danh sách văn bản gọn (thu gọn sẵn). */
+function cvc_rd_hub_docs( string $head, array $docs, bool $open = false ): void {
+	if ( ! $docs ) {
+		return;
+	}
+	echo '<details class="rd-hdocs"' . ( $open ? ' open' : '' ) . '><summary>' . esc_html( $head ) . ' <span class="rd-cnt">' . count( $docs ) . '</span></summary><ol>';
+	foreach ( $docs as $d ) {
+		echo '<li><a href="' . esc_url( (string) $d['u'] ) . '">' . esc_html( (string) $d['t'] ) . '</a></li>';
+	}
+	echo '</ol></details>';
+}
+
+/**
+ * Tab "Ôn thi": chọn vị trí (chip có chấm số đề V1/V2) -> Hôm nay ôn gì -> vòng đang thi -> vòng sau.
+ */
+function cvc_rd_render_hub( array $h, array $phase, int $rid ): void {
+	$cur    = (string) ( $phase['current'] ?? 'r1' );
+	$cur    = '' !== $cur ? $cur : 'r1';
+	$rounds = (array) ( $phase['rounds'] ?? array() );
+	$has_r1 = null !== $h['totals']['r1'];
+	$has_r2 = null !== $h['totals']['r2'];
+	if ( ! $has_r2 && 'r2' === $cur ) {
+		$cur = 'r1';
+	}
+	$lv_name = array( 'MN' => 'Mầm non', 'TH' => 'Tiểu học', 'THCS' => 'THCS', 'THPT' => 'THPT', 'X' => 'Vị trí khác' );
+	?>
+	<section class="rd-card rd-hub" id="on-theo-vi-tri" aria-labelledby="rd-hub-h" data-rd-hub data-cur="<?php echo esc_attr( $cur ); ?>">
+		<div class="rd-card-head"><h2 id="rd-hub-h"><span class="rd-ico" aria-hidden="true">◎</span>Ôn thi theo vị trí</h2></div>
+		<div class="rd-card-body">
+			<div class="rd-rsw" role="tablist" aria-label="Chọn vòng thi">
+				<?php foreach ( array( 'r1', 'r2' ) as $rk ) : ?>
+					<?php
+					if ( ( 'r1' === $rk && ! $has_r1 ) || ( 'r2' === $rk && ! $has_r2 ) ) {
+						continue;
+					}
+					$r    = (array) ( $rounds[ $rk ] ?? array() );
+					$name = 'r1' === $rk ? 'Vòng 1' : 'Vòng 2';
+					$sub  = trim( ( ! empty( $r['past'] ) ? 'đã thi ' : '' ) . (string) ( $r['when'] ?? '' ) );
+					?>
+					<button type="button" role="tab" class="rd-rsw-b<?php echo $rk === $cur ? ' is-on' : ''; ?>" aria-selected="<?php echo $rk === $cur ? 'true' : 'false'; ?>" data-rd-round="<?php echo esc_attr( $rk ); ?>">
+						<span class="rd-rsw-n"><?php echo esc_html( $name ); ?> <?php echo cvc_rd_cnt( $h['totals'][ $rk ], $rk === $cur ? 'cur' : 'off' ); // phpcs:ignore ?></span>
+						<?php if ( '' !== $sub ) : ?><small><?php echo esc_html( $sub ); ?></small><?php endif; ?>
+					</button>
+				<?php endforeach; ?>
+			</div>
+			<?php
+			$next = array();
+			foreach ( $rounds as $rk => $r ) {
+				foreach ( (array) ( $r['dates'] ?? array() ) as $d ) {
+					if ( empty( $r['past'] ) ) {
+						$next[ $rk ][] = $d;
+					}
+				}
+			}
+			?>
+			<p class="rd-hub-count" data-rd-countdown="<?php echo esc_attr( isset( $next[ $cur ] ) ? (string) min( $next[ $cur ] ) : '' ); ?>" data-rd-countdown-last="<?php echo esc_attr( isset( $next[ $cur ] ) ? (string) max( $next[ $cur ] ) : '' ); ?>" data-name="<?php echo esc_attr( (string) ( $rounds[ $cur ]['name'] ?? '' ) ); ?>" hidden></p>
+
+			<?php if ( count( $h['opts'] ) > 1 ) : ?>
+				<p class="rd-pick-l" id="rd-hub-pl">Bạn dự tuyển vị trí nào? <small class="rd-muted">Chọn một lần, trang nhớ lựa chọn. Số trong chấm là số đề đang công khai của vòng 1 (V1) và vòng 2 (V2).</small></p>
+				<div class="rd-chips" role="listbox" aria-labelledby="rd-hub-pl">
+					<?php
+					$by_lv = array();
+					foreach ( $h['opts'] as $o ) {
+						$by_lv[ $o['lv'] ][] = $o;
+					}
+					?>
+					<?php foreach ( $by_lv as $lv => $list ) : ?>
+						<div class="rd-chips-g">
+							<?php if ( count( $by_lv ) > 1 ) : ?><p class="rd-chips-h"><?php echo esc_html( $lv_name[ $lv ] ?? $lv ); ?></p><?php endif; ?>
+							<div class="rd-chips-row">
+								<?php foreach ( $list as $o ) : ?>
+									<button type="button" role="option" aria-selected="false" class="rd-chip" data-rd-chip="<?php echo esc_attr( $o['key'] ); ?>" data-lv="<?php echo esc_attr( $o['lv'] ); ?>" data-r2="<?php echo esc_attr( $o['r2'] ); ?>">
+										<span class="rd-chip-t"><?php echo esc_html( $o['label'] ); ?></span>
+										<?php echo cvc_rd_cnt( $o['v1'], 'r1' === $cur ? 'cur' : 'off', 'V1' ) . cvc_rd_cnt( $o['v2'], 'r2' === $cur ? 'cur' : 'off', 'V2' ); // phpcs:ignore ?>
+									</button>
+								<?php endforeach; ?>
+							</div>
+						</div>
+					<?php endforeach; ?>
+				</div>
+				<p class="rd-muted rd-small" data-rd-hub-empty>Chọn vị trí để xem đề, văn bản và việc của hôm nay cho đúng vị trí đó.</p>
+			<?php endif; ?>
+
+			<?php
+			// Hôm nay ôn gì: một khối cho mỗi vị trí (đề của vòng đang thi + văn bản).
+			if ( function_exists( 'cvc_rd_render_today' ) ) {
+				foreach ( $h['opts'] as $o ) {
+					$tests = array();
+					$docs  = array();
+					if ( 'r1' === $cur ) {
+						foreach ( (array) ( $h['levels'][ $o['lv'] ]['groups'] ?? array() ) as $g ) {
+							$tests = array_merge( $tests, $g['items'] );
+						}
+						$tests = array_merge( $tests, $h['shared'] );
+						$docs  = array_merge( (array) ( $h['levels'][ $o['lv'] ]['docs'] ?? array() ), $h['shared_docs'] );
+					} else {
+						foreach ( (array) ( $h['r2'][ $o['r2'] ]['groups'] ?? array() ) as $g ) {
+							$tests = array_merge( $tests, $g['items'] );
+						}
+						$docs = (array) ( $h['r2'][ $o['r2'] ]['docs'] ?? array() );
+					}
+					$links = array_map( static fn ( $it ) => array( 'url' => $it['u'], 'text' => $it['t'] ), $tests );
+					echo '<div class="rd-hub-today" data-rd-hub-today="' . esc_attr( $o['key'] ) . '" hidden>';
+					cvc_rd_render_today( array( 'groups' => array( $cur => array( 'links' => $links ) ), 'docs' => array( $cur => $docs ) ), $phase );
+					echo '</div>';
+				}
+			}
+			?>
+
+			<?php if ( $has_r1 ) : ?>
+				<div class="rd-rpanel" id="on-vong-1" data-rd-rpanel="r1"<?php echo 'r1' === $cur ? '' : ' hidden'; ?>>
+					<?php if ( $h['format'] || '' !== $h['source'] ) : ?>
+						<p class="rd-hub-fmt">
+							<?php
+							$bits = array();
+							foreach ( $h['format'] as $i => $p ) {
+								$bits[] = ( count( $h['format'] ) > 1 ? 'Phần ' . ( $i + 1 ) . ' ' : '' ) . (string) ( $p['name'] ?? '' ) . ( ! empty( $p['questions'] ) ? ' ' . (int) $p['questions'] . ' câu' : '' ) . ( ! empty( $p['minutes'] ) ? ' / ' . (int) $p['minutes'] . ' phút' : '' );
+							}
+							echo esc_html( implode( ' · ', array_filter( array( implode( '; ', $bits ), $h['source'] ) ) ) );
+							?>
+						</p>
+					<?php endif; ?>
+					<?php if ( '' !== $h['pass'] ) : ?><p class="rd-muted rd-small">Điểm đạt: <?php echo esc_html( $h['pass'] ); ?></p><?php endif; ?>
+					<?php foreach ( $h['levels'] as $lv => $l ) : ?>
+						<div class="rd-hlv" data-rd-lv="<?php echo esc_attr( $lv ); ?>"<?php echo count( $h['levels'] ) > 1 ? ' hidden' : ''; ?>>
+							<p class="rd-hlv-h"><?php echo esc_html( $l['title'] ); ?></p>
+							<?php foreach ( $l['groups'] as $g ) { cvc_rd_hub_group( $g, 'r1' === $cur ? 'cur' : 'off' ); } ?>
+							<?php cvc_rd_hub_docs( 'Văn bản Phần I của cấp học', $l['docs'] ); ?>
+						</div>
+					<?php endforeach; ?>
+					<?php if ( $h['shared'] || $h['shared_docs'] ) : ?>
+						<div class="rd-hshared">
+							<?php if ( $h['shared'] ) { cvc_rd_hub_group( array( 'h' => count( $h['levels'] ) > 1 ? 'Dùng chung cho mọi vị trí' : 'Đề phần chung', 'items' => $h['shared'] ), 'r1' === $cur ? 'cur' : 'off', 'is-shared' ); } ?>
+							<?php cvc_rd_hub_docs( 'Văn bản Phần I dùng chung cho mọi vị trí', $h['shared_docs'] ); ?>
+						</div>
+					<?php endif; ?>
+					<?php if ( $h['topics'] ) : ?>
+						<details class="rd-hdocs"><summary>Chủ đề Phần II ngoại ngữ theo danh mục</summary><p class="rd-tags"><?php foreach ( $h['topics'] as $t ) : ?><span class="rd-tag"><?php echo esc_html( function_exists( 'cvc_syl_topic_short' ) ? cvc_syl_topic_short( $t ) : $t ); ?></span><?php endforeach; ?></p></details>
+					<?php endif; ?>
+					<?php if ( $h['exempt'] ) : ?>
+						<details class="rd-hdocs rd-syl-exempt" data-syl-exempt>
+							<summary>Mình có được miễn phần ngoại ngữ không?</summary>
+							<?php foreach ( $h['exempt'] as $x ) : ?><label class="rd-check"><input type="checkbox" value="1"> <span><?php echo esc_html( $x ); ?></span></label><?php endforeach; ?>
+							<p class="rd-syl-exempt-out" aria-live="polite">Chưa thuộc trường hợp miễn: bạn cần đạt từ 50% số câu ở Phần II.</p>
+						</details>
+					<?php endif; ?>
+				</div>
+			<?php endif; ?>
+
+			<?php if ( $has_r2 ) : ?>
+				<div class="rd-rpanel" id="on-vong-2" data-rd-rpanel="r2"<?php echo 'r2' === $cur ? '' : ' hidden'; ?>>
+					<?php if ( function_exists( 'cvc_render_round2_practice_plan' ) && ( ! empty( $h['info']['requirements'] ) || ! empty( $h['info']['study_plan'] ) ) ) : ?>
+						<details class="rd-hdocs"><summary>Cấu trúc bài thi, yêu cầu từng câu và kế hoạch ôn vòng 2</summary><?php cvc_render_round2_practice_plan( $h['info'] ); ?></details>
+					<?php endif; ?>
+					<?php foreach ( $h['r2'] as $id => $x ) : ?>
+						<div class="rd-hpos" data-rd-pos="<?php echo esc_attr( (string) $id ); ?>"<?php echo count( $h['r2'] ) > 1 ? ' hidden' : ''; ?>>
+							<p class="rd-hlv-h"><?php echo esc_html( $x['title'] ); ?></p>
+							<?php foreach ( $x['groups'] as $g ) { cvc_rd_hub_group( $g, 'r2' === $cur ? 'cur' : 'off' ); } ?>
+							<?php if ( ! $x['groups'] ) : ?><p class="rd-muted rd-small">Đề luyện vòng 2 của vị trí này <?php echo cvc_rd_cnt( 0 ); // phpcs:ignore ?></p><?php endif; ?>
+							<?php if ( '' !== $x['tp'] ) : ?><p><a class="rd-btn is-ghost" href="<?php echo esc_url( $x['tp'] ); ?>">Bốc thăm và thi thử giảng ở Phòng tập giảng</a></p><?php endif; ?>
+							<?php if ( $x['scope'] ) : ?>
+								<details class="rd-hdocs"><summary>Phạm vi ôn tập của vị trí (phụ lục, chép nguyên văn) <span class="rd-cnt"><?php echo count( $x['scope'] ); ?></span></summary><ul>
+									<?php foreach ( $x['scope'] as $it ) : ?><li><?php echo esc_html( (string) ( $it['text'] ?? '' ) ); ?></li><?php endforeach; ?>
+								</ul></details>
+							<?php elseif ( ! empty( $x['sec']['books'] ) || ! empty( $x['sec']['topics'] ) ) : ?>
+								<details class="rd-hdocs"><summary>Danh sách bài bốc thăm</summary><?php if ( function_exists( 'cvc_render_round2_lessons' ) ) { cvc_render_round2_lessons( $x['sec'], $h['info'] ); } ?></details>
+							<?php endif; ?>
+							<?php cvc_rd_hub_docs( 'Văn bản ôn vòng 2 của vị trí', $x['docs'] ); ?>
+						</div>
+					<?php endforeach; ?>
+				</div>
+			<?php endif; ?>
+		</div>
+	</section>
+	<?php
+}
+
+/**
+ * In 4 tab. $b: các khối cũ đã dựng; $c: ngữ cảnh (hub, phase, personal, gen_sets, has_official, status, rid, schedule, pdf_html).
+ */
+function cvc_rd_print_tabs( array $b, array $c ): void {
+	$g     = static fn ( string $k ): string => (string) ( $b[ $k ] ?? '' );
+	$hub   = (array) ( $c['hub'] ?? array() );
+	$phase = (array) ( $c['phase'] ?? array() );
+	$rid   = (int) ( $c['rid'] ?? 0 );
+
+	echo $g( 'pre' ); // phpcs:ignore WordPress.Security.EscapeOutput
+	echo '<p class="rd-prev-note">Bản xem trước bố cục mới · chỉ ai có đường dẫn này mới thấy · <a href="' . esc_url( remove_query_arg( 'bo-cuc' ) ) . '">xem trang hiện tại</a></p>';
+
+	$tabs = array(
+		'on-thi'     => 'Ôn thi',
+		'tong-quan'  => 'Tổng quan',
+		'tai-lieu'   => 'Tài liệu và sách',
+		'thong-bao'  => 'Thông báo gốc',
+	);
+	$first = ! empty( $phase['active'] ) ? 'on-thi' : 'tong-quan';
+	if ( 'tong-quan' === $first ) {
+		$tabs = array_merge( array( 'tong-quan' => $tabs['tong-quan'] ), $tabs );
+	}
+	echo '<nav class="rd-tabs" role="tablist" aria-label="Các phần của trang tin" data-rd-tabs data-first="' . esc_attr( $first ) . '"><div class="rd-tabs-in">';
+	foreach ( $tabs as $k => $label ) {
+		echo '<a role="tab" href="#tab-' . esc_attr( $k ) . '" data-rd-tab="' . esc_attr( $k ) . '"' . ( $k === $first ? ' class="is-on" aria-selected="true"' : ' aria-selected="false"' ) . '>' . esc_html( $label ) . '</a>';
+	}
+	echo '</div></nav>';
+
+	// ÔN THI.
+	echo '<div class="rd-pane" id="tab-on-thi" role="tabpanel" data-rd-pane="on-thi">';
+	if ( $hub ) {
+		cvc_rd_render_hub( $hub, $phase, $rid );
+	} else {
+		echo $g( 'r1' ) . $g( 'r1b' ) . $g( 'r2tp' ) . $g( 'studyplan' ); // phpcs:ignore WordPress.Security.EscapeOutput
+	}
+	if ( $hub && ! empty( $c['gen_sets'] ) && function_exists( 'cvc_rd_render_general_sets' ) ) {
+		echo '<details class="rd-card rd-genwrap"><summary><span class="rd-genwrap-t">Ôn rộng thêm: đề ôn tập chung do Công Viên Chức biên soạn</span> ' . cvc_rd_cnt( count( (array) $c['gen_sets'] ) ) . '<small>Không tính vào số đề của kỳ thi này</small></summary>'; // phpcs:ignore
+		cvc_rd_render_general_sets( (array) $c['gen_sets'], ! empty( $c['has_official'] ), 'expired' === ( $c['status'] ?? '' ) );
+		echo '</details>';
+	}
+	echo $g( 'diff' ); // phpcs:ignore WordPress.Security.EscapeOutput
+	echo '</div>';
+
+	// TỔNG QUAN.
+	echo '<div class="rd-pane" id="tab-tong-quan" role="tabpanel" data-rd-pane="tong-quan">';
+	$rounds = (array) ( $phase['rounds'] ?? array() );
+	$sched  = array_values( array_filter( (array) ( $c['schedule'] ?? array() ), 'is_array' ) );
+	if ( $rounds || $sched ) {
+		echo '<section class="rd-card rd-tl" id="lich-thi" aria-labelledby="rd-tl-h"><div class="rd-card-head"><h2 id="rd-tl-h"><span class="rd-ico" aria-hidden="true">◷</span>Các mốc của kỳ thi</h2></div><div class="rd-card-body"><ol class="rd-tl-list">';
+		if ( $sched ) {
+			foreach ( $sched as $x ) {
+				$ev  = (string) ( $x['event'] ?? '' );
+				$hot = (bool) preg_match( '/^\s*(?:tổ chức\s+)?thi\s+vòng/iu', $ev );
+				echo '<li' . ( $hot ? ' class="is-exam"' : '' ) . '><b>' . esc_html( (string) ( $x['time'] ?? '' ) ) . '</b><span>' . esc_html( $ev ) . '</span></li>';
+			}
+		} else {
+			foreach ( $rounds as $r ) {
+				echo '<li class="is-exam"><b>' . esc_html( '' !== (string) ( $r['when'] ?? '' ) ? (string) $r['when'] : 'Chưa có ngày' ) . '</b><span>' . esc_html( ucfirst( (string) ( $r['name'] ?? '' ) ) . ( ! empty( $r['past'] ) ? ' · đã thi' : '' ) ) . '</span></li>';
+			}
+		}
+		echo '</ol>' . ( $sched ? '<p class="rd-muted rd-small">Theo kế hoạch trong thông báo tuyển dụng; ngày giờ chính thức theo thông báo của Hội đồng.</p>' : '' ) . '</div></section>';
+	}
+	echo '<div class="rd-ov-lean">' . $g( 'overview' ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput
+	echo $g( 'cur' ) . $g( 'positions' ); // phpcs:ignore WordPress.Security.EscapeOutput
+	if ( '' !== trim( $g( 'opp' ) ) ) {
+		echo '<details class="rd-card rd-fold"><summary>Trang riêng của từng vị trí</summary>' . $g( 'opp' ) . '</details>'; // phpcs:ignore
+	}
+	if ( '' !== trim( $g( 'verify' ) ) ) {
+		echo '<details class="rd-card rd-fold"><summary>Điểm xác minh thông báo</summary>' . $g( 'verify' ) . '</details>'; // phpcs:ignore
+	}
+	echo '</div>';
+
+	// TÀI LIỆU VÀ SÁCH.
+	echo '<div class="rd-pane" id="tab-tai-lieu" role="tabpanel" data-rd-pane="tai-lieu">';
+	echo $g( 'books' ); // phpcs:ignore WordPress.Security.EscapeOutput
+	echo (string) ( $c['pdf_html'] ?? '' ); // phpcs:ignore WordPress.Security.EscapeOutput
+	if ( $hub && ! empty( $c['personal'] ) && function_exists( 'cvc_rd_render_personal_exams' ) ) {
+		$pn = array_sum( array_map( static fn ( $x ) => count( (array) ( $x['exams'] ?? array() ) ), (array) $c['personal'] ) );
+		echo '<details class="rd-card rd-fold"><summary>Đề tham khảo dựng trước khi có danh mục ' . cvc_rd_cnt( $pn ) . ' <small>đã có đề bám sát danh mục ở tab Ôn thi</small></summary>'; // phpcs:ignore
+		cvc_rd_render_personal_exams( (array) $c['personal'], '', '', array(), $rid, array() );
+		echo '</details>';
+	}
+	echo '</div>';
+
+	// THÔNG BÁO GỐC.
+	echo '<div class="rd-pane" id="tab-thong-bao" role="tabpanel" data-rd-pane="thong-bao">';
+	echo $g( 'docs' ) . $g( 'timeline' ); // phpcs:ignore WordPress.Security.EscapeOutput
+	echo '</div>';
+
+	// Chân trang: cộng đồng, email, gửi tài liệu, phần còn lại.
+	echo '<div class="rd-foot">' . $g( 'community' ) . $g( 'rest' ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput
+}
+
+/** Nút tải bộ đề PDF bám sát danh mục (một chỗ, ở tab Tài liệu). */
+function cvc_rd_hub_pdf_html( array $plan, int $rid ): string {
+	if ( ! function_exists( 'cvc_pdf_set_slugs_for_recruitment' ) || ! function_exists( 'cvc_pdf_button' ) ) {
+		return '';
+	}
+	$sets = array_filter( cvc_pdf_set_slugs_for_recruitment( $rid ), static fn ( $k ) => 0 === strpos( (string) $k, 'danh-muc' ), ARRAY_FILTER_USE_KEY );
+	if ( ! $sets ) {
+		return '';
+	}
+	$rows = array();
+	foreach ( (array) ( $plan['round_1']['positions'] ?? array() ) as $pos ) {
+		$gk = 'danh-muc-' . strtolower( (string) ( $pos['key'] ?? '' ) );
+		if ( ! empty( $sets[ $gk ] ) ) {
+			$rows[] = '<p class="rd-pe-pdf"><b class="rd-syl-pdf-t">' . esc_html( trim( (string) preg_replace( '/\s*\(mã số[^)]*\)/iu', '', (string) ( $pos['title'] ?? '' ) ) ) ) . '</b> ' . cvc_pdf_button( 'recruitment', $rid, array( 'group' => $gk, 'label' => 'Tải trọn bộ đề PDF (có đáp án)', 'variant' => 'dap-an' ) ) . '</p>';
+		}
+	}
+	if ( ! $rows && ! empty( $sets['danh-muc'] ) ) {
+		$rows[] = '<p class="rd-pe-pdf">' . cvc_pdf_button( 'recruitment', $rid, array( 'group' => 'danh-muc', 'label' => 'Tải trọn bộ đề PDF (có đáp án)', 'variant' => 'dap-an' ) ) . '</p>';
+	}
+	if ( ! $rows ) {
+		return '';
+	}
+	return '<section class="rd-card" id="bo-de-pdf" aria-labelledby="rd-pdf-h"><div class="rd-card-head"><h2 id="rd-pdf-h"><span class="rd-ico" aria-hidden="true">⤓</span>Bộ đề PDF bám sát danh mục</h2></div><div class="rd-card-body">' . implode( '', $rows ) . '<p class="rd-small rd-muted">Mỗi bộ gồm đề 2 phần của cấp học; phiếu tô và đáp án tách theo phần.</p></div></section>';
+}

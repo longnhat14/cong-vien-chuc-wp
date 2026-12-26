@@ -328,6 +328,10 @@ if ( $is_open && '' === $deadline ) {
 	$st_class = 'is-off';
 }
 
+// 26/12/2026: bản xem trước bố cục 4 tab (?bo-cuc=moi) không cho máy tìm kiếm lập chỉ mục.
+if ( function_exists( 'cvc_rd_preview_on' ) && cvc_rd_preview_on() ) {
+	add_filter( 'wp_robots', static fn ( $r ) => array_merge( (array) $r, array( 'noindex' => true, 'nofollow' => true ) ) );
+}
 get_header();
 ?>
 <main id="main" class="rd<?php echo 'position' === $rd_mode ? ' is-position' : ''; ?>" data-rd-slug="<?php echo esc_attr( $slug ); ?>" data-rd-id="<?php echo (int) $rid; ?>">
@@ -1214,7 +1218,25 @@ get_header();
 	<?php
 	$rd_cut( 'rest' );
 	ob_end_clean();
-	cvc_rd_print_column( $rd_blk, $rd_phase, $rd_pick, $study_plan, $is_open );
+	if ( function_exists( 'cvc_rd_preview_on' ) && cvc_rd_preview_on() ) {
+		$rd_hub = $rd_has_official && ! $rd_essay ? cvc_rd_hub_build( $study_plan ) : array();
+		cvc_rd_print_tabs(
+			$rd_blk,
+			array(
+				'hub'          => $rd_hub,
+				'phase'        => $rd_phase,
+				'rid'          => (int) $rid,
+				'personal'     => $personal,
+				'gen_sets'     => $gen_sets,
+				'has_official' => (bool) $rd_has_official,
+				'status'       => $status,
+				'schedule'     => (array) ( $details['schedule'] ?? array() ),
+				'pdf_html'     => $rd_hub ? cvc_rd_hub_pdf_html( $study_plan, (int) $rid ) : '',
+			)
+		);
+	} else {
+		cvc_rd_print_column( $rd_blk, $rd_phase, $rd_pick, $study_plan, $is_open );
+	}
 	?>
 	</div><!-- /.rd-col -->
 

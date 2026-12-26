@@ -97,7 +97,8 @@ require_once __DIR__ . '/inc/exam-result.php';
 require_once __DIR__ . '/inc/career.php';
 require_once __DIR__ . '/inc/conquest.php';
 require_once __DIR__ . '/inc/recruitment-detail.php';
-require_once __DIR__ . '/inc/recruitment-nav.php'; // 26/12/2026: giai đoạn ôn, menu dính, chọn vị trí một lần
+require_once __DIR__ . '/inc/recruitment-nav.php';
+require_once __DIR__ . '/inc/recruitment-hub.php'; // 26/12/2026: giai đoạn ôn, menu dính, chọn vị trí một lần
 require_once __DIR__ . '/inc/rec-open-index.php'; // Danh sách gọn tin còn hạn - liên kết nội bộ (19/12/2026)
 require_once __DIR__ . '/inc/season-blog.php'; // Blog theo mùa thi - tự viết, tự đăng (19/12/2026)
 require_once __DIR__ . '/inc/legal-catalog.php';
