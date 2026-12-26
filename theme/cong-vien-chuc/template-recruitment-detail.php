@@ -328,10 +328,6 @@ if ( $is_open && '' === $deadline ) {
 	$st_class = 'is-off';
 }
 
-// 26/12/2026: bản xem trước bố cục 4 tab (?bo-cuc=moi) không cho máy tìm kiếm lập chỉ mục.
-if ( function_exists( 'cvc_rd_preview_on' ) && cvc_rd_preview_on() ) {
-	add_filter( 'wp_robots', static fn ( $r ) => array_merge( (array) $r, array( 'noindex' => true, 'nofollow' => true ) ) );
-}
 get_header();
 ?>
 <main id="main" class="rd<?php echo 'position' === $rd_mode ? ' is-position' : ''; ?>" data-rd-slug="<?php echo esc_attr( $slug ); ?>" data-rd-id="<?php echo (int) $rid; ?>">
@@ -396,7 +392,7 @@ get_header();
 			<?php
 			// 19/12/2026: lối vào nhanh đề kiến thức chung (đo: có xem nhưng gần như không ai làm vì khối đề nằm cuối trang).
 			$rd_ktc = array_values( array_filter( $gen_sets, static fn ( $e ) => (bool) preg_match( '/^GEN-KT(?:C|CC|VC)-\d+$/', (string) ( $e['code'] ?? '' ) ) && 'reference' !== ( $e['link_type'] ?? '' ) ) );
-			if ( $rd_ktc && ! ( function_exists( 'cvc_rd_preview_on' ) && cvc_rd_preview_on() ) ) :
+			if ( false && $rd_ktc ) : // 26/12/2026: đề ôn tập chung gom vào một thẻ trong tab Ôn thi
 				?>
 				<a class="rd-btn is-white is-lg" href="#de-on-tap-chung" data-cvc-go="rd-hero-ktc">✎ <?php echo (int) count( $rd_ktc ); ?> đề kiến thức chung · miễn phí</a>
 			<?php endif; ?>
@@ -413,7 +409,7 @@ get_header();
 					<button type="submit" class="rd-btn is-ghost" title="Email nhắc khi còn 3 ngày hết hạn nộp hồ sơ; thông báo khi hội đồng có văn bản mới">☆ Lưu tin · nhắc hạn nộp hồ sơ</button>
 				</form>
 			<?php endif; ?>
-			<?php if ( ! ( $rd_exam_stage && function_exists( 'cvc_rd_preview_on' ) && cvc_rd_preview_on() ) ) : ?>
+			<?php if ( ! $rd_exam_stage ) : ?>
 			<p class="rd-hero-note"><?php echo $rd_exam_stage ? 'Đã nộp hồ sơ? Ôn tiếp theo vòng đang thi ở ngay bên dưới.' : ( $can_cq ? 'Miễn phí: lộ trình ôn theo văn bản của kỳ thi, đề gắn với tin này, tiến độ sẵn sàng và báo ngay khi hội đồng có thông báo mới.' : 'Đợt tuyển dụng đã kết thúc — trang được giữ lại để tham khảo.' ); ?></p>
 			<?php endif; ?>
 		</div>
@@ -463,13 +459,8 @@ get_header();
 			<b><?php echo esc_html( 'result' === $stage ? 'Đợt tuyển dụng đã có kết quả.' : 'Đã hết hạn nhận phiếu đăng ký — đợt tuyển dụng đang được tổ chức.' ); ?></b>
 			<span>Theo dõi danh sách, triệu tập, tài liệu ôn tập, lịch thi và kết quả ở mục <a href="#van-ban-dot">Văn bản của đợt tuyển</a>.</span>
 		</div>
-	<?php elseif ( $rd_exam_stage && function_exists( 'cvc_rd_preview_on' ) && cvc_rd_preview_on() ) : ?>
-		<p class="rd-prev-nothd">Chưa nộp hồ sơ? <a href="<?php echo esc_url( add_query_arg( 'con-han', 1, cvc_positions_url() ) ); ?>">Xem vị trí đang nhận hồ sơ →</a></p>
 	<?php elseif ( $rd_exam_stage ) : ?>
-		<div class="rd-banner is-mid">
-			<b>Đã hết hạn nộp hồ sơ, kỳ thi đang diễn ra.</b>
-			<span>Người đã nộp hồ sơ ôn tiếp ở mục <a href="#<?php echo esc_attr( (string) ( $rd_phase['rounds'][ $rd_phase['current'] ]['anchor'] ?? 'on-vong-1' ) ); ?>"><?php echo esc_html( (string) ( $rd_phase['rounds'][ $rd_phase['current'] ]['label'] ?? 'Ôn thi' ) ); ?></a>. Chưa nộp: <a href="<?php echo esc_url( add_query_arg( 'con-han', 1, cvc_positions_url() ) ); ?>">xem vị trí đang nhận hồ sơ →</a></span>
-		</div>
+		<p class="rd-prev-nothd">Chưa nộp hồ sơ? <a href="<?php echo esc_url( add_query_arg( 'con-han', 1, cvc_positions_url() ) ); ?>">Xem vị trí đang nhận hồ sơ →</a></p>
 	<?php elseif ( ! $is_open ) : ?>
 		<div class="rd-banner is-off">
 			<b><?php echo 'expired' === $status ? 'Đợt tuyển dụng này đã hết hạn.' : 'Đã quá hạn nộp hồ sơ của đợt tuyển dụng này.'; ?></b>
@@ -1222,25 +1213,25 @@ get_header();
 	<?php
 	$rd_cut( 'rest' );
 	ob_end_clean();
-	if ( function_exists( 'cvc_rd_preview_on' ) && cvc_rd_preview_on() ) {
-		$rd_hub = $rd_has_official && ! $rd_essay ? cvc_rd_hub_build( $study_plan ) : array();
-		cvc_rd_print_tabs(
-			$rd_blk,
-			array(
-				'hub'          => $rd_hub,
-				'phase'        => $rd_phase,
-				'rid'          => (int) $rid,
-				'personal'     => $personal,
-				'gen_sets'     => $gen_sets,
-				'has_official' => (bool) $rd_has_official,
-				'status'       => $status,
-				'schedule'     => (array) ( $details['schedule'] ?? array() ),
-				'pdf_html'     => $rd_hub ? cvc_rd_hub_pdf_html( $study_plan, (int) $rid ) : '',
-			)
-		);
-	} else {
-		cvc_rd_print_column( $rd_blk, $rd_phase, $rd_pick, $study_plan, $is_open );
-	}
+	// 26/12/2026: một bố cục cho mọi tin (4 tab). Khối nào tin không có dữ liệu thì không in.
+	$rd_hub = $rd_has_official && ! $rd_essay ? cvc_rd_hub_build( $study_plan ) : array();
+	cvc_rd_print_tabs(
+		$rd_blk,
+		array(
+			'hub'          => $rd_hub,
+			'phase'        => $rd_phase,
+			'rid'          => (int) $rid,
+			'personal'     => $personal,
+			'gen_sets'     => $gen_sets,
+			'has_official' => (bool) $rd_has_official,
+			'status'       => $status,
+			'schedule'     => (array) ( $details['schedule'] ?? array() ),
+			'pdf_html'     => $rd_hub ? cvc_rd_hub_pdf_html( $study_plan, (int) $rid ) : '',
+			'pick'         => $rd_pick,
+			'plan'         => (array) $study_plan,
+			'type'         => (string) ( $recruitment['recruitment_type'] ?? '' ),
+		)
+	);
 	?>
 	</div><!-- /.rd-col -->
 
