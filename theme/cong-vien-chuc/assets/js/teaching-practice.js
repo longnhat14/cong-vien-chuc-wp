@@ -254,7 +254,7 @@
 		$('#tp-again').addEventListener('click', function () { drawSet(po, ''); }); $('#tp-back').addEventListener('click', renderSetup);
 		$('#tp-start').addEventListener('click', function () {
 			// Nội dung Câu 2 (chữ trong ngoặc sau "nội dung" / "hoạt động"); mục tiêu điền sẵn từ "Yêu cầu cần đạt" / "Kết quả mong đợi" mà đề đã in.
-			var mq = /(?:nội dung|hoạt động|chủ đề|bài)[^'"“‘]{0,40}['"“‘]([^'"”’]{3,140})['"”’]/i.exec(c2t), mq2 = !mq && /nội dung\s*:\s*([^.;(]{3,140}(?:\([^)]{1,40}\))?)/i.exec(c2t), topic = mq ? mq[1] : (mq2 ? mq2[1].trim() : c2t.replace(/^(anh\/chị|thí sinh)\s+hãy\s+/i, '').slice(0, 140));
+			var mq = /(?:nội dung|hoạt động|chủ đề|bài)[^'"“‘]{0,40}['"“‘]([^'"”’]{3,140})['"”’]/i.exec(c2t), mq2 = !mq && /nội dung[^:.]{0,40}:\s*([^.;(]{3,140}(?:\([^)]{1,80}\))?)/i.exec(c2t), topic = mq ? mq[1] : (mq2 ? mq2[1].trim() : c2t.replace(/^(anh\/chị|thí sinh)\s+hãy\s+/i, '').slice(0, 140));
 			var my = /(?:yêu cầu cần đạt|kết quả mong đợi)[^:]{0,40}:\s*(.+?)(?:\.\s*(?:Anh\/chị|Thí sinh|Yêu cầu)|$)/i.exec(c2t);
 			var mt = my ? my[1].split(/;\s*/).map(function (x) { x = x.trim().replace(/[.;]+$/, ''); return x ? x.charAt(0).toUpperCase() + x.slice(1) : ''; }).filter(Boolean).slice(0, 3).join('\n') : '';
 			P = { set: d, bai: 'Đề thi giảng số ' + d.variant + ' – ' + po.title, topic: topic, yccd: [], muctieu: mt, c1: '', c3: '', pcnl: '', dodung: '', nls: '', acts: [{}, {}, {}, {}] };
