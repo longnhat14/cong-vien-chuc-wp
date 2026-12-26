@@ -105,7 +105,7 @@ function cvc_rd_render_essay_syllabus( array $plan, array $recruitment ): void {
 				<?php if ( ! empty( $syl['source_url'] ) ) : ?> <a href="<?php echo esc_url( (string) $syl['source_url'] ); ?>" target="_blank" rel="noopener nofollow">Văn bản gốc ↗</a><?php endif; ?>
 			</p>
 
-			<?php if ( ! empty( $fmt['round_1_guide'] ) && is_array( $fmt['round_1_guide'] ) ) { cvc_rd_render_round1_guide( (array) $fmt['round_1_guide'] ); } ?>
+			<?php if ( ! empty( $fmt['round_1_guide'] ) && is_array( $fmt['round_1_guide'] ) ) { cvc_rd_render_round1_guide( (array) $fmt['round_1_guide'], ! empty( $recruitment['is_open'] ) ); } ?>
 
 			<?php if ( $groups ) : ?>
 				<div class="rd-block">
@@ -226,7 +226,8 @@ function cvc_rd_render_essay_syllabus( array $plan, array $recruitment ): void {
  * 25/12/2026: hồ sơ vòng 1 cho kỳ xét tuyển (vòng 1 kiểm tra Phiếu): điều kiện chung, trình độ theo vị trí, nguyên tắc trình độ,
  * nguyện vọng, nộp Phiếu, người không được dự tuyển, điểm ưu tiên (tự kiểm tra: chỉ cộng mức cao nhất). Nội dung chép từ thông báo (API).
  */
-function cvc_rd_render_round1_guide( array $g ): void {
+function cvc_rd_render_round1_guide( array $g, bool $is_open = true ): void {
+	$op = $is_open ? ' open' : ''; // 26/12/2026 (Claude): hết hạn nộp Phiếu -> các mục thu gọn (trang ngắn hơn)
 	$pri  = array_values( array_filter( (array) ( $g['priority'] ?? array() ), static fn ( $p ) => is_array( $p ) && isset( $p['points'] ) ) );
 	$fmtp = static fn ( $v ) => str_replace( '.', ',', (string) ( 0.0 === fmod( (float) $v, 1.0 ) ? (int) $v : (float) $v ) );
 	?>
@@ -235,12 +236,12 @@ function cvc_rd_render_round1_guide( array $g ): void {
 		<p class="rd-small rd-muted">Vòng 1 không thi: Hội đồng kiểm tra điều kiện, tiêu chuẩn ghi trong Phiếu đăng ký. Phiếu sai điều kiện hoặc thiếu thông tin là mất quyền dự vòng 2.<?php echo ! empty( $g['basis'] ) ? ' Căn cứ: ' . esc_html( (string) $g['basis'] ) . '.' : ''; ?></p>
 		<?php if ( ! empty( $g['deadline_note'] ) ) : ?><p class="rd-small"><b>Thời hạn:</b> <?php echo esc_html( (string) $g['deadline_note'] ); ?></p><?php endif; ?>
 		<?php if ( ! empty( $g['general'] ) ) : ?>
-			<details class="rd-r1g-d" open><summary><b>Điều kiện chung</b></summary>
+			<details class="rd-r1g-d"<?php echo $op; ?>><summary><b>Điều kiện chung</b></summary>
 				<ul class="rd-r1g-check"><?php foreach ( (array) $g['general'] as $i => $t ) : ?><li><label><input type="checkbox" id="r1g-gen-<?php echo (int) $i; ?>"> <?php echo esc_html( (string) $t ); ?></label></li><?php endforeach; ?></ul>
 			</details>
 		<?php endif; ?>
 		<?php if ( ! empty( $g['positions'] ) ) : ?>
-			<details class="rd-r1g-d" open><summary><b>Trình độ theo vị trí</b></summary>
+			<details class="rd-r1g-d"<?php echo $op; ?>><summary><b>Trình độ theo vị trí</b></summary>
 				<div class="rd-r1g-tbl"><table><thead><tr><th>Vị trí</th><th>Văn bằng, chứng chỉ cần có</th></tr></thead><tbody>
 					<?php foreach ( (array) $g['positions'] as $p ) : ?>
 						<tr><td><?php echo esc_html( (string) ( $p['name'] ?? '' ) ); ?><?php echo ! empty( $p['college'] ) ? ' <small class="rd-r1g-cd">từ cao đẳng *</small>' : ''; ?></td><td><?php echo esc_html( (string) ( $p['degree'] ?? '' ) ); ?></td></tr>
@@ -261,7 +262,7 @@ function cvc_rd_render_round1_guide( array $g ): void {
 			</details>
 		<?php endif; ?>
 		<?php if ( $pri ) : ?>
-			<details class="rd-r1g-d" open><summary><b>Điểm ưu tiên cộng vào vòng 2 – bạn được cộng bao nhiêu?</b></summary>
+			<details class="rd-r1g-d"<?php echo $op; ?>><summary><b>Điểm ưu tiên cộng vào vòng 2 – bạn được cộng bao nhiêu?</b></summary>
 				<p class="rd-small rd-muted">Đánh dấu các diện bạn thuộc. Thuộc nhiều diện chỉ được cộng mức cao nhất.</p>
 				<ul class="rd-r1g-check rd-r1g-pri">
 					<?php foreach ( $pri as $i => $p ) : ?>
