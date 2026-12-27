@@ -643,6 +643,8 @@ function cvc_rd_print_tabs( array $b, array $c ): void {
 	// ÔN THI.
 	$open( 'on-thi' );
 	if ( $hub ) {
+		// 27/12/2026 (Claude): khối danh mục cũ (#danh-muc-on-tap) không in khi có hub, nhưng email danh mục, menu và trang bộ đề PDF vẫn trỏ tới neo này -> đặt neo ngay trên hub.
+		echo '<span id="danh-muc-on-tap" class="rd-anchor" aria-hidden="true"></span>';
 		cvc_rd_render_hub( $hub, $phase, $rid, $kw );
 	} else {
 		if ( function_exists( 'cvc_rd_render_pos_picker' ) ) {

@@ -417,11 +417,7 @@ function cvc_rd_render_official_syllabus( array $plan, array $recruitment ): voi
 				<div class="rd-block">
 					<h3>Thi thử 2 phần liền nhau <span class="rd-tag is-ok">Như thi thật</span></h3>
 					<p class="rd-small rd-muted">Làm Phần I và Phần II trong một lượt, một đồng hồ. Kết quả chấm riêng từng phần – mỗi phần cần đúng từ 50% số câu mới đạt.</p>
-					<div class="rd-linkgrid">
-						<?php foreach ( $full as $e ) : ?>
-							<a href="<?php echo esc_url( cvc_exam_url( (string) ( $e['slug'] ?? '' ) ) ); ?>"><b><?php echo esc_html( (string) preg_replace( '/\s·\s[^·]*$/u', '', (string) ( $e['title'] ?? '' ) ) ); ?></b><small><?php echo esc_html( (int) ( $e['total_questions'] ?? 0 ) . ' câu · ' . (int) ( $e['duration_minutes'] ?? 0 ) . ' phút' ); ?></small></a>
-						<?php endforeach; ?>
-					</div>
+					<?php echo cvc_rd_exam_tiles( (array) $full, '', static fn ( $e ) => (string) preg_replace( '/\s·\s[^·]*$/u', '', (string) ( $e['title'] ?? '' ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput -- 27/12/2026: ô đề chung ?>
 				</div>
 			<?php endif; ?>
 		<?php
@@ -477,11 +473,7 @@ function cvc_rd_render_official_syllabus( array $plan, array $recruitment ): voi
 			<div class="rd-block">
 				<h3><?php echo esc_html( $lang ? 'Phần I – Kiến thức chung' : 'Vòng 1 – Kiến thức chung' ); ?> <span class="rd-tag is-ok">Bám sát danh mục</span></h3>
 				<?php if ( $exams1 ) : ?>
-					<div class="rd-linkgrid">
-						<?php foreach ( $exams1 as $e ) : ?>
-							<a href="<?php echo esc_url( cvc_exam_url( (string) ( $e['slug'] ?? '' ) ) ); ?>"><b><?php echo esc_html( (string) preg_replace( '/\s·\s[^·]*$/u', '', (string) ( $e['title'] ?? '' ) ) ); ?></b><small><?php echo esc_html( (int) ( $e['total_questions'] ?? 0 ) . ' câu · ' . (int) ( $e['duration_minutes'] ?? 0 ) . ' phút' ); ?></small></a>
-						<?php endforeach; ?>
-					</div>
+					<?php echo cvc_rd_exam_tiles( (array) $exams1, '', static fn ( $e ) => (string) preg_replace( '/\s·\s[^·]*$/u', '', (string) ( $e['title'] ?? '' ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput -- 27/12/2026: ô đề chung ?>
 				<?php else : ?>
 					<p class="rd-callout is-plain"><span aria-hidden="true">⏳</span>Đang soạn câu hỏi cho các văn bản còn thiếu – đề bám sát danh mục sẽ xuất hiện tại đây, thường trong vài giờ.</p>
 				<?php endif; ?>
@@ -512,13 +504,15 @@ function cvc_rd_render_official_syllabus( array $plan, array $recruitment ): voi
 							<summary><?php echo esc_html( (string) ( $pos['title'] ?? '' ) ); ?></summary>
 							<?php if ( ! empty( $pos['banks'] ) ) : ?><p class="rd-small rd-muted"><?php echo esc_html( 'Phần II ngoại ngữ của vị trí này: ' . implode( ' hoặc ', array_column( (array) $pos['banks'], 'label' ) ) . '.' ); ?></p><?php endif; ?>
 							<?php if ( ! empty( $pos['exams'] ) ) : ?>
-								<div class="rd-linkgrid">
-									<?php foreach ( (array) $pos['exams'] as $e ) : ?>
-										<a href="<?php echo esc_url( cvc_exam_url( (string) ( $e['slug'] ?? '' ) ) ); ?>"><b><?php echo esc_html( 'Phần I (Đề ' . ( preg_match( '/\(Đề (\d+)\)/u', (string) ( $e['title'] ?? '' ), $m ) ? $m[1] : '' ) . ')' ); ?></b><small><?php echo esc_html( (int) ( $e['total_questions'] ?? 0 ) . ' câu · ' . (int) ( $e['duration_minutes'] ?? 0 ) . ' phút' ); ?></small></a>
+								<?php $bl = array_column( (array) ( $pos['banks'] ?? array() ), 'label', 'bank' ); ?>
+								<div class="rd-linkgrid rd-pick2-tiles">
+									<?php foreach ( array_values( (array) $pos['exams'] ) as $ei => $e ) : ?>
+										<?php $dn = preg_match( '/\(Đề (\d+)\)/u', (string) ( $e['title'] ?? '' ), $m ) ? (int) $m[1] : $ei + 1; ?>
+										<?php echo cvc_rd_exam_tile( cvc_exam_url( (string) ( $e['slug'] ?? '' ) ), 'Phần I (Đề ' . $dn . ')', (int) ( $e['total_questions'] ?? 0 ) . ' câu · ' . (int) ( $e['duration_minutes'] ?? 0 ) . ' phút', $ei, 'exam', $dn, (string) ( $e['title'] ?? '' ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 									<?php endforeach; ?>
-									<?php $bl = array_column( (array) ( $pos['banks'] ?? array() ), 'label', 'bank' ); ?>
-									<?php foreach ( (array) ( $pos['full_exams'] ?? array() ) as $e ) : ?>
-										<a href="<?php echo esc_url( cvc_exam_url( (string) ( $e['slug'] ?? '' ) ) ); ?>"><b><?php echo esc_html( '2 phần · ' . (string) ( $bl[ (string) ( $e['bank'] ?? '' ) ] ?? 'Ngoại ngữ' ) . ( preg_match( '/\(Đề (\d+)\)/u', (string) ( $e['title'] ?? '' ), $m2 ) ? ' (Đề ' . $m2[1] . ')' : '' ) ); ?></b><small><?php echo esc_html( (int) ( $e['total_questions'] ?? 0 ) . ' câu · ' . (int) ( $e['duration_minutes'] ?? 0 ) . ' phút · như thi thật' ); ?></small></a>
+									<?php foreach ( array_values( (array) ( $pos['full_exams'] ?? array() ) ) as $ei => $e ) : ?>
+										<?php $dn = preg_match( '/\(Đề (\d+)\)/u', (string) ( $e['title'] ?? '' ), $m2 ) ? (int) $m2[1] : $ei + 1; ?>
+										<?php echo cvc_rd_exam_tile( cvc_exam_url( (string) ( $e['slug'] ?? '' ) ), '2 phần · ' . (string) ( $bl[ (string) ( $e['bank'] ?? '' ) ] ?? 'Ngoại ngữ' ) . ' (Đề ' . $dn . ')', (int) ( $e['total_questions'] ?? 0 ) . ' câu · ' . (int) ( $e['duration_minutes'] ?? 0 ) . ' phút · như thi thật', $ei, 'exam', $dn, (string) ( $e['title'] ?? '' ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 									<?php endforeach; ?>
 								</div>
 							<?php endif; ?>
@@ -547,11 +541,7 @@ function cvc_rd_render_official_syllabus( array $plan, array $recruitment ): voi
 							<div class="rd-syl-bank">
 								<h4><?php echo esc_html( (string) ( $bk['label'] ?? '' ) ); ?><?php if ( ! empty( $bk['scope'] ) ) : ?> <small class="rd-muted"><?php echo esc_html( '– cấp ' . implode( ', ', (array) $bk['scope'] ) ); ?></small><?php endif; ?></h4>
 								<?php if ( ! empty( $bk['exams'] ) ) : ?>
-									<div class="rd-linkgrid">
-										<?php foreach ( (array) $bk['exams'] as $e ) : ?>
-											<a href="<?php echo esc_url( cvc_exam_url( (string) ( $e['slug'] ?? '' ) ) ); ?>"><b><?php echo esc_html( (string) preg_replace( '/^Đề thi thử Phần II – |\s·\s[^·]*$/u', '', (string) ( $e['title'] ?? '' ) ) ); ?></b><small><?php echo esc_html( (int) ( $e['total_questions'] ?? 0 ) . ' câu · ' . (int) ( $e['duration_minutes'] ?? 0 ) . ' phút' ); ?></small></a>
-										<?php endforeach; ?>
-									</div>
+									<?php echo cvc_rd_exam_tiles( (array) $bk['exams'], '', static fn ( $e ) => (string) preg_replace( '/^Đề thi thử Phần II – |\s·\s[^·]*$/u', '', (string) ( $e['title'] ?? '' ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 								<?php else : ?>
 									<p class="rd-callout is-plain"><span aria-hidden="true">⏳</span><?php echo esc_html( 'Đang soạn kho câu ' . (string) ( $bk['label'] ?? '' ) . ' theo các chủ đề trong danh mục – đề sẽ xuất hiện khi đủ câu đã kiểm tra chéo.' ); ?></p>
 								<?php endif; ?>
@@ -560,11 +550,7 @@ function cvc_rd_render_official_syllabus( array $plan, array $recruitment ): voi
 					<?php else : ?>
 					<h3>Phần II – <?php echo esc_html( (string) ( $lang['name'] ?? 'Ngoại ngữ' ) ); ?> <?php if ( preg_match( '/A2|Bậc 2/u', (string) ( $lang['level'] ?? '' ) ) ) : ?><span class="rd-tag is-ok">Bậc 2 (A2)</span><?php endif; ?></h3>
 						<?php if ( $exams2 ) : ?>
-							<div class="rd-linkgrid">
-								<?php foreach ( $exams2 as $e ) : ?>
-									<a href="<?php echo esc_url( cvc_exam_url( (string) ( $e['slug'] ?? '' ) ) ); ?>"><b><?php echo esc_html( (string) preg_replace( '/\s·\s[^·]*$/u', '', (string) ( $e['title'] ?? '' ) ) ); ?></b><small><?php echo esc_html( (int) ( $e['total_questions'] ?? 0 ) . ' câu · ' . (int) ( $e['duration_minutes'] ?? 0 ) . ' phút' ); ?></small></a>
-								<?php endforeach; ?>
-							</div>
+							<?php echo cvc_rd_exam_tiles( (array) $exams2, '', static fn ( $e ) => (string) preg_replace( '/\s·\s[^·]*$/u', '', (string) ( $e['title'] ?? '' ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput -- 27/12/2026: ô đề chung ?>
 						<?php else : ?>
 							<p class="rd-callout is-plain"><span aria-hidden="true">⏳</span>Đang soạn kho câu tiếng Anh A2 theo đúng các chủ đề dưới đây – đề Phần II sẽ xuất hiện khi đủ câu đã kiểm tra.</p>
 						<?php endif; ?>

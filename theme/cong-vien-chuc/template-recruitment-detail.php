@@ -1166,10 +1166,9 @@ get_header();
 				<p class="rd-muted">Tổng hợp từ đề thi, môn thi, chủ đề và văn bản đang gắn với đợt tuyển dụng trong hệ thống.</p>
 				<?php if ( $exams ) : ?>
 					<div class="rd-block"><h3><?php echo $personal ? 'Đề luyện chung (tham khảo thêm)' : 'Đề luyện chung – chưa riêng cho tin này'; ?></h3>
-						<div class="rd-linkgrid">
-							<?php foreach ( $exams as $exam ) : ?>
-								<a href="<?php echo esc_url( cvc_exam_url( (string) ( $exam['slug'] ?? '' ) ) ); ?>"><b><?php echo esc_html( (string) ( $exam['title'] ?? '' ) ); ?></b>
-									<small><?php echo esc_html( implode( ' · ', array_filter( array( ! empty( $exam['total_questions'] ) ? (int) $exam['total_questions'] . ' câu' : null, ! empty( $exam['duration_minutes'] ) ? (int) $exam['duration_minutes'] . ' phút' : null, ! empty( $exam['exam_stage'] ) ? cvc_exam_stage_label( (string) $exam['exam_stage'] ) : null ) ) ) ); ?></small></a>
+						<div class="rd-linkgrid rd-pick2-tiles">
+							<?php foreach ( array_values( $exams ) as $ei => $exam ) : ?>
+								<?php echo cvc_rd_exam_tile( cvc_exam_url( (string) ( $exam['slug'] ?? '' ) ), (string) ( $exam['title'] ?? '' ), implode( ' · ', array_filter( array( ! empty( $exam['total_questions'] ) ? (int) $exam['total_questions'] . ' câu' : null, ! empty( $exam['duration_minutes'] ) ? (int) $exam['duration_minutes'] . ' phút' : null, ! empty( $exam['exam_stage'] ) ? cvc_exam_stage_label( (string) $exam['exam_stage'] ) : null ) ) ), $ei ); // phpcs:ignore WordPress.Security.EscapeOutput -- 27/12/2026: ô đề chung ?>
 							<?php endforeach; ?>
 						</div>
 					</div>
