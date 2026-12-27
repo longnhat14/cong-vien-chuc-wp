@@ -36,6 +36,14 @@ if ( ! $ref ) {
 	WP_CLI::error( "Không thấy đúng 1 bài tham chiếu đã đăng: {$m['ref_slug']}. Không ghi gì." );
 }
 $cats = wp_get_post_categories( $ref->ID );
+if ( ! empty( $m['cat_slug'] ) ) { // chuyên mục riêng cho bài (nếu có), thay chuyên mục bài tham chiếu
+	$t = get_category_by_slug( (string) $m['cat_slug'] );
+	if ( ! $t ) {
+		WP_CLI::error( "Không thấy chuyên mục {$m['cat_slug']}. Không ghi gì." );
+	}
+	$cats = array( (int) $t->term_id );
+	echo "Chuyên mục bài: {$t->name} (#{$t->term_id})\n";
+}
 echo "Bài tham chiếu: #{$ref->ID}, chuyên mục " . implode( ', ', array_map( static fn( $c ) => get_cat_name( $c ) . " ($c)", $cats ) ) . ', tác giả #' . $ref->post_author . ' (' . get_the_author_meta( 'display_name', $ref->post_author ) . ")\n";
 
 if ( 'xem' === $mode ) {
@@ -170,7 +178,7 @@ if ( is_wp_error( $r ) ) {
 if ( ! empty( $m['featured'] ) && ! empty( $imgs[ (int) $m['featured'] ] ) ) {
 	set_post_thumbnail( $pid, $imgs[ (int) $m['featured'] ] );
 }
-update_post_meta( $pid, 'rank_math_title', $m['seo_title'] . ' %sep% %sitename%' );
+update_post_meta( $pid, 'rank_math_title', $m['seo_title'] ); // như bài tham chiếu: theme tự nối tên thương hiệu
 update_post_meta( $pid, 'rank_math_description', $m['seo_desc'] );
 update_post_meta( $pid, 'rank_math_focus_keyword', $m['focus_kw'] );
 clean_post_cache( $pid );
