@@ -113,6 +113,9 @@ get_header();
 			<?php $me = (array) $cvc_mt_me; $sel = (array) ( $me['subjects'] ?? array() ); $lv = (array) ( $me['levels'] ?? array() ); ?>
 			<?php
 			$role = 'thu_khoa' === ( $me['role'] ?? '' ) || ( null === $cvc_mt_me && 'thu-khoa' === sanitize_key( (string) ( $_GET['vai-tro'] ?? '' ) ) ) ? 'thu_khoa' : 'giao_vien'; // phpcs:ignore WordPress.Security.NonceVerification
+			if ( 'chuyen_gia_qlda' === ( $me['role'] ?? '' ) || ( null === $cvc_mt_me && 'chuyen-gia-qlda' === sanitize_key( (string) ( $_GET['vai-tro'] ?? '' ) ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+				$role = 'chuyen_gia_qlda'; // 27/12/2026
+			}
 			$ach  = (array) ( $me['achievement'] ?? array() );
 			$v1p  = (array) ( $cvc_mt_t['v1_parts'] ?? array( 'kien-thuc-chung' => 'Kiến thức chung', 'chuyen-nganh' => 'Kiến thức chuyên ngành', 'ngoai-ngu' => 'Ngoại ngữ', 'tin-hoc' => 'Tin học' ) );
 			$cmts = array(
@@ -130,11 +133,12 @@ get_header();
 					<div class="mt-chips">
 						<label class="mt-chip"><input type="radio" name="role" value="giao_vien" <?php checked( 'giao_vien' === $role ); ?>> Giáo viên góp ý giảng dạy</label>
 						<label class="mt-chip"><input type="radio" name="role" value="thu_khoa" <?php checked( 'thu_khoa' === $role ); ?>> Thủ khoa / Điểm cao vòng 1 – hướng dẫn ôn vòng 1</label>
+						<label class="mt-chip"><input type="radio" name="role" value="chuyen_gia_qlda" <?php checked( 'chuyen_gia_qlda' === $role ); ?>> Chuyên gia Quản lý dự án đầu tư xây dựng – chấm bài, phỏng vấn thử</label>
 					</div>
 				</fieldset>
 				<div class="mt-row">
 					<label for="mt-name">Họ và tên <input id="mt-name" type="text" name="full_name" required minlength="4" maxlength="150" value="<?php echo esc_attr( (string) ( $me['full_name'] ?? '' ) ); ?>"></label>
-					<label for="mt-mail">Email Google <span data-role-only="giao_vien">(nhận quyền xem video)</span><span data-role-only="thu_khoa">(không bắt buộc)</span> <input id="mt-mail" type="email" name="google_email" maxlength="190" placeholder="ten@gmail.com" value="<?php echo esc_attr( (string) ( $me['google_email'] ?? '' ) ); ?>" data-req-role="giao_vien"></label>
+					<label for="mt-mail">Email Google <span data-role-only="giao_vien">(nhận quyền xem video)</span><span data-role-only="thu_khoa">(không bắt buộc)</span><span data-role-only="chuyen_gia_qlda">(không bắt buộc)</span> <input id="mt-mail" type="email" name="google_email" maxlength="190" placeholder="ten@gmail.com" value="<?php echo esc_attr( (string) ( $me['google_email'] ?? '' ) ); ?>" data-req-role="giao_vien"></label>
 				</div>
 
 				<div class="mt-role" data-role="giao_vien">
@@ -179,6 +183,24 @@ get_header();
 					<p class="mt-hint">Thủ khoa xác định theo điểm vòng 2 trong chỉ tiêu của vị trí việc làm (Nghị định 259/2026/NĐ-CP, Điều 12); chỉ nhận kết quả trong 24 tháng gần nhất. Danh hiệu hiển thị kèm kỳ thi, năm, vị trí và số người dự thi.</p>
 				</div>
 
+				<div class="mt-role" data-role="chuyen_gia_qlda">
+					<?php $cvc_ex_f = array( 'ban_qlda' => 'Ban quản lý dự án', 'tu_van_qlda' => 'Tư vấn quản lý dự án', 'tu_van_giam_sat' => 'Tư vấn giám sát', 'tham_dinh' => 'Thẩm định dự án / dự toán', 'khac' => 'Lĩnh vực đầu tư xây dựng khác' ); ?>
+					<div class="mt-row">
+						<label for="mt-xorg">Nơi công tác hiện tại hoặc gần nhất <input id="mt-xorg" type="text" name="organization" minlength="4" maxlength="255" placeholder="VD: Ban QLDA đầu tư xây dựng huyện X" value="<?php echo esc_attr( 'chuyen_gia_qlda' === $role ? (string) ( $me['organization'] ?? '' ) : '' ); ?>" data-req-role="chuyen_gia_qlda"></label>
+						<label for="mt-xyears">Số năm kinh nghiệm (từ 5) <input id="mt-xyears" type="number" name="years" min="5" max="50" value="<?php echo esc_attr( (string) ( $ach['years'] ?? '' ) ); ?>" data-req-role="chuyen_gia_qlda"></label>
+						<label for="mt-xfield">Lĩnh vực chính
+							<select id="mt-xfield" name="field" data-req-role="chuyen_gia_qlda"><?php foreach ( $cvc_ex_f as $k => $l ) : ?><option value="<?php echo esc_attr( $k ); ?>" <?php selected( ( $ach['field'] ?? 'ban_qlda' ) === $k ); ?>><?php echo esc_html( $l ); ?></option><?php endforeach; ?></select>
+						</label>
+						<label for="mt-xcert">Chứng chỉ hành nghề (nếu có) <input id="mt-xcert" type="text" name="cert" maxlength="255" placeholder="VD: Quản lý dự án hạng II, số …" value="<?php echo esc_attr( (string) ( $ach['cert'] ?? '' ) ); ?>"></label>
+					</div>
+					<fieldset><legend class="mt-hint">Việc bạn nhận</legend>
+						<div class="mt-chips"><?php foreach ( array( 'cham_bai' => 'Chấm bài viết chuyên ngành', 'phong_van' => 'Phỏng vấn thử', 'mot_mot' => 'Hướng dẫn 1-1' ) as $k => $l ) : ?><label class="mt-chip"><input type="checkbox" name="services[]" value="<?php echo esc_attr( $k ); ?>" <?php checked( null === $cvc_mt_me || in_array( $k, (array) ( $ach['services'] ?? array() ), true ) ); ?>> <?php echo esc_html( $l ); ?></label><?php endforeach; ?></div>
+					</fieldset>
+					<label for="mt-xreg">Địa phương bạn hiểu rõ (không bắt buộc) <input id="mt-xreg" type="text" name="regions" maxlength="255" placeholder="VD: Hà Nội, Thanh Hóa" value="<?php echo esc_attr( (string) ( $ach['regions'] ?? '' ) ); ?>"></label>
+					<label for="mt-xproof">Link hồ sơ năng lực / minh chứng (không bắt buộc) <input id="mt-xproof" type="url" name="proof_url" maxlength="500" placeholder="https://..." value="<?php echo esc_attr( 'chuyen_gia_qlda' === $role ? (string) ( $ach['proof_url'] ?? '' ) : '' ); ?>"></label>
+					<p class="mt-hint">Sau khi đối chiếu minh chứng, Công Viên Chức mời bạn chấm thử 2 bài mẫu và 1 buổi phỏng vấn thử, rồi gửi Thỏa thuận hợp tác. Không đang ở Hội đồng tuyển dụng, ban đề, ban chấm của kỳ thi mà người ôn sắp dự.</p>
+				</div>
+
 				<label for="mt-ev">Minh chứng (chỉ quản trị xem) <textarea id="mt-ev" name="evidence" rows="4" required minlength="20" maxlength="3000" placeholder="Giáo viên: trường, môn – cấp đang dạy, link trang giới thiệu giáo viên, số quyết định công nhận cốt cán. Thủ khoa: số thông báo kết quả, nơi công bố, ảnh chụp nếu chưa có link."><?php echo esc_textarea( (string) ( $me['evidence'] ?? '' ) ); ?></textarea></label>
 				<label for="mt-bio">Giới thiệu ngắn (người ôn thấy khi chọn) <textarea id="mt-bio" name="bio" rows="3" maxlength="2000"><?php echo esc_textarea( (string) ( $me['bio'] ?? '' ) ); ?></textarea></label>
 				<label for="mt-url" data-mt-url>Đường dẫn phòng họp cố định (Google Meet / Zoom) <input id="mt-url" type="url" name="meeting_url" maxlength="300" placeholder="https://meet.google.com/xxx-xxxx-xxx" value="<?php echo esc_attr( (string) ( $me['meeting_url'] ?? '' ) ); ?>"><span class="mt-hint">Chỉ người đã đặt lịch mới nhận được đường dẫn này.</span></label>
@@ -196,7 +218,7 @@ get_header();
 				f.querySelectorAll('[data-role]').forEach(function(el){var on=el.getAttribute('data-role')===r;el.hidden=!on;el.querySelectorAll('input,select,textarea').forEach(function(i){i.disabled=!on;});});
 				f.querySelectorAll('[data-role-only]').forEach(function(el){el.hidden=el.getAttribute('data-role-only')!==r;});
 				f.querySelectorAll('[data-req-role]').forEach(function(i){i.required=i.getAttribute('data-req-role')===r;});
-				var needUrl=r==='thu_khoa'||lv.checked;u.hidden=!needUrl;u.querySelector('input').required=needUrl;
+				var needUrl=r==='thu_khoa'||r==='chuyen_gia_qlda'||lv.checked;u.hidden=!needUrl;u.querySelector('input').required=needUrl;
 				var k=f.querySelector('#mt-kind'),tb=r==='thu_khoa'&&k&&k.value==='tieu_bieu';['mt-exam','mt-year','mt-pos'].forEach(function(id){var i=f.querySelector('#'+id);if(i){i.required=r==='thu_khoa'&&!tb;i.closest('label').hidden=tb;}});f.querySelector('#mt-ev').required=!tb;}
 			var kk=f.querySelector('#mt-kind');if(kk){kk.addEventListener('change',sync);}
 			f.querySelectorAll('input[name=role]').forEach(function(x){x.addEventListener('change',sync);});lv.addEventListener('change',sync);sync();

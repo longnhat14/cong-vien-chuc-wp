@@ -103,7 +103,7 @@ get_header();
 		<div class="pr-box"><h2>Công việc</h2><ul><?php foreach ( $cvc_pr_one['work'] as $w ) : ?><li><?php echo esc_html( $w ); ?></li><?php endforeach; ?></ul></div>
 		<div class="pr-box"><h2>Yêu cầu</h2><ul><?php foreach ( $cvc_pr_one['need'] as $w ) : ?><li><?php echo esc_html( $w ); ?></li><?php endforeach; ?></ul></div>
 		<div class="pr-box"><h2>Minh chứng cần có</h2><p style="margin:0"><?php echo esc_html( $cvc_pr_one['proof'] ); ?></p></div>
-		<p><a class="pr-btn" href="<?php echo esc_url( add_query_arg( 'vai-tro', 'giao_vien' === $cvc_pr_one['role'] ? 'giao-vien' : 'thu-khoa', function_exists( 'cvc_mt_url' ) ? cvc_mt_url() : home_url( '/dang-ky-giao-vien-gop-y/' ) ) . '#dang-ky' ); ?>">Đăng ký làm cộng tác viên</a></p>
+		<p><a class="pr-btn" href="<?php echo esc_url( add_query_arg( 'vai-tro', array( 'giao_vien' => 'giao-vien', 'thu_khoa' => 'thu-khoa', 'chuyen_gia_qlda' => 'chuyen-gia-qlda' )[ $cvc_pr_one['role'] ] ?? 'giao-vien', function_exists( 'cvc_mt_url' ) ? cvc_mt_url() : home_url( '/dang-ky-giao-vien-gop-y/' ) ) . '#dang-ky' ); ?>">Đăng ký làm cộng tác viên</a></p>
 		<p class="pr-note">Vị trí khác: <?php foreach ( $cvc_pr_all as $k => $p ) { if ( $k !== $cvc_pr_key ) { echo '<a href="' . esc_url( cvc_pr_url( $k ) ) . '">' . esc_html( $p['title'] ) . '</a>'; } } ?></p>
 	<?php endif; ?>
 </div>

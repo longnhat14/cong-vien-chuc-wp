@@ -42,6 +42,29 @@ function cvc_mt_apply(): void {
 	$p    = wp_unslash( $_POST ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
 	$live = ! empty( $p['accepts_live'] );
 	$cmt  = array_values( array_filter( array_map( 'absint', (array) ( $p['commit'] ?? array() ) ) ) );
+	if ( 'chuyen_gia_qlda' === ( $p['role'] ?? '' ) ) { // 27/12/2026: chuyên gia Quản lý dự án
+		$body = array_filter(
+			array(
+				'role'         => 'chuyen_gia_qlda',
+				'full_name'    => sanitize_text_field( (string) ( $p['full_name'] ?? '' ) ),
+				'organization' => sanitize_text_field( (string) ( $p['organization'] ?? '' ) ),
+				'google_email' => sanitize_email( (string) ( $p['google_email'] ?? '' ) ),
+				'years'        => absint( $p['years'] ?? 0 ),
+				'field'        => sanitize_key( (string) ( $p['field'] ?? '' ) ),
+				'cert'         => sanitize_text_field( (string) ( $p['cert'] ?? '' ) ),
+				'services'     => array_map( 'sanitize_key', (array) ( $p['services'] ?? array() ) ),
+				'regions'      => sanitize_text_field( (string) ( $p['regions'] ?? '' ) ),
+				'proof_url'    => esc_url_raw( (string) ( $p['proof_url'] ?? '' ) ),
+				'evidence'     => sanitize_textarea_field( (string) ( $p['evidence'] ?? '' ) ),
+				'bio'          => sanitize_textarea_field( (string) ( $p['bio'] ?? '' ) ),
+				'meeting_url'  => esc_url_raw( (string) ( $p['meeting_url'] ?? '' ) ),
+				'commit'       => $cmt,
+			),
+			static fn ( $v ) => null !== $v && '' !== $v && array() !== $v
+		);
+		$res = ( new CVC_Api_Client( null, 15 ) )->post( '/api/mentors/apply', $body, $token );
+		empty( $res['ok'] ) ? wp_send_json_error( array( 'message' => cvc_api_error_message( $res ) ) ) : wp_send_json_success( array( 'message' => (string) ( $res['data']['message'] ?? 'Đã gửi hồ sơ.' ), 'me' => $res['data']['data'] ?? null ) );
+	}
 	if ( 'thu_khoa' === ( $p['role'] ?? '' ) ) { // 23/12/2026 R2: thủ khoa / điểm cao vòng 1
 		$num  = static fn ( $k ) => isset( $p[ $k ] ) && '' !== $p[ $k ] ? $p[ $k ] + 0 : null;
 		$body = array_filter(

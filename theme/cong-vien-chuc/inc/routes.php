@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // Tăng số này khi thêm/sửa rewrite rule để buộc flush lại đúng 1 lần.
-const CVC_REWRITE_VERSION = '62'; // 26/12/2026: /phong-phong-van/. 23/12/2026: /de-thi-thu-tu-luan/ (danh sách đề); /ung-vien-tieu-bieu/; /tuyen-dung/cong-tac-vien-cong-vien-chuc/; /dang-ky-giao-vien-gop-y/. /dang-ky-giao-vien-gop-y/. 22/12/2026: /phong-tap-giang/, /the-on-yeu-cau-can-dat/, /bai-mau-cham/, /lo-trinh-on-thi-viet/, /nang-luc-so/, /tinh-huong-su-pham/..., /khung-tra-loi-nghiep-vu/{slug}/, /yeu-cau-can-dat/
+const CVC_REWRITE_VERSION = '63'; // 27/12/2026: /tuyen-dung/cong-tac-vien-cong-vien-chuc/chuyen-gia-quan-ly-du-an/. 26/12/2026: /phong-phong-van/. 23/12/2026: /de-thi-thu-tu-luan/ (danh sách đề); /ung-vien-tieu-bieu/; /tuyen-dung/cong-tac-vien-cong-vien-chuc/; /dang-ky-giao-vien-gop-y/. /dang-ky-giao-vien-gop-y/. 22/12/2026: /phong-tap-giang/, /the-on-yeu-cau-can-dat/, /bai-mau-cham/, /lo-trinh-on-thi-viet/, /nang-luc-so/, /tinh-huong-su-pham/..., /khung-tra-loi-nghiep-vu/{slug}/, /yeu-cau-can-dat/
 
 /**
  * Section hợp lệ của /tai-khoan/{section}/ (Phase 10) - map slug tiếng
@@ -50,7 +50,7 @@ add_action( 'init', 'cvc_register_rewrite_rules' );
 
 function cvc_register_rewrite_rules(): void {
 	// 23/12/2026 (R1): tin tuyển cộng tác viên CVC – phải đứng trước luật chi tiết tin /tuyen-dung/{slug}/ và trang tỉnh.
-	add_rewrite_rule( '^tuyen-dung/cong-tac-vien-cong-vien-chuc/(giao-vien-gop-y|thu-khoa-huong-dan)/?$', 'index.php?cvc_page=partner-recruit&cvc_pr_pos=$matches[1]', 'top' );
+	add_rewrite_rule( '^tuyen-dung/cong-tac-vien-cong-vien-chuc/(giao-vien-gop-y|thu-khoa-huong-dan|chuyen-gia-quan-ly-du-an)/?$', 'index.php?cvc_page=partner-recruit&cvc_pr_pos=$matches[1]', 'top' );
 	add_rewrite_rule( '^tuyen-dung/cong-tac-vien-cong-vien-chuc/?$', 'index.php?cvc_page=partner-recruit', 'top' );
 	add_rewrite_rule( '^ung-vien-tieu-bieu/?$', 'index.php?cvc_page=featured', 'top' ); // 23/12/2026 V1
 	// 31/10/2026: thư viện tài liệu /tai-lieu/{cong-chuc|vien-chuc|nganh|tinh|...}/ (inc/library.php) - trước luật /tai-lieu/{slug}/.

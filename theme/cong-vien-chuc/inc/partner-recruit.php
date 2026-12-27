@@ -38,6 +38,26 @@ function cvc_pr_positions(): array {
 			),
 			'proof' => 'Tên trường đang dạy, môn – cấp, link trang giới thiệu giáo viên của trường hoặc quyết định công nhận (cốt cán).',
 		),
+		// 27/12/2026: chuyên gia Quản lý dự án – phục vụ Gói chuyên sâu tin Ban QLDA.
+		'chuyen-gia-quan-ly-du-an' => array(
+			'title' => 'Chuyên gia Quản lý dự án đầu tư xây dựng – chấm bài, phỏng vấn thử cho người thi Ban QLDA (cộng tác viên, làm từ xa)',
+			'short' => 'Người từ 5 năm làm ở Ban quản lý dự án, tư vấn quản lý dự án hoặc tư vấn giám sát: chấm bài viết chuyên ngành và phỏng vấn thử cho người thi viên chức Ban QLDA.',
+			'role'  => 'chuyen_gia_qlda',
+			'work'  => array(
+				'Chấm 2 bài viết chuyên ngành của mỗi người mua Gói chuyên sâu: nhận xét theo hướng dẫn chấm, trích đúng đoạn bài, dẫn Điều luật; trả bài trong 48 giờ.',
+				'1 buổi phỏng vấn thử 40 phút qua phòng Google Meet / Zoom của bạn: hỏi theo 8 tiêu chí, 2 tình huống thực tế, nhận xét 3 điểm mạnh – 3 điểm cần sửa – 1 việc làm ngay.',
+				'Bản 1-1: thêm 2 buổi hướng dẫn riêng theo điểm yếu của người ôn.',
+				'Có sổ tay chuyên gia, phiếu chấm điện tử và AI hỗ trợ đọc trước bài – bạn quyết định điểm và lời nhận xét.',
+			),
+			'need'  => array(
+				'Từ 5 năm làm việc ở Ban quản lý dự án, tư vấn quản lý dự án, tư vấn giám sát hoặc thẩm định dự án đầu tư xây dựng.',
+				'Nắm Luật Xây dựng, Luật Đầu tư công, Luật Đấu thầu và các nghị định hướng dẫn hiện hành.',
+				'Không đang ở Hội đồng tuyển dụng, ban đề, ban chấm của kỳ thi mà người ôn sắp dự; không cam kết "đảm bảo đỗ".',
+				'Nếu là viên chức / công chức: tự bảo đảm việc tham gia phù hợp quy định và quy chế của đơn vị; làm ngoài giờ.',
+				'Qua bước chấm thử 2 bài mẫu và 1 buổi phỏng vấn thử với Công Viên Chức trước khi nhận đơn.',
+			),
+			'proof' => 'Nơi công tác hiện tại hoặc gần nhất, chức danh, số năm kinh nghiệm; chứng chỉ hành nghề hoạt động xây dựng (nếu có: lĩnh vực, hạng); link hồ sơ năng lực hoặc quyết định liên quan.',
+		),
 		'thu-khoa-huong-dan' => array(
 			'title' => 'Thủ khoa / Điểm cao vòng 1 hướng dẫn ôn thi vòng 1 (cộng tác viên, làm từ xa)',
 			'short' => 'Người đỗ hạng 1–3 theo vị trí việc làm hoặc có điểm vòng 1 cao nhất: hướng dẫn 1-1 và lên kế hoạch ôn cho người thi sau.',
@@ -64,6 +84,16 @@ function cvc_pr_income( string $pos ): array {
 	$size  = max( 1, (int) ( $t['panel_size'] ?? 3 ) );
 	$tiers = array( 'cot_can' => 'Cốt cán', 'bo_mon' => 'Đúng bộ môn', 'bat_ky' => 'Giáo viên' );
 	$rows  = array();
+	if ( 'chuyen-gia-quan-ly-du-an' === $pos ) {
+		$e = (array) ( $t['expert'] ?? array() );
+		if ( ! empty( $e['service'] ) ) {
+			$rows[] = array( 'Gói chuyên sâu: chấm 2 bài viết + 1 buổi phỏng vấn thử (phần dịch vụ của gói)', (int) $e['service'], (int) $e['pay_deep'] );
+		}
+		if ( ! empty( $e['extra11'] ) ) {
+			$rows[] = array( 'Bản 1-1: thêm 2 buổi hướng dẫn riêng', (int) $e['extra11'], (int) $e['pay_extra11'] );
+		}
+		return $rows;
+	}
 	if ( 'thu-khoa-huong-dan' === $pos ) {
 		$v      = (int) ( $p['coach']['thu_khoa'] ?? 299000 );
 		$rows[] = array( 'Buổi hướng dẫn 60 phút + kế hoạch ôn', $v, (int) round( $v * $share / 100 ) );
@@ -123,7 +153,7 @@ function cvc_pr_card( string $ctx = 'side' ): string {
 	return '<section class="pr-card' . ( 'inline' === $ctx ? ' is-inline' : '' ) . '" aria-label="Công Viên Chức tuyển cộng tác viên">'
 		. '<p class="pr-card-k">Công Viên Chức tuyển cộng tác viên</p>'
 		. '<p class="pr-card-h">Giáo viên & thủ khoa: góp ý, hướng dẫn người ôn thi – nhận đến ' . esc_html( cvc_pr_money( $top ) ) . '/buổi</p>'
-		. '<ul><li><a href="' . esc_url( cvc_pr_url( 'giao-vien-gop-y' ) ) . '">Giáo viên góp ý giảng dạy ›</a></li><li><a href="' . esc_url( cvc_pr_url( 'thu-khoa-huong-dan' ) ) . '">Thủ khoa hướng dẫn ôn vòng 1 ›</a></li></ul>'
+		. '<ul><li><a href="' . esc_url( cvc_pr_url( 'giao-vien-gop-y' ) ) . '">Giáo viên góp ý giảng dạy ›</a></li><li><a href="' . esc_url( cvc_pr_url( 'thu-khoa-huong-dan' ) ) . '">Thủ khoa hướng dẫn ôn vòng 1 ›</a></li><li><a href="' . esc_url( cvc_pr_url( 'chuyen-gia-quan-ly-du-an' ) ) . '">Chuyên gia Quản lý dự án đầu tư xây dựng ›</a></li></ul>'
 		. '<p class="pr-card-n">Làm từ xa, tự chọn giờ. Không phải tin tuyển dụng viên chức.</p></section>';
 }
 
