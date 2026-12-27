@@ -1034,5 +1034,8 @@ ul.rd-fsub .rd-fh{font-weight:700;font-style:italic}
 .rd-etile.is-fit{border-color:#9fd9bf!important;background:linear-gradient(180deg,#f3fbf7,#fff)}
 .rd-pe-full .rd-etile{border-color:#e6d3a3!important;background:linear-gradient(180deg,#fffaf0,#fff)}
 .rd-hg .rd-pe-chips,.rd-cov-set .rd-pe-chips{margin:6px 0 4px}
+.rd .rd-pe-chips a.is-lock{border-style:dashed;border-color:#e7c879;background:#fffaf0;color:#6b5112}
+.rd-tp-sets .rd-tp-ic{display:inline-grid;place-items:center;width:26px;height:26px;margin-right:4px;border-radius:8px;background:#eef3f8;font-size:14px;vertical-align:-6px}
+.rd-tp-sets>.rd-small{margin:4px 0 8px}
 .rd-cov-grid a.is-done{border-color:#2f7d4a;background:#d9efe2;color:#1f5130}
 @media (max-width:760px){.rd-pick2-tiles>.rd-etile{flex-direction:column!important}}
