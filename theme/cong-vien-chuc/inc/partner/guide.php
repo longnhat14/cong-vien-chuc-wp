@@ -32,6 +32,10 @@ function cvc_pw_steps( array $steps ): void {
 }
 
 function cvc_pw_guide_steps( array $me, array $terms ): void {
+	if ( 'chuyen_gia_qlda' === ( $me['role'] ?? '' ) ) { // 27/12/2026: sổ tay chuyên gia Quản lý dự án
+		cvc_pw_guide_expert( $terms );
+		return;
+	}
 	$is_tk = 'thu_khoa' === ( $me['role'] ?? '' );
 	$hours = (int) ( $terms['review_hours'] ?? 48 );
 	$ul    = static fn ( array $li ): string => '<ul>' . implode( '', array_map( static fn ( $x ) => '<li>' . $x . '</li>', $li ) ) . '</ul>';
@@ -245,6 +249,77 @@ function cvc_pw_guide_rules(): void {
 			<li>Người tập vắng mặt ở buổi đã chốt, hoặc đề nghị trao đổi ngoài nền tảng.</li>
 			<li>Bạn bận đột xuất, không kịp hạn – báo sớm để giao lại, người tập không phải chờ.</li>
 		</ul><p class="pw-muted">Liên hệ: <a href="mailto:info@congvienchuc.com">info@congvienchuc.com</a> – ghi số lượt (#).</p></div>
+	</div>
+	<?php
+}
+
+/**
+ * 27/12/2026 – Sổ tay chuyên gia Quản lý dự án đầu tư xây dựng (Gói chuyên sâu tin Ban QLDA).
+ * Quy trình làm việc của Công Viên Chức – không phải quy định hay phiếu chấm của Hội đồng tuyển dụng.
+ */
+function cvc_pw_guide_expert( array $terms ): void {
+	$ul    = static fn ( array $li ): string => '<ul>' . implode( '', array_map( static fn ( $x ) => '<li>' . $x . '</li>', $li ) ) . '</ul>';
+	$kinds = array( 'p' => array( 'Phỏng vấn thử 40 phút', 'fa-headset' ), 'w' => array( 'Chấm bài viết chuyên ngành', 'fa-pen-to-square' ), 'k' => array( 'Kỹ năng & mẹo', 'fa-lightbulb' ) );
+	?>
+	<div class="pw-sec-head"><div><h2>Sổ tay chuyên gia Quản lý dự án</h2><p>Quy trình chuẩn khi phục vụ Gói chuyên sâu (2 bài chấm + 1 buổi phỏng vấn thử; bản 1-1 thêm 2 buổi hướng dẫn). Làm đúng thứ tự để nhận xét nhất quán giữa các chuyên gia.</p></div></div>
+	<div class="pw-callout">
+		<i class="fa-solid fa-scale-balanced" aria-hidden="true"></i>
+		<div><b>Nguyên tắc chung</b>
+			<?php
+			echo $ul( // phpcs:ignore WordPress.Security.EscapeOutput
+				array(
+					'Điểm và nhận xét của bạn là <b>tham khảo</b> theo tiêu chí của Công Viên Chức, không phải điểm hay phiếu của Hội đồng tuyển dụng. Không viết "chắc chắn đỗ / trượt".',
+					'Liên hệ người mua trong <b>3 ngày làm việc</b> kể từ khi nhận đơn; bài viết trả trong <b>' . (int) ( $terms['review_hours'] ?? 48 ) . ' giờ</b>.',
+					'Không nhận đơn của thí sinh dự kỳ tuyển dụng mà bạn đang ở Hội đồng tuyển dụng, ban đề, ban chấm hoặc ban giúp việc.',
+				)
+			);
+			?>
+		</div>
+	</div>
+	<div class="pw-subtabs" role="tablist" aria-label="Chọn phần">
+		<?php $first = true; foreach ( $kinds as $k => $t ) : ?>
+			<button type="button" role="tab" data-pw-sub="<?php echo esc_attr( $k ); ?>" aria-selected="<?php echo $first ? 'true' : 'false'; ?>"><i class="fa-solid <?php echo esc_attr( $t[1] ); ?>" aria-hidden="true"></i> <?php echo esc_html( $t[0] ); ?></button>
+		<?php $first = false; endforeach; ?>
+	</div>
+	<div class="pw-subpane" data-pw-subpane="p">
+		<?php
+		cvc_pw_steps(
+			array(
+				array( 'Chốt lịch', 'ngay khi nhận đơn', $ul( array( 'Gửi người mua 2–3 khung giờ, phòng họp cố định của bạn (Google Meet / Zoom).', 'Nhắc người mua chuẩn bị: vị trí dự tuyển, danh mục vòng 2 của tin, đã làm phòng phỏng vấn AI chưa.' ) ), '' ),
+				array( 'Chuẩn bị trước buổi', '15 phút', $ul( array( 'Mở tin tuyển dụng trên Công Viên Chức: vị trí, hình thức và danh mục vòng 2, cách tính điểm.', 'Đọc 2 bài viết người mua đã nộp (nếu đã chấm) và kết quả phòng phỏng vấn AI của họ.', 'Chọn sẵn <b>3 câu về địa phương</b> của tin (dự án đang triển khai, đặc thù giải phóng mặt bằng, cơ cấu bộ máy) – chỉ dùng thông tin công khai.' ) ), '' ),
+				array( 'Mở đầu', '3 phút', $ul( array( 'Chào, giới thiệu ngắn, nêu cấu trúc buổi: hỏi – tình huống – nhận xét.', 'Không ghi hình nếu một bên không đồng ý; muốn ghi phải hỏi và được đồng ý rõ ràng.' ) ), '' ),
+				array( 'Hỏi theo 8 tiêu chí', '25 phút', $ul( array( 'Mỗi tiêu chí 1–2 câu chính, sau đó <b>hỏi đào sâu</b>: "vì sao?", "căn cứ Điều nào?", "nếu thực tế khác quy định thì anh/chị làm gì?".', 'Ghi điểm và ghi chú ngắn ngay trên phiếu từng tiêu chí – không để tới cuối buổi.', 'Giữ đồng hồ: người mua trả lời quá 3 phút một câu thì nhắc nhẹ, vì phòng thi thật có giới hạn thời gian.' ) ), 'Hỏi câu mở, đừng gợi ý đáp án trong câu hỏi.' ),
+				array( 'Hai tình huống áp lực', '7 phút', $ul( array( 'Ví dụ: dự án chậm giải phóng mặt bằng 6 tháng; nhà thầu đề nghị điều chỉnh giá; nghiệm thu thiếu hồ sơ chất lượng; dân phản ánh trên mạng xã hội.', 'Quan sát: nêu đúng thẩm quyền, trình tự, phối hợp các bên, có giải pháp làm được không.' ) ), '' ),
+				array( 'Nhận xét ngay', '10 phút', $ul( array( '<b>3 điểm mạnh</b> cụ thể, có dẫn chứng từ câu trả lời.', '<b>3 điểm cần sửa</b>, xếp theo mức ảnh hưởng tới điểm, mỗi điểm kèm cách sửa.', '<b>1 việc làm ngay</b> sau buổi, và 1 câu để người mua tập trả lời lại.' ) ), 'Nói ít, cụ thể: một việc – một cách làm.' ),
+				array( 'Gửi phiếu sau buổi', 'trong 24 giờ', '<p>Điền điểm từng tiêu chí, nhận xét, 3 – 3 – 1 như đã nói trong buổi. Phiếu là bản người mua giữ lại để tự luyện.</p>', '' ),
+			)
+		);
+		?>
+	</div>
+	<div class="pw-subpane" data-pw-subpane="w" hidden>
+		<?php
+		cvc_pw_steps(
+			array(
+				array( 'Đọc đề và hướng dẫn chấm', '5 phút', '<p>Mở đề người mua đã làm trên phòng thi viết: câu hỏi, thang điểm từng ý, hướng dẫn chấm gợi ý. Chấm theo ý, không theo cảm giác chung.</p>', '' ),
+				array( 'Đọc lượt 1 trọn bài', '10 phút', '<p>Đọc như giám khảo: bố cục, đủ ý, đúng trọng tâm câu hỏi chưa.</p>', '' ),
+				array( 'Đọc lượt 2 và chấm từng ý', '20 phút', $ul( array( 'Mỗi ý: đạt / đạt một phần / chưa đạt, kèm điểm.', 'Mỗi nhận xét <b>trích đúng đoạn bài</b> và <b>dẫn Điều luật</b> liên quan (Luật Xây dựng, Luật Đầu tư công, Luật Đấu thầu và nghị định hướng dẫn còn hiệu lực).', 'Phát hiện nêu căn cứ cũ, đã bị sửa hoặc hết hiệu lực thì ghi rõ văn bản đang áp dụng.' ) ), 'AI có thể đọc trước và đánh dấu chỗ thiếu căn cứ – bạn quyết định điểm và lời nhận xét.' ),
+				array( 'Viết nhận xét', '10 phút', $ul( array( '<b>Điểm mạnh nên giữ</b>: 2–3 điều.', '<b>3 việc cần sửa nhất</b>, mỗi việc là một hành động cụ thể.', 'Gợi ý dàn ý tốt hơn theo khung <b>Quy định – Thực tế – Giải pháp</b>.' ) ), '' ),
+				array( 'Rà lại và gửi', '3 phút', '<p>Đọc lại với vai người mua: có hiểu ngay phải sửa gì không? Giọng văn tôn trọng chưa? Gửi trong hạn.</p>', '' ),
+			)
+		);
+		?>
+	</div>
+	<div class="pw-subpane" data-pw-subpane="k" hidden>
+		<?php
+		cvc_pw_steps(
+			array(
+				array( 'Kỹ năng nói chuyện', '', $ul( array( 'Nghe nhiều hơn nói; để người mua nói hết ý rồi mới hỏi tiếp.', 'Không giảng bài trong lúc hỏi – để phần giảng giải vào lúc nhận xét.', 'Hỏi câu mở ("anh/chị xử lý thế nào…"), tránh câu có/không.', 'Giữ giọng bình tĩnh, tôn trọng; người mua căng thẳng thì cho 10 giây trấn tĩnh.' ) ), '' ),
+				array( 'Mẹo truyền cho người ôn', '', $ul( array( 'Trả lời theo khung <b>Quy định – Thực tế – Giải pháp</b>: nêu căn cứ, nêu thực tế hay gặp, đưa giải pháp làm được.', 'Gắn với địa phương của tin: một ví dụ thật làm câu trả lời nổi bật.', 'Lỗi hay gặp: nêu luật cũ, thuộc lòng mà không giải thích được, trả lời lan man, quên vai trò của chủ đầu tư.' ) ), '' ),
+				array( 'Mẹo cho chính bạn', '', $ul( array( 'Ghi chú ngay trong buổi, viết phiếu trong ngày khi còn nhớ rõ.', 'Dùng lại bộ câu tình huống của mình nhưng đổi số liệu, địa phương để không lộ đáp án mẫu.', 'Muốn góp tình huống thực tế (đã ẩn tên dự án) vào ngân hàng tình huống: gửi ở mục "Góp tình huống" khi mở – được trả thù lao theo tình huống được duyệt.' ) ), '' ),
+				array( 'Điều không làm', '', $ul( array( 'Không hứa đỗ, không nói "đề năm nay sẽ ra…".', 'Không dùng, không tiết lộ đề thi thật, tài liệu mật.', 'Không thu tiền hay kéo người mua ra ngoài Công Viên Chức.', 'Không lưu, chia sẻ bài làm, thông tin cá nhân của người mua.' ) ), '' ),
+			)
+		);
+		?>
 	</div>
 	<?php
 }
