@@ -987,3 +987,4 @@ ul.rd-fsub .rd-fh{font-weight:700;font-style:italic}
 .rd .rd-pe-chips a:hover{transform:translateY(-1px);box-shadow:0 6px 14px -8px #0e5b52}
 .rd .rd-pe-chips a:focus-visible{outline:2px solid #c9a05a;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.rd .rd-pe-chips a{transition:none}}
+.rd .rd-pe-cover-note{margin:2px 0 0;padding:8px 10px;border-radius:10px;background:#fff7e6;border:1px solid #f3d9a4;font-size:13.5px;line-height:1.55;color:#4a3a12}.rd .rd-pe-cover-note a{color:inherit;text-decoration:underline}

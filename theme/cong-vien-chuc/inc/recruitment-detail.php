@@ -403,11 +403,19 @@ function cvc_rd_render_personal_exams( array $groups, string $focus_position = '
 					<?php if ( ! empty( $cov['sector']['exams'] ) ) : // 27/12/2026: bộ đề phủ – phần ngành + phần chung dùng chung toàn quốc ?>
 						<p class="rd-pe-sub is-cover"><b>Ôn phủ toàn bộ luật vòng 1</b> <small>làm hết các đề dưới đây là đã gặp mọi Điều có câu hỏi ít nhất một lần; không câu nào lặp lại trong bộ</small></p>
 						<div class="rd-pe-cover">
-							<?php foreach ( array( 'sector' => 'Phần ngành', 'common' => 'Phần chung' ) as $ck => $cl ) : ?>
+							<?php
+							// 27/12/2026 (anh Nhật chọn "Sửa nhãn phần thi tin giáo viên"): với giáo viên, "Kiến thức chung" của đề thật (NĐ 93/2026 Điều 7)
+							// chủ yếu là pháp luật ngành giáo dục -> không gọi bộ pháp luật viên chức là "Kiến thức chung" để khỏi hiểu nhầm.
+							$cov_gd = 'GD' === (string) ( $cov['sector']['scope'] ?? '' );
+							$cov_lbl = $cov_gd
+								? array( 'sector' => array( 'Pháp luật ngành giáo dục', 'phần lớn câu của Phần I – Kiến thức chung' ), 'common' => array( 'Pháp luật viên chức', 'Luật Viên chức, tuyển dụng… – đối chiếu danh mục ôn tập chính thức của kỳ thi' ) )
+								: array( 'sector' => array( 'Phần ngành · ' . (string) ( $cov['sector']['name'] ?? '' ), '' ), 'common' => array( 'Phần chung · Kiến thức chung', '' ) );
+							?>
+							<?php foreach ( $cov_lbl as $ck => $cl ) : ?>
 								<?php $cs = (array) ( $cov[ $ck ] ?? array() ); ?>
 								<?php if ( empty( $cs['exams'] ) ) { continue; } ?>
 								<div class="rd-pe-cover-row">
-									<p><b><?php echo esc_html( $cl . ' · ' . ( 'common' === $ck ? 'Kiến thức chung' : (string) ( $cs['name'] ?? '' ) ) ); ?></b> <small><?php echo esc_html( count( (array) $cs['exams'] ) . ' đề · ' . number_format( (int) ( $cs['articles'] ?? 0 ), 0, ',', '.' ) . ' Điều' ); ?></small></p>
+									<p><b><?php echo esc_html( $cl[0] ); ?></b> <small><?php echo esc_html( count( (array) $cs['exams'] ) . ' đề · ' . number_format( (int) ( $cs['articles'] ?? 0 ), 0, ',', '.' ) . ' Điều' . ( '' !== $cl[1] ? ' · ' . $cl[1] : '' ) ); ?></small></p>
 									<div class="rd-pe-chips">
 										<?php foreach ( (array) $cs['exams'] as $ei => $e ) : ?>
 											<a href="<?php echo esc_url( cvc_exam_url( (string) ( $e['slug'] ?? '' ) ) ); ?>" title="<?php echo esc_attr( (string) ( $e['title'] ?? '' ) ); ?>"><?php echo (int) $ei + 1; ?></a>
@@ -415,6 +423,9 @@ function cvc_rd_render_personal_exams( array $groups, string $focus_position = '
 									</div>
 								</div>
 							<?php endforeach; ?>
+							<?php if ( $cov_gd ) : ?>
+								<p class="rd-pe-cover-note">Nếu kỳ này là <b>thi tuyển</b>: Vòng 1 trắc nghiệm trên máy gồm Phần I – Kiến thức chung (60 câu, 60 phút) và Phần II – Ngoại ngữ (30 câu, 30 phút, nếu vị trí yêu cầu). Phải đúng <b>từ 50% số câu ở từng phần</b> mới được thi vòng 2 – không ôn bỏ phần nào. Căn cứ: <a href="<?php echo esc_url( cvc_legal_document_url( 'nghi-dinh-so-932026nd-cp-ngay-3132026-cua-chinh-phu' ) ); ?>">Nghị định 93/2026/NĐ-CP, Điều 7</a>.</p>
+							<?php endif; ?>
 						</div>
 					<?php endif; ?>
 					<?php if ( $sections ) : ?>
