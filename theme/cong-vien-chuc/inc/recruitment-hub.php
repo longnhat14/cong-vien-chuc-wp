@@ -612,11 +612,8 @@ function cvc_rd_print_tabs( array $b, array $c ): void {
 	if ( ! $tl_tab ) {
 		unset( $tabs['tai-lieu'] );
 	}
-	// Tin đang nhận hồ sơ: mở tab Tổng quan (điều kiện, vị trí, hạn nộp) trước; đã hết hạn và đang thi: mở tab Ôn thi.
-	$first = ! empty( $phase['active'] ) && empty( $c['is_open'] ) ? 'on-thi' : 'tong-quan';
-	if ( 'tong-quan' === $first ) {
-		$tabs = array_merge( array( 'tong-quan' => $tabs['tong-quan'] ), $tabs );
-	}
+	// 27/12/2026 (anh Nhật): mọi tin mở tab "Ôn thi" khi vào trang (trước đây tin đang nhận hồ sơ mở "Tổng quan" trước).
+	$first = 'on-thi';
 	echo '<nav class="rd-tabs" role="tablist" aria-label="Các phần của trang tin" data-rd-tabs data-first="' . esc_attr( $first ) . '"><div class="rd-tabs-in">';
 	foreach ( $tabs as $k => $t ) {
 		echo '<a role="tab" href="#' . esc_attr( $t[1] ) . '" data-rd-tab="' . esc_attr( $k ) . '" data-rd-anchor="' . esc_attr( $t[1] ) . '"' . ( $k === $first ? ' class="is-on" aria-selected="true"' : ' aria-selected="false"' ) . '>' . esc_html( $t[0] ) . '</a>';
