@@ -172,7 +172,7 @@ function cvc_paywall_page( array $c ): void {
 				<?php endif; ?>
 
 				<?php if ( $tk && ! empty( $tk['pass_excluded'] ) ) : // 27/12/2026: tin có giá riêng ?>
-					<p class="gp-alert is-warn"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> Tin này có giá riêng: các gói 30 / 90 / 365 ngày bên dưới <b>không mở</b> đề và tài liệu của tin này – cần Vé kỳ thi của tin.</p>
+					<p class="gp-alert is-warn"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> <span>Tin này có giá riêng: các gói 30 / 90 / 365 ngày bên dưới <b>không mở</b> đề và tài liệu của tin này – cần Vé kỳ thi của tin.</span></p>
 				<?php endif; ?>
 				<?php if ( $tk && is_array( $tk['deep'] ?? null ) && ( (int) ( $tk['deep']['price'] ?? 0 ) > 0 || (int) ( $tk['deep']['price_11'] ?? 0 ) > 0 ) ) : $dp = (array) $tk['deep']; ?>
 					<article class="gp-ticket">
