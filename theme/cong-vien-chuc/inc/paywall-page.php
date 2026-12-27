@@ -177,7 +177,7 @@ function cvc_paywall_page( array $c ): void {
 				<?php if ( $tk && is_array( $tk['deep'] ?? null ) && ( (int) ( $tk['deep']['price'] ?? 0 ) > 0 || (int) ( $tk['deep']['price_11'] ?? 0 ) > 0 ) ) : $dp = (array) $tk['deep']; ?>
 					<article class="gp-ticket">
 						<div class="gp-ticket-main">
-							<p class="gp-tag"><i class="fa-solid fa-user-tie" aria-hidden="true"></i> <?php echo empty( $dp['open'] ) ? 'Sắp mở – đang tuyển chuyên gia' : 'Có chuyên gia thật'; ?></p>
+							<p class="gp-tag"><i class="fa-solid fa-user-tie" aria-hidden="true"></i> <?php echo empty( $dp['open'] ) ? 'Sắp mở – đang tuyển chuyên gia' : 'Nhận đăng ký – xếp chuyên gia sau khi thanh toán'; ?></p>
 							<h3>Gói chuyên sâu</h3>
 							<ul class="gp-feat">
 								<li>Toàn bộ quyền lợi Vé kỳ thi của tin này + 30 lượt AI chấm thêm</li>
