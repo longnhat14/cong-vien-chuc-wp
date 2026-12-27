@@ -75,13 +75,23 @@ $token       = cvc_auth_token();
 $start_raw   = sanitize_key( (string) ( $_GET['che-do'] ?? '' ) );
 $start_quick = 'on-tap-nhanh' === $start_raw;
 $start_mode  = array( 'thi-that' => 'exam', 'on-tap' => 'practice', 'on-tap-nhanh' => 'practice' )[ $start_raw ] ?? '';
+// 27/12/2026 (anh Nhật: bấm "Thoát" trong bài làm không thoát được): nút Thoát / Về trang đề / Nghỉ dẫn về đây kèm ?tu-bai-lam=<id>
+// -> KHÔNG tự mở lại lượt đang làm dở (trước đây vòng lại ngay bài làm), chỉ hiện dải "Tiếp tục làm bài".
+$from_attempt = absint( $_GET['tu-bai-lam'] ?? 0 );
+$resume_id    = 0;
+if ( $from_attempt > 0 ) {
+	cvc_seo_set_noindex();
+}
 if ( $is_found && null !== $token && '' === $start_mode ) {
 	nocache_headers();
 	$open = ( new CVC_Api_Client( null, 8 ) )->get( '/api/my-exam-attempts', array( 'status' => 'in_progress', 'exam_id' => (int) ( $exam['id'] ?? 0 ), 'per_page' => 1 ), $token );
 	$open_id = (int) ( $open['data']['data']['data'][0]['id'] ?? ( $open['data']['data'][0]['id'] ?? 0 ) );
-	if ( $open['ok'] && $open_id > 0 ) {
+	if ( $open['ok'] && $open_id > 0 && $from_attempt <= 0 ) {
 		wp_safe_redirect( cvc_exam_attempt_url( $open_id ) );
 		exit;
+	}
+	if ( $open['ok'] && $open_id > 0 ) {
+		$resume_id = $open_id;
 	}
 	if ( 401 === (int) ( $open['status'] ?? 0 ) ) {
 		$token = null;
@@ -255,6 +265,7 @@ get_header();
 			<?php else : ?>
 
 				<?php if ( '' !== $start_error ) : ?><p class="xd-alert is-error"><?php echo esc_html( $start_error ); ?></p><?php endif; ?>
+				<?php if ( $resume_id > 0 ) : ?><p class="xd-alert">Bạn đang có một lượt làm dở của đề này – bài làm đã được lưu. <a href="<?php echo esc_url( cvc_exam_attempt_url( $resume_id ) ); ?>"><b>Tiếp tục làm bài →</b></a></p><?php endif; ?>
 				<?php if ( cvc_email_unverified() ) : ?>
 					<p class="xd-alert">✉ Tài khoản cần <b>xác minh email</b> trước khi làm bài. <a href="<?php echo esc_url( cvc_verify_email_url( cvc_verify_return_path( (string) wp_unslash( $_SERVER['REQUEST_URI'] ?? '' ) ) ) ); ?>">Xác minh ngay →</a></p>
 				<?php endif; ?>

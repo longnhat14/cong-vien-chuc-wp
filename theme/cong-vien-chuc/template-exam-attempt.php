@@ -257,7 +257,7 @@ $smart_payload = array(
 	'v2'         => function_exists( 'cvc_exam_ui_v2_active' ) && cvc_exam_ui_v2_active(),
 	'quick'      => ! empty( $attempt_data['is_quick'] ),
 	'next_quick_url' => ! empty( $exam_info['slug'] ) ? add_query_arg( 'che-do', 'on-tap-nhanh', cvc_exam_url( (string) $exam_info['slug'] ) ) : '',
-	'exam_url'   => ! empty( $exam_info['slug'] ) ? cvc_exam_url( (string) $exam_info['slug'] ) : cvc_exams_url(),
+	'exam_url'   => ! empty( $exam_info['slug'] ) ? add_query_arg( 'tu-bai-lam', (int) $real_attempt_id, cvc_exam_url( (string) $exam_info['slug'] ) ) : cvc_exams_url(),
 	'exam'       => array(
 		'title'         => $exam_title,
 		'code'          => $exam_code,
@@ -294,7 +294,8 @@ $doc_icon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H
 	 * 31/10/2026: chế độ làm bài gọn cho điện thoại (<= 760px, JS bật lớp body.sx-mob): thanh trên mỏng (thoát · câu ·
 	 * đồng hồ / đúng-sai · ☰), thanh dưới cố định (Trước · Đánh dấu · Câu tiếp / Nộp bài), cột phải thành ngăn kéo.
 	 */
-	$sx_exit = ! empty( $exam_info['slug'] ) ? cvc_exam_url( (string) $exam_info['slug'] ) : cvc_exams_url();
+	// 27/12/2026: ?tu-bai-lam=<id> để trang đề không tự mở lại bài làm dở (trước đây bấm Thoát bị đưa ngược về bài làm).
+	$sx_exit = ! empty( $exam_info['slug'] ) ? add_query_arg( 'tu-bai-lam', (int) $real_attempt_id, cvc_exam_url( (string) $exam_info['slug'] ) ) : cvc_exams_url();
 	?>
 	<div class="sx-mbar" id="sx-mbar">
 		<a class="sx-mb-exit" href="<?php echo esc_url( $sx_exit ); ?>" aria-label="Thoát (bài làm đã được lưu)" title="Thoát - bài làm đã được lưu"><span aria-hidden="true">‹</span> Thoát</a>
