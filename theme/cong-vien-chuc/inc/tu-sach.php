@@ -29,6 +29,9 @@ function cvc_ts_scope_label( string $scope ): string {
 		'qlda'                   => 'Quản lý dự án',
 		'ptqd'                   => 'Phát triển quỹ đất',
 		'khdt'                   => 'Kế hoạch – đầu tư',
+		'bttdc'                  => 'Kiểm đếm, bồi thường, tái định cư',
+		'ke-toan'                => 'Kế toán',
+		'hanh-chinh'             => 'Hành chính – Tổng hợp',
 	);
 	return $map[ $scope ] ?? ucfirst( str_replace( '-', ' ', $scope ) );
 }
