@@ -129,7 +129,7 @@ get_header();
 			<ul>
 				<li>Giá Vé cố định cho mỗi tin; trong 7 ngày cuối trước ngày thi, Vé có giá nước rút thấp hơn vì chỉ còn ít ngày sử dụng. Giá hiện tại hiển thị trên thẻ Vé. Người đã mua trước ngày 27/12/2026 giữ nguyên quyền lợi và thời hạn đã mua.</li>
 				<li>Một số tin tuyển dụng có giá Vé riêng (ví dụ tin của Ban Quản lý dự án), hiển thị trên thẻ Vé của tin. Gói ôn thi không mở nội dung riêng của các tin này; người đang có gói còn hạn vào thời điểm tin được đặt giá riêng vẫn dùng được tới hết hạn gói đó. Vé của tin có giá riêng không được tính để trừ tiền khi nâng cấp lên gói.</li>
-				<li>Gói chuyên sâu (có chuyên gia thật chấm bài, phỏng vấn thử) chỉ nhận đăng ký khi đã có chuyên gia; nội dung, số buổi và giá ghi rõ trước khi thanh toán.</li>
+				<li>Gói chuyên sâu / chuyên sâu 1-1 (chuyên gia thật chấm bài, phỏng vấn thử, hướng dẫn riêng): nội dung, số buổi và giá ghi rõ trước khi thanh toán. Sau khi thanh toán, Vé kỳ thi của tin và lượt AI chấm kèm theo mở ngay; Công Viên Chức liên hệ qua email trong 3 ngày làm việc để xếp chuyên gia và lịch. Nếu không bố trí được chuyên gia trước ngày thi, bạn được hoàn phần chênh lệch giữa giá gói và giá Vé của tin (Vé vẫn giữ).</li>
 				<li>Vé thứ hai trở đi được giảm theo tỷ lệ hiển thị tại thời điểm mua.</li>
 				<li>Khi nâng cấp từ Vé lên gói ôn thi: trừ 100% tiền Vé nếu nâng cấp trong 14 ngày kể từ ngày mua Vé, sau đó trừ 50%. Số tiền được trừ hiện trên thẻ gói trước khi thanh toán.</li>
 			</ul>

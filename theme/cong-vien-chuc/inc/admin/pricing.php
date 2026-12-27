@@ -12,6 +12,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 add_action( 'admin_post_cvc_admin_pricing', 'cvc_admin_handle_pricing' );
 add_action( 'admin_post_cvc_admin_pricing_tin', 'cvc_admin_handle_pricing_tin' );
+add_action( 'admin_post_cvc_admin_deep', 'cvc_admin_handle_deep' );
+
+function cvc_admin_handle_deep(): void {
+	check_admin_referer( 'cvc_admin_deep' );
+	$token  = cvc_admin_require_staff();
+	$back   = cvc_admin_url( 'thu-phi' ) . '#don-chuyen-sau';
+	$id     = absint( $_POST['id'] ?? 0 );
+	$result = ( new CVC_Api_Client( null, 30 ) )->put( '/api/admin/pricing/deep-requests/' . $id, array( 'status' => sanitize_key( (string) ( $_POST['status'] ?? '' ) ), 'note' => sanitize_textarea_field( wp_unslash( (string) ( $_POST['note'] ?? '' ) ) ) ), $token );
+	cvc_admin_redirect( $back, $result['ok'] ? 'success' : 'error', $result['ok'] ? (string) ( $result['data']['message'] ?? 'Đã lưu.' ) : cvc_admin_error_message( $result ) );
+}
 
 function cvc_admin_pricing_int( $v ): ?int {
 	$v = preg_replace( '/[^\d]/', '', (string) $v );
@@ -140,6 +150,40 @@ function cvc_admin_render_pricing(): void {
 				<div class="border-t-2 border-slate-300"><p class="px-3 pt-3 text-sm font-bold">Thêm giá riêng cho tin khác</p><?php cvc_admin_pricing_tin_form( array(), true ); ?></div>
 			<?php endif; ?>
 		</div>
+		<?php cvc_admin_render_deep_requests(); ?>
 	</section>
+	<?php
+}
+
+/** 27/12/2026: đơn Gói chuyên sâu cần phục vụ (liên hệ trong 3 ngày làm việc). */
+function cvc_admin_render_deep_requests(): void {
+	if ( ! cvc_admin_can( 'order.view' ) ) {
+		return;
+	}
+	$res  = cvc_admin_api_get( '/api/admin/pricing/deep-requests' );
+	$rows = $res['ok'] ? (array) ( $res['data']['data'] ?? array() ) : array();
+	$st   = array( 'new' => 'Mới – cần liên hệ', 'contacted' => 'Đã liên hệ', 'scheduled' => 'Đã xếp chuyên gia / lịch', 'done' => 'Đã phục vụ xong', 'refunded' => 'Đã hoàn chênh lệch' );
+	?>
+	<div class="border border-slate-300 rounded-xl bg-white" id="don-chuyen-sau">
+		<div class="p-3"><h3 class="font-black text-ink">Đơn Gói chuyên sâu</h3><p class="text-xs text-ink-muted">Đã cam kết với người mua: liên hệ qua email trong 3 ngày làm việc để xếp chuyên gia và lịch; không bố trí được trước ngày thi thì hoàn phần chênh lệch so với giá Vé.</p></div>
+		<?php if ( ! $rows ) : ?>
+			<p class="px-3 pb-3 text-sm text-ink-muted"><?php echo $res['ok'] ? 'Chưa có đơn.' : esc_html( cvc_admin_error_message( $res ) ); ?></p>
+		<?php endif; ?>
+		<?php foreach ( $rows as $r ) : $r = (array) $r; ?>
+			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="grid gap-2 sm:grid-cols-[1fr_200px] p-3 border-t border-slate-200 text-sm <?php echo 'new' === $r['status'] ? 'bg-amber-50' : ''; ?>">
+				<?php wp_nonce_field( 'cvc_admin_deep' ); ?>
+				<input type="hidden" name="action" value="cvc_admin_deep"><input type="hidden" name="id" value="<?php echo (int) $r['id']; ?>">
+				<div>
+					<p class="font-bold">#<?php echo (int) $r['id']; ?> · <?php echo esc_html( 'deep11' === $r['kind'] ? 'Chuyên sâu 1-1' : 'Gói chuyên sâu' ); ?> · <?php echo esc_html( number_format( (int) $r['price'], 0, ',', '.' ) ); ?> ₫ · <?php echo esc_html( wp_date( 'd/m/Y H:i', strtotime( (string) $r['created_at'] . ' UTC' ) ) ); ?></p>
+					<p class="text-xs"><?php echo esc_html( (string) $r['user_name'] . ' – ' . (string) $r['user_email'] ); ?> · tin #<?php echo (int) $r['recruitment_id']; ?> <?php echo esc_html( (string) $r['tin'] ); ?> · đơn hàng #<?php echo (int) $r['order_id']; ?></p>
+					<textarea name="note" rows="2" class="mt-1 w-full border border-slate-300 rounded-lg px-2 py-1 text-xs" placeholder="Ghi chú: chuyên gia, lịch, đã gửi email…"><?php echo esc_textarea( (string) ( $r['note'] ?? '' ) ); ?></textarea>
+				</div>
+				<div class="flex flex-col gap-2">
+					<select name="status" class="border border-slate-300 rounded-lg px-2 py-1.5 text-sm"><?php foreach ( $st as $k => $l ) : ?><option value="<?php echo esc_attr( $k ); ?>" <?php selected( $r['status'], $k ); ?>><?php echo esc_html( $l ); ?></option><?php endforeach; ?></select>
+					<button type="submit" class="px-3 py-1.5 rounded-lg bg-acc hover:bg-acc-deep text-white font-black text-sm">Lưu trạng thái</button>
+				</div>
+			</form>
+		<?php endforeach; ?>
+	</div>
 	<?php
 }

@@ -180,16 +180,21 @@ function cvc_paywall_page( array $c ): void {
 							<p class="gp-tag"><i class="fa-solid fa-user-tie" aria-hidden="true"></i> <?php echo empty( $dp['open'] ) ? 'Sắp mở – đang tuyển chuyên gia' : 'Có chuyên gia thật'; ?></p>
 							<h3>Gói chuyên sâu</h3>
 							<ul class="gp-feat">
-								<li>Toàn bộ quyền lợi Vé kỳ thi của tin này</li>
+								<li>Toàn bộ quyền lợi Vé kỳ thi của tin này + 30 lượt AI chấm thêm</li>
 								<li>2 bài viết chuyên ngành do chuyên gia thật chấm, góp ý từng ý</li>
 								<li>1 buổi phỏng vấn thử với chuyên gia</li>
 								<?php if ( (int) ( $dp['price_11'] ?? 0 ) > 0 ) : ?><li>Bản 1-1: thêm 2 buổi hướng dẫn riêng với chuyên gia</li><?php endif; ?>
 							</ul>
 						</div>
 						<div class="gp-ticket-buy">
-							<?php if ( (int) ( $dp['price'] ?? 0 ) > 0 ) : ?><div class="gp-price"><strong><?php echo esc_html( $money( $dp['price'] ) ); ?></strong></div><p class="gp-period">Gói chuyên sâu</p><?php endif; ?>
-							<?php if ( (int) ( $dp['price_11'] ?? 0 ) > 0 ) : ?><div class="gp-price"><strong><?php echo esc_html( $money( $dp['price_11'] ) ); ?></strong></div><p class="gp-period">Chuyên sâu 1-1</p><?php endif; ?>
-							<p class="gp-period"><?php echo empty( $dp['open'] ) ? 'Chưa nhận đăng ký: mở khi có chuyên gia thật đã xác minh.' : 'Đăng ký: gửi email tới info@congvienchuc.com kèm tên tin và vị trí.'; ?></p>
+							<?php foreach ( array( array( 'deep_pack', 'price', 'Gói chuyên sâu' ), array( 'deep_pack_11', 'price_11', 'Chuyên sâu 1-1' ) ) as $dk ) : ?>
+								<?php if ( (int) ( $dp[ $dk[1] ] ?? 0 ) <= 0 ) { continue; } ?>
+								<div class="gp-price"><strong><?php echo esc_html( $money( $dp[ $dk[1] ] ) ); ?></strong></div><p class="gp-period"><?php echo esc_html( $dk[2] ); ?></p>
+								<?php if ( ! empty( $dp['open'] ) ) : ?>
+									<?php cvc_paywall_buy_form( $dk[0], (int) $tk['recruitment_id'], $feature, $back, $token, $self, 'Đăng ký ' . $dk[2] . ' ' . $money( $dp[ $dk[1] ] ), 'deep_pack' === $dk[0] ); ?>
+								<?php endif; ?>
+							<?php endforeach; ?>
+							<p class="gp-period"><?php echo empty( $dp['open'] ) ? 'Chưa nhận đăng ký: mở khi có chuyên gia thật đã xác minh.' : 'Sau khi thanh toán: mở ngay Vé của tin + 30 lượt AI chấm; Công Viên Chức liên hệ qua email trong 3 ngày làm việc để xếp chuyên gia và lịch. Không bố trí được chuyên gia trước ngày thi: hoàn phần chênh lệch so với giá Vé.'; ?></p>
 						</div>
 					</article>
 				<?php endif; ?>
