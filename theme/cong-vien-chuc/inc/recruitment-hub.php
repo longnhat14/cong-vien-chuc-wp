@@ -619,6 +619,10 @@ function cvc_rd_print_tabs( array $b, array $c ): void {
 		echo '<a role="tab" href="#' . esc_attr( $t[1] ) . '" data-rd-tab="' . esc_attr( $k ) . '" data-rd-anchor="' . esc_attr( $t[1] ) . '"' . ( $k === $first ? ' class="is-on" aria-selected="true"' : ' aria-selected="false"' ) . '>' . esc_html( $t[0] ) . '</a>';
 	}
 	echo '</div></nav>';
+	// 27/12/2026: dải sách & tài liệu dưới hàng tab (chỉ hiện ở tab Ôn thi / Tổng quan – JS ẩn ở tab khác).
+	if ( function_exists( 'cvc_rd_shelf' ) ) {
+		cvc_rd_shelf( $c + array( 'has_docs_tab' => isset( $tabs['tai-lieu'] ) ) );
+	}
 	$open = static function ( string $k ) use ( $tabs ): void {
 		echo '<div class="rd-pane" id="' . esc_attr( $tabs[ $k ][1] ) . '" role="tabpanel" data-rd-pane="' . esc_attr( $k ) . '"><h2 class="rd-pane-h">' . esc_html( $tabs[ $k ][2] ) . '</h2>';
 	};

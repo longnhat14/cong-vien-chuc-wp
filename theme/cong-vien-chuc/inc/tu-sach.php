@@ -18,6 +18,17 @@ function cvc_ts_scope_label( string $scope ): string {
 		'thcs'               => 'Mọi vị trí THCS',
 		'thcs-toan'          => 'Toán THCS',
 		'thcs-ngu-van'       => 'Ngữ văn THCS',
+		// 27/12/2026: phạm vi của các Tủ sách mới (Kim Liên, Thiên Lộc...).
+		'vong-1'                 => 'Vòng 1 – kiến thức chung',
+		'vong-2'                 => 'Vòng 2 – chuyên ngành',
+		'tieu-hoc-nang-khieu'    => 'Mĩ thuật, Tin học, GDTC tiểu học',
+		'thcs-tieng-anh'         => 'Tiếng Anh THCS',
+		'thcs-lich-su-dia-li'    => 'Lịch sử, Địa lí THCS',
+		'thcs-hoa-cong-nghe-tin' => 'Hóa, Công nghệ, Tin học THCS',
+		'thcs-am-nhac-mi-thuat'  => 'Âm nhạc, Mĩ thuật THCS',
+		'qlda'                   => 'Quản lý dự án',
+		'ptqd'                   => 'Phát triển quỹ đất',
+		'khdt'                   => 'Kế hoạch – đầu tư',
 	);
 	return $map[ $scope ] ?? ucfirst( str_replace( '-', ' ', $scope ) );
 }

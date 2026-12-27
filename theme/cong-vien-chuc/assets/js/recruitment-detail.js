@@ -1,3 +1,66 @@
+/* 27/12/2026 (Claude) – dải "Sách & tài liệu cho kỳ thi này" dưới hàng tab (inc/recruitment-shelf.php): mũi tên trượt, gợi ý trượt
+   một nhịp lần đầu (bỏ khi người dùng tắt hiệu ứng), sách đúng vị trí đã chọn lên đầu, "Xem tất cả" mở tab Tài liệu và sách. */
+(function () {
+	'use strict';
+	var sh = document.querySelector('[data-rd-shelf]');
+	if (!sh) { return; }
+	var row = sh.querySelector('[data-rds-row]');
+	var prev = sh.querySelector('[data-rds-nav="-1"]'), next = sh.querySelector('[data-rds-nav="1"]');
+	var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+	function arrows() {
+		var over = row.scrollWidth - row.clientWidth > 4;
+		if (prev) { prev.hidden = !over || row.scrollLeft <= 4; }
+		if (next) { next.hidden = !over || row.scrollLeft >= row.scrollWidth - row.clientWidth - 4; }
+	}
+	sh.addEventListener('click', function (e) {
+		var b = e.target.closest('[data-rds-nav]');
+		if (b) { row.scrollBy({ left: (+b.getAttribute('data-rds-nav')) * Math.max(240, row.clientWidth * 0.8), behavior: calm ? 'auto' : 'smooth' }); return; }
+		var all = e.target.closest('[data-rd-shelf-all]');
+		var tab = all && document.querySelector('[data-rd-tab="tai-lieu"]');
+		if (tab) { e.preventDefault(); tab.click(); }
+	});
+	row.addEventListener('scroll', arrows, { passive: true });
+	window.addEventListener('resize', arrows);
+	arrows();
+	// Gợi ý trượt: 1 lần cho mỗi trình duyệt, khi dải lần đầu vào màn hình và có nhiều thẻ hơn khung.
+	var seen = false;
+	try { seen = !!localStorage.getItem('cvc-rds-hint'); } catch (e) {}
+	if (!seen && !calm && 'IntersectionObserver' in window) {
+		var io = new IntersectionObserver(function (en) {
+			if (!en[0].isIntersecting) { return; }
+			io.disconnect();
+			if (row.scrollWidth - row.clientWidth < 40 || row.scrollLeft > 0) { return; }
+			try { localStorage.setItem('cvc-rds-hint', '1'); } catch (e) {}
+			row.style.scrollSnapType = 'none';
+			setTimeout(function () { row.scrollTo({ left: 72, behavior: 'smooth' }); }, 500);
+			setTimeout(function () { row.scrollTo({ left: 0, behavior: 'smooth' }); }, 1250);
+			setTimeout(function () { row.style.scrollSnapType = ''; }, 1900);
+		}, { threshold: 0.6 });
+		io.observe(row);
+	}
+	// Sách đúng vị trí / cấp học đã chọn lên đầu (giữ thứ tự cũ trong từng nhóm; tài liệu chung luôn sau sách của tin).
+	var cards = Array.prototype.slice.call(row.querySelectorAll('.rds-card'));
+	function ascii(t) { return (t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, '-'); }
+	window.cvcRdShelfFit = function (lv, name) {
+		var pref = { MN: 'mam-non', TH: 'tieu-hoc', THCS: 'thcs', THPT: 'thpt' }[lv] || '';
+		var nm = ascii(name);
+		var rank = function (c, i) {
+			if (!c.classList.contains('is-own')) { return 3000 + i; }
+			var sc = c.getAttribute('data-scope') || '';
+			if (pref && sc.indexOf(pref + '-') === 0 && nm.indexOf(sc.slice(pref.length + 1)) !== -1) { return i; }
+			if (pref && sc === pref) { return 1000 + i; }
+			return 2000 + i;
+		};
+		cards.map(function (c, i) { return [rank(c, i), c]; }).sort(function (a, b) { return a[0] - b[0]; }).forEach(function (x) { row.appendChild(x[1]); });
+		row.scrollLeft = 0;
+		arrows();
+	};
+	var chip = document.querySelector('[data-rd-chip].is-on');
+	var sel = document.getElementById('rd-pick-sel');
+	var opt = sel && sel.selectedIndex > 0 ? sel.options[sel.selectedIndex] : null;
+	if (chip) { window.cvcRdShelfFit(chip.getAttribute('data-lv') || '', (chip.querySelector('.rd-chip-t') || chip).textContent); } else if (opt) { window.cvcRdShelfFit(opt.getAttribute('data-lv') || '', opt.textContent); }
+})();
+
 /*
  * Chi tiết tuyển dụng v4 (18/10/2026): tab nội dung, lọc bảng vị trí, chọn tệp xem trước,
  * tìm trong văn bản (AJAX cvc_rd_search), đếm ngược hạn nộp, chia sẻ. Không phụ thuộc thư viện.
@@ -393,6 +456,8 @@
 	function openPane(k, push) {
 		if (!tabs) { return; }
 		rd.querySelectorAll('[data-rd-pane]').forEach(function (p) { p.hidden = p.getAttribute('data-rd-pane') !== k; });
+		var shelf = rd.querySelector('[data-rd-shelf]');
+		if (shelf) { shelf.hidden = k !== 'on-thi' && k !== 'tong-quan'; }
 		tabs.querySelectorAll('[data-rd-tab]').forEach(function (a) { var on = a.getAttribute('data-rd-tab') === k; a.classList.toggle('is-on', on); a.setAttribute('aria-selected', on ? 'true' : 'false'); });
 		var ta = tabs.querySelector('[data-rd-tab="' + k + '"]');
 		if (push && ta && history.replaceState) { history.replaceState(null, '', location.pathname + location.search + '#' + (ta.getAttribute('data-rd-anchor') || ('tab-' + k))); }
@@ -456,6 +521,7 @@
 			var empty = hub.querySelector('[data-rd-hub-empty]');
 			if (empty) { empty.hidden = !!c; }
 			var lv = c ? c.getAttribute('data-lv') : '', r2 = c ? c.getAttribute('data-r2') : '';
+			if (c && window.cvcRdShelfFit) { window.cvcRdShelfFit(lv, (c.querySelector('.rd-chip-t') || c).textContent); }
 			hub.querySelectorAll('[data-rd-lv]').forEach(function (p) { if (hub.querySelectorAll('[data-rd-lv]').length > 1) { p.hidden = p.getAttribute('data-rd-lv') !== lv; } });
 			hub.querySelectorAll('[data-rd-pos]').forEach(function (p) { if (hub.querySelectorAll('[data-rd-pos]').length > 1) { p.hidden = p.getAttribute('data-rd-pos') !== r2; } });
 			hub.querySelectorAll('[data-rd-hub-today]').forEach(function (p) { var on = !!c && p.getAttribute('data-rd-hub-today') === k; p.hidden = !on; if (on) { renderToday(p); } });
@@ -520,6 +586,7 @@
 		if (!opt) { return; }
 		renderToday(pick.querySelector('[data-rd-pick-panel="' + v + '"]'));
 		var lv = opt.getAttribute('data-lv') || '';
+		if (window.cvcRdShelfFit) { window.cvcRdShelfFit(lv, opt.textContent); }
 		var r2 = opt.getAttribute('data-r2') || '';
 		var s2 = document.getElementById('cvc-study-position');
 		if (r2 && s2 && s2.querySelector('option[value="' + r2 + '"]') && s2.value !== r2) {

@@ -1268,6 +1268,7 @@ get_header();
 			'hub'          => $rd_hub,
 			'phase'        => $rd_phase,
 			'rid'          => (int) $rid,
+			'slug'         => (string) $slug,
 			'personal'     => $personal,
 			'gen_sets'     => $gen_sets,
 			'has_official' => (bool) $rd_has_official,
