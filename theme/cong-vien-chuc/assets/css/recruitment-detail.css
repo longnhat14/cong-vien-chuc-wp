@@ -1018,5 +1018,7 @@ ul.rd-fsub .rd-fh{font-weight:700;font-style:italic}
 	.rd-tab-l{font-size:13px;line-height:1.2}
 	.rd-tab-long,.rd-tab-s{display:none}
 	.rd-tab-short{display:inline}
+	.rd .rd-tabs.is-stuck .rd-tab-ic{display:none}
+	.rd .rd-tabs.is-stuck a{padding:10px 4px}
 }
 @media (prefers-reduced-motion:reduce){.rd .rd-tabs a{transition:none}.rd .rd-tabs a:hover{transform:none}}

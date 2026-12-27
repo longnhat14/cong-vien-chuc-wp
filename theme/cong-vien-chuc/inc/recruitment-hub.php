@@ -622,7 +622,7 @@ function cvc_rd_print_tabs( array $b, array $c ): void {
 		'on-thi'    => array( 'fa-solid fa-pen-to-square', 'Ôn thi', $hub ? 'Đề luyện, lộ trình theo vị trí' : 'Đề luyện và lộ trình ôn' ),
 		'tong-quan' => array( 'fa-solid fa-circle-info', 'Tổng quan', 'Vị trí, hạn nộp, điều kiện' ),
 		'tai-lieu'  => array( 'fa-solid fa-book', 'Tài liệu', $n_books > 0 ? $n_books . ' cuốn sách viết riêng' : 'Sách, tài liệu ôn tập' ),
-		'thong-bao' => array( 'fa-regular fa-file-lines', 'Thông báo gốc', 'Văn bản, tệp PDF gốc' ),
+		'thong-bao' => array( 'fa-regular fa-file-lines', 'Thông báo', 'Văn bản, tệp PDF gốc' ),
 	);
 	foreach ( $tabs as $k => $t ) {
 		$u = $tab_ui[ $k ] ?? array( 'fa-regular fa-circle', $t[0], '' );
