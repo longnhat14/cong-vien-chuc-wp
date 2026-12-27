@@ -323,43 +323,38 @@ function cvc_rd_near_html( array $d, bool $detail ): string {
 }
 
 /**
- * 27/12/2026 (Claude): MỘT kiểu ô đề cho mọi danh sách đề trên trang tin (ô số tối màu + tên + số câu/phút),
- * giống ô đề của khối "Ôn thi theo vị trí" (.rd-pick2-tile). Mọi vòng lặp đề trắc nghiệm / đề viết gọi hàm này,
- * không tự in thẻ <a> riêng – để trang nào cũng hiện giống nhau.
- *
- * $num: số trên ô; 0 = lấy từ "Đề N" trong tên, không có thì lấy thứ tự ($i + 1).
+ * 27/12/2026 (Claude, anh Nhật chọn "Kiểu Mỹ Đức"): MỘT kiểu thẻ đề cho mọi danh sách đề trên trang tin:
+ * thẻ có tên đề + số câu/phút (như đề riêng của tin Mỹ Đức). Mọi vòng lặp đề (khối theo vị trí, đề riêng,
+ * danh mục chính thức, Phần II, vòng 2, hồ sơ ôn thi) gọi hàm này, không tự in thẻ <a> riêng.
+ * Bộ đề phủ (nhiều đề đánh số) dùng cvc_rd_exam_chips() – ô số xanh như "Ôn phủ toàn bộ luật vòng 1".
  */
-function cvc_rd_exam_tile( string $url, string $title, string $meta = '', int $i = 0, string $kind = 'exam', int $num = 0, string $full_title = '' ): string {
-	if ( $num <= 0 ) {
-		$num = preg_match( '/Đề(?: số| phủ| viết số| luyện thi giảng)?\s*(\d+)(?:\b|\/)/u', $title, $m ) ? (int) $m[1] : $i + 1;
-	}
-	return '<a class="rd-pick2-tile is-' . esc_attr( $kind ) . '" href="' . esc_url( $url ) . '" style="--i:' . (int) $i . '"' . ( '' !== $full_title && $full_title !== $title ? ' title="' . esc_attr( $full_title ) . '"' : '' ) . '><span class="rd-pick2-num" aria-hidden="true">' . (int) $num . '</span><span class="rd-pick2-tx"><b>' . esc_html( $title ) . '</b>' . ( '' !== $meta ? '<small>' . esc_html( $meta ) . '</small>' : '' ) . '</span></a>';
+function cvc_rd_exam_tile( string $url, string $title, string $meta = '', int $i = 0, string $kind = 'exam', bool $fit = false ): string {
+	return '<a class="rd-etile is-' . esc_attr( $kind ) . ( $fit ? ' is-fit' : '' ) . '" href="' . esc_url( $url ) . '" style="--i:' . (int) $i . '">'
+		. ( $fit ? '<em class="rd-pick2-fit">Đúng vị trí</em>' : '' )
+		. '<b>' . esc_html( $title ) . '</b>' . ( '' !== $meta ? '<small>' . ( 'room' === $kind ? '🔒 ' : '' ) . esc_html( $meta ) . '</small>' : '' ) . '</a>';
 }
 
-/**
- * Lưới ô đề trắc nghiệm từ danh sách đề của API (slug, title, total_questions, duration_minutes).
- * $short: bỏ phần tên kỳ thi ở đầu tên đề (đã có ở tiêu đề trang) – "… xã Mỹ Đức – Giáo viên tiểu học – Đề 1" -> "Giáo viên tiểu học – Đề 1".
- */
-function cvc_rd_exam_tiles( array $exams, string $extra_class = '', ?callable $label = null, bool $short = false, string $meta_suffix = '' ): string {
+/** Lưới thẻ đề từ danh sách đề của API (slug, title, total_questions, duration_minutes). $label: tên hiển thị khác tên đề. */
+function cvc_rd_exam_tiles( array $exams, string $extra_class = '', ?callable $label = null, string $meta_suffix = '' ): string {
 	$out = '';
 	foreach ( array_values( $exams ) as $i => $e ) {
 		if ( ! is_array( $e ) || empty( $e['slug'] ) ) {
 			continue;
 		}
-		$full = (string) ( $e['title'] ?? '' );
-		$t    = $label ? (string) $label( $e ) : $full;
-		if ( $short && ! $label ) {
-			$seg = preg_split( '/\s+[–-]\s+/u', $t );
-			if ( is_array( $seg ) && count( $seg ) >= 3 ) {
-				$t = implode( ' – ', array_slice( $seg, -2 ) );
-			}
-		}
-		$meta = trim( implode( ' · ', array_filter( array( ! empty( $e['total_questions'] ) ? (int) $e['total_questions'] . ' câu' : '', ! empty( $e['duration_minutes'] ) ? (int) $e['duration_minutes'] . ' phút' : '', $meta_suffix ) ) ) );
-		$t    = '' !== $t ? $t : $full;
-		$num  = preg_match( '/Đề(?: số| phủ)?\s*(\d+)(?:\b|\/)/u', $t, $m ) || preg_match( '/Đề(?: số| phủ)?\s*(\d+)(?:\b|\/)/u', $full, $m ) ? (int) $m[1] : $i + 1;
-		$out .= cvc_rd_exam_tile( cvc_exam_url( (string) $e['slug'] ), $t, $meta, $i, 'exam', $num, $full );
+		$t    = $label ? (string) $label( $e ) : (string) ( $e['title'] ?? '' );
+		$meta = implode( ' · ', array_filter( array( ! empty( $e['total_questions'] ) ? (int) $e['total_questions'] . ' câu' : '', ! empty( $e['duration_minutes'] ) ? (int) $e['duration_minutes'] . ' phút' : '', $meta_suffix ) ) );
+		$out .= cvc_rd_exam_tile( cvc_exam_url( (string) $e['slug'] ), '' !== $t ? $t : (string) ( $e['title'] ?? '' ), $meta, $i );
 	}
-	return '' === $out ? '' : '<div class="rd-linkgrid rd-pick2-tiles' . ( '' !== $extra_class ? ' ' . esc_attr( $extra_class ) : '' ) . '">' . $out . '</div>';
+	return '' === $out ? '' : '<div class="rd-linkgrid' . ( '' !== $extra_class ? ' ' . esc_attr( $extra_class ) : '' ) . '">' . $out . '</div>';
+}
+
+/** Ô số xanh cho bộ đề phủ: $items = [ ['u' => url, 't' => tên đầy đủ (hiện khi rê chuột), 'n' => số] ]. */
+function cvc_rd_exam_chips( array $items, string $extra_class = '' ): string {
+	$out = '';
+	foreach ( array_values( $items ) as $i => $it ) {
+		$out .= '<a href="' . esc_url( (string) $it['u'] ) . '" title="' . esc_attr( (string) ( $it['t'] ?? '' ) ) . '"' . ( ! empty( $it['attr'] ) ? ' ' . $it['attr'] : '' ) . '>' . (int) ( $it['n'] ?? $i + 1 ) . '</a>';
+	}
+	return '' === $out ? '' : '<div class="rd-pe-chips' . ( '' !== $extra_class ? ' ' . esc_attr( $extra_class ) : '' ) . '">' . $out . '</div>';
 }
 
 /**
@@ -393,11 +388,7 @@ function cvc_rd_cover_rows( array $sectors, array $common ): void {
 			<?php list( $lbl, $sub, $cs ) = $row; ?>
 			<div class="rd-pe-cover-row">
 				<p><b><?php echo esc_html( $lbl ); ?></b> <small><?php echo esc_html( count( (array) $cs['exams'] ) . ' đề · ' . number_format( (int) ( $cs['articles'] ?? 0 ), 0, ',', '.' ) . ' Điều' . ( '' !== $sub ? ' · ' . $sub : '' ) ); ?></small></p>
-				<div class="rd-pe-chips">
-					<?php foreach ( array_values( (array) $cs['exams'] ) as $ei => $e ) : ?>
-						<a href="<?php echo esc_url( cvc_exam_url( (string) ( $e['slug'] ?? '' ) ) ); ?>" title="<?php echo esc_attr( (string) ( $e['title'] ?? '' ) ); ?>"><?php echo (int) $ei + 1; ?></a>
-					<?php endforeach; ?>
-				</div>
+				<?php echo cvc_rd_exam_chips( array_map( static fn ( $e, $ei ) => array( 'u' => cvc_exam_url( (string) ( $e['slug'] ?? '' ) ), 't' => (string) ( $e['title'] ?? '' ), 'n' => $ei + 1 ), array_values( (array) $cs['exams'] ), array_keys( array_values( (array) $cs['exams'] ) ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 			</div>
 		<?php endforeach; ?>
 		<?php if ( $gd ) : ?>
@@ -497,10 +488,10 @@ function cvc_rd_render_personal_exams( array $groups, string $focus_position = '
 					<?php if ( $full ) : // 26/12/2026: đề 2 phần liền nhau (Phần I + Phần II ngoại ngữ) – như cấu trúc vòng 1 trong thông báo ?>
 						<p class="rd-pe-sub"><b>Phần I – Kiến thức chung</b> <small>60 câu · 60 phút · gồm pháp luật viên chức và pháp luật ngành của vị trí</small></p>
 					<?php endif; ?>
-					<?php echo cvc_rd_exam_tiles( $exams, '', null, true ); // phpcs:ignore WordPress.Security.EscapeOutput -- 27/12/2026: ô đề chung ?>
+					<?php echo cvc_rd_exam_tiles( $exams ); // phpcs:ignore WordPress.Security.EscapeOutput -- 27/12/2026: ô đề chung ?>
 					<?php if ( $full ) : ?>
 						<p class="rd-pe-sub is-full"><b>Thi thử vòng 1 như thi thật – 2 phần liền nhau</b> <small>Phần I + Phần II tiếng Anh trong một lượt, chấm riêng từng phần, mỗi phần cần đúng từ 50%</small></p>
-						<?php echo cvc_rd_exam_tiles( $full, 'rd-pe-full', null, true ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+						<?php echo cvc_rd_exam_tiles( $full, 'rd-pe-full' ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 					<?php endif; ?>
 					<?php $cov = (array) ( $g['coverage'] ?? $g['round2']['coverage'] ?? array() ); ?>
 					<?php if ( ! empty( $cov['sector']['exams'] ) || ! empty( $cov['common']['exams'] ) ) : // 27/12/2026: bộ đề phủ – phần ngành + phần chung dùng chung toàn quốc ?>
@@ -544,7 +535,7 @@ function cvc_rd_render_personal_exams( array $groups, string $focus_position = '
 						</div>
 						<script>(function(){var b=document.querySelector('[data-rd-exempt]');if(!b){return;}var o=b.querySelector('[data-rd-exempt-out]');b.addEventListener('change',function(){var on=b.querySelectorAll('input:checked').length>0;o.textContent=on?'Bạn thuộc diện được miễn Phần II: tập trung ôn Phần I. Nhớ ghi rõ lý do miễn vào mục VI.2 của Phiếu đăng ký dự tuyển và mang văn bằng, chứng chỉ khi hoàn thiện hồ sơ.':'Chưa tick mục nào: bạn cần thi Phần II – luyện 3 đề dưới đây và đề 2 phần liền nhau ở trên.';o.classList.toggle('is-ok',on);});})();</script>
 					<?php endif; ?>
-					<?php echo cvc_rd_exam_tiles( (array) $lang['exams'], '', null, true ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+					<?php echo cvc_rd_exam_tiles( (array) $lang['exams'] ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 				</div>
 			<?php endif; ?>
 			<?php
@@ -569,9 +560,9 @@ function cvc_rd_render_personal_exams( array $groups, string $focus_position = '
 						?>
 						<p class="rd-pe-sub"><b><?php echo esc_html( (string) ( $g['label'] ?? $r2['label'] ) ); ?></b></p>
 						<?php if ( ! empty( $r2['essays'] ) && function_exists( 'cvc_essay_set_url' ) ) : ?>
-							<div class="rd-linkgrid rd-pick2-tiles">
+							<div class="rd-linkgrid">
 								<?php foreach ( array_values( (array) $r2['essays'] ) as $ei => $e ) : ?>
-									<?php echo cvc_rd_exam_tile( cvc_essay_set_url( (string) $e['slug'] ), 'Đề viết số ' . (int) $e['variant'], 'Tự luận' . ( $wm ? ' ' . (int) $wm . ' phút' : '' ) . ' · dàn ý, biểu điểm · AI chấm bài', $ei, 'essay', (int) $e['variant'] ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+									<?php echo cvc_rd_exam_tile( cvc_essay_set_url( (string) $e['slug'] ), 'Đề viết số ' . (int) $e['variant'], 'Tự luận' . ( $wm ? ' ' . (int) $wm . ' phút' : '' ) . ' · dàn ý, biểu điểm · AI chấm bài', $ei, 'essay' ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 								<?php endforeach; ?>
 							</div>
 						<?php else : ?>

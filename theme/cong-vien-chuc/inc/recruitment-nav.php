@@ -563,14 +563,18 @@ function cvc_rd_render_pos_picker( array $opts, array $phase ): void {
 									$kind = (string) ( $l['kind'] ?? ( 'books' === $gk ? 'book' : ( '#' === substr( $url, 0, 1 ) ? 'anchor' : 'exam' ) ) );
 									$num  = (int) ( $l['n'] ?? ( preg_match( '/(?:Đề(?: số| luyện thi giảng)?)\s*(\d+)\b/u', (string) $l['text'], $m ) ? $m[1] : 0 ) );
 									?>
+									<?php if ( in_array( $kind, array( 'exam', 'essay', 'room' ), true ) ) : // 27/12/2026: đề dùng thẻ chung như mọi danh sách đề ?>
+										<?php echo cvc_rd_exam_tile( $url, (string) $l['text'], (string) $l['meta'], $li, $kind, ! empty( $l['fit'] ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+									<?php else : ?>
 									<a class="rd-pick2-tile is-<?php echo esc_attr( $kind ); ?><?php echo ! empty( $l['fit'] ) ? ' is-fit' : ''; ?>" href="<?php echo esc_url( $url ); ?>" style="--i:<?php echo (int) $li; ?>">
-										<?php if ( 'book' === $kind ) : ?>
-											<span class="rd-pick2-cover" aria-hidden="true"><?php if ( ! empty( $l['thumb'] ) ) : ?><img src="<?php echo esc_url( (string) $l['thumb'] ); ?>" alt="" width="60" height="85" loading="lazy" decoding="async"><?php else : ?><i>SỔ TAY<br>ÔN THI</i><?php endif; ?></span>
-										<?php else : ?>
-										<span class="rd-pick2-num" aria-hidden="true"><?php echo $num > 0 && in_array( $kind, array( 'essay', 'room', 'exam' ), true ) ? (int) $num : esc_html( $ico[ $kind ] ?? '•' ); ?></span>
-										<?php endif; ?>
-										<span class="rd-pick2-tx"><?php if ( ! empty( $l['fit'] ) ) : ?><em class="rd-pick2-fit">Đúng vị trí</em><?php endif; ?><b><?php echo esc_html( (string) $l['text'] ); ?></b><?php echo '' !== (string) $l['meta'] ? '<small>' . ( 'room' === $kind ? '🔒 ' : '' ) . esc_html( ( ! empty( $l['pages'] ) ? (int) $l['pages'] . ' trang · ' : '' ) . (string) $l['meta'] ) . '</small>' : ''; ?></span>
-									</a>
+											<?php if ( 'book' === $kind ) : ?>
+												<span class="rd-pick2-cover" aria-hidden="true"><?php if ( ! empty( $l['thumb'] ) ) : ?><img src="<?php echo esc_url( (string) $l['thumb'] ); ?>" alt="" width="60" height="85" loading="lazy" decoding="async"><?php else : ?><i>SỔ TAY<br>ÔN THI</i><?php endif; ?></span>
+											<?php else : ?>
+											<span class="rd-pick2-num" aria-hidden="true"><?php echo $num > 0 && in_array( $kind, array( 'essay', 'room', 'exam' ), true ) ? (int) $num : esc_html( $ico[ $kind ] ?? '•' ); ?></span>
+											<?php endif; ?>
+											<span class="rd-pick2-tx"><?php if ( ! empty( $l['fit'] ) ) : ?><em class="rd-pick2-fit">Đúng vị trí</em><?php endif; ?><b><?php echo esc_html( (string) $l['text'] ); ?></b><?php echo '' !== (string) $l['meta'] ? '<small>' . ( 'room' === $kind ? '🔒 ' : '' ) . esc_html( ( ! empty( $l['pages'] ) ? (int) $l['pages'] . ' trang · ' : '' ) . (string) $l['meta'] ) . '</small>' : ''; ?></span>
+										</a>
+									<?php endif; ?>
 								<?php endforeach; ?>
 							</div>
 						</div>

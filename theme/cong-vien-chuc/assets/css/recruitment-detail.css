@@ -1023,12 +1023,16 @@ ul.rd-fsub .rd-fh{font-weight:700;font-style:italic}
 }
 @media (prefers-reduced-motion:reduce){.rd .rd-tabs a{transition:none}.rd .rd-tabs a:hover{transform:none}}
 
-/* ===== 27/12/2026 (Claude) – MỘT kiểu ô đề trên mọi trang tin =====
-   Mọi danh sách đề (khối theo vị trí, đề riêng của tin, danh mục chính thức, Phần II, vòng 2, hồ sơ ôn thi) in bằng
-   cvc_rd_exam_tile() -> .rd-pick2-tile có ô số tối màu. Ô số rời (bộ đề phủ, chọn đề khác) dùng cùng màu ô số đó. */
-.rd .rd-pe-chips a,.rd-chipgrid a{border:0;background:linear-gradient(140deg,#24506d,#0b2238);color:#fff;border-radius:11px;box-shadow:inset 0 -2px 0 #0004}
-.rd .rd-pe-chips a:hover,.rd-chipgrid a:hover,.rd-chipgrid a:focus-visible{transform:translateY(-2px);border-color:transparent;box-shadow:0 8px 16px #0b22382e,inset 0 -2px 0 #0004}
-.rd-chipgrid a{transition:transform .15s,box-shadow .15s}
-.rd-cov-grid a.is-done{background:linear-gradient(140deg,#2f9e74,#1f6b4d);color:#fff}
-.rd-pe-full .rd-pick2-tile{border-color:#e6d3a3!important;background:linear-gradient(180deg,#fffaf0,#fff)}
-@media (prefers-reduced-motion:reduce){.rd-chipgrid a{transition:none}}
+/* ===== 27/12/2026 (Claude) – MỘT kiểu thẻ đề trên mọi trang tin (anh Nhật chọn kiểu tin Mỹ Đức) =====
+   Mọi danh sách đề in bằng cvc_rd_exam_tile() -> .rd-etile (tên đề + số câu/phút), bộ đề đánh số in bằng
+   cvc_rd_exam_chips() -> .rd-pe-chips (ô số xanh). Không thêm kiểu thẻ đề riêng ở nơi khác. */
+.rd-etile{display:flex!important;flex-direction:column!important;gap:3px;padding:12px 14px!important;border:1px solid var(--line,#dde5ea)!important;border-radius:11px!important;background:#fff;color:inherit;text-decoration:none!important;min-width:0}
+.rd-etile:hover,.rd-etile:focus-visible{border-color:var(--t,#168b83)!important}
+.rd-etile b{color:var(--n3-ink,#0b2238);font-size:15px;line-height:1.35}
+.rd-etile small{color:var(--m,#5a6c79);font-size:13px}
+.rd-etile.is-room{border-style:dashed!important;border-color:#e7c879!important;background:linear-gradient(180deg,#fffdf6,#fff)}
+.rd-etile.is-fit{border-color:#9fd9bf!important;background:linear-gradient(180deg,#f3fbf7,#fff)}
+.rd-pe-full .rd-etile{border-color:#e6d3a3!important;background:linear-gradient(180deg,#fffaf0,#fff)}
+.rd-hg .rd-pe-chips,.rd-cov-set .rd-pe-chips{margin:6px 0 4px}
+.rd-cov-grid a.is-done{border-color:#2f7d4a;background:#d9efe2;color:#1f5130}
+@media (max-width:760px){.rd-pick2-tiles>.rd-etile{flex-direction:column!important}}
