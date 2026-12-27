@@ -829,6 +829,19 @@ get_header();
 	?>
 
 	<?php
+	// 27/12/2026 (anh Nhật: mọi tin có trắc nghiệm có khối "Ôn phủ toàn bộ luật vòng 1" như tin Mỹ Đức): tin chưa có
+	// đề theo tin (RP) hoặc nhóm RP chưa có bộ phủ -> khối cấp tin. Bỏ qua: kỳ thi viết / xét tuyển, tin đã có bộ phủ theo danh mục.
+	$rd_law    = (array) ( $recruitment['law_coverage'] ?? array() );
+	$rd_pe_cov = (bool) array_filter( $personal, static function ( $g ) {
+		$c = (array) ( $g['coverage'] ?? $g['round2']['coverage'] ?? array() );
+		return ! empty( $c['sector']['exams'] ) || ! empty( $c['common']['exams'] );
+	} );
+	if ( $rd_law && ! $rd_pe_cov && ! $rd_essay && empty( $study_plan['coverage_sets'] ) && function_exists( 'cvc_rd_render_law_coverage' ) ) {
+		cvc_rd_render_law_coverage( $rd_law );
+	}
+	?>
+
+	<?php
 	$rd_cut( 'r1' );
 	// 25/12/2026: Tủ sách kỳ thi – tự hiện khi tin có sách đã xuất bản.
 	if ( function_exists( 'cvc_ts_render_block' ) ) {
