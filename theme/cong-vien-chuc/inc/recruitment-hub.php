@@ -383,16 +383,21 @@ function cvc_rd_cnt( ?int $n, string $tone = 'off', string $prefix = '' ): strin
 
 /** Một nhóm đề. */
 function cvc_rd_hub_group( array $g, string $tone, string $extra_class = '' ): void {
-	// 26/12/2026 (Claude): đề dạng ô số (.rd-pick2-tile) – số lấy từ "Đề N" trong tên; phòng thi viết có khóa.
-	echo '<div class="rd-hg' . esc_attr( '' !== $extra_class ? ' ' . $extra_class : '' ) . '"><p class="rd-hg-h">' . esc_html( (string) $g['h'] ) . ' ' . cvc_rd_cnt( count( (array) $g['items'] ), $tone ) . '</p><div class="rd-hg-links rd-pick2-tiles">'; // phpcs:ignore WordPress.Security.EscapeOutput
-	foreach ( array_values( (array) $g['items'] ) as $i => $it ) {
-		$u    = (string) $it['u'];
-		$t    = (string) $it['t'];
-		$room = false !== strpos( $u, '/phong-thi-viet/' );
-		$num  = preg_match( '/Đề(?: số| phủ)?\s*(\d+)(?:\b|\/)/u', $t, $m ) ? (int) $m[1] : 0;
-		echo '<a class="rd-pick2-tile is-' . ( $room ? 'room' : 'exam' ) . '" href="' . esc_url( $u ) . '" style="--i:' . (int) $i . '"><span class="rd-pick2-num" aria-hidden="true">' . ( $num > 0 ? (int) $num : '✎' ) . '</span><span class="rd-pick2-tx"><b>' . esc_html( $t ) . '</b>' . ( '' !== (string) $it['m'] ? '<small>' . ( $room ? '🔒 ' : '' ) . esc_html( (string) $it['m'] ) . '</small>' : '' ) . '</span></a>';
+	// 27/12/2026 (Claude, anh Nhật chọn "Kiểu Mỹ Đức"): đề in bằng thẻ chung cvc_rd_exam_tile(); nhóm "Đề phủ N/M" in ô số xanh như "Ôn phủ toàn bộ luật vòng 1".
+	$items = array_values( (array) $g['items'] );
+	echo '<div class="rd-hg' . esc_attr( '' !== $extra_class ? ' ' . $extra_class : '' ) . '"><p class="rd-hg-h">' . esc_html( (string) $g['h'] ) . ' ' . cvc_rd_cnt( count( $items ), $tone ) . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput
+	$phu = $items && count( $items ) === count( array_filter( $items, static fn ( $it ) => (bool) preg_match( '/^Đề phủ\s*\d+\s*\/\s*\d+$/u', trim( (string) $it['t'] ) ) ) );
+	if ( $phu ) {
+		echo cvc_rd_exam_chips( array_map( static fn ( $it ) => array( 'u' => (string) $it['u'], 't' => (string) $it['t'] . ( '' !== (string) $it['m'] ? ' · ' . (string) $it['m'] : '' ), 'n' => preg_match( '/(\d+)\s*\//u', (string) $it['t'], $m ) ? (int) $m[1] : 0 ), $items ) ); // phpcs:ignore WordPress.Security.EscapeOutput
+	} else {
+		echo '<div class="rd-linkgrid">';
+		foreach ( $items as $i => $it ) {
+			$u = (string) $it['u'];
+			echo cvc_rd_exam_tile( $u, (string) $it['t'], (string) $it['m'], $i, false !== strpos( $u, '/phong-thi-viet/' ) ? 'room' : 'exam' ); // phpcs:ignore WordPress.Security.EscapeOutput
+		}
+		echo '</div>';
 	}
-	echo '</div></div>';
+	echo '</div>';
 }
 
 /** Danh sách văn bản gọn (thu gọn sẵn). */
@@ -643,6 +648,8 @@ function cvc_rd_print_tabs( array $b, array $c ): void {
 	// ÔN THI.
 	$open( 'on-thi' );
 	if ( $hub ) {
+		// 27/12/2026 (Claude): khối danh mục cũ (#danh-muc-on-tap) không in khi có hub, nhưng email danh mục, menu và trang bộ đề PDF vẫn trỏ tới neo này -> đặt neo ngay trên hub.
+		echo '<span id="danh-muc-on-tap" class="rd-anchor" aria-hidden="true"></span>';
 		cvc_rd_render_hub( $hub, $phase, $rid, $kw );
 	} else {
 		if ( function_exists( 'cvc_rd_render_pos_picker' ) ) {
