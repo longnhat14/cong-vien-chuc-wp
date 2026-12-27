@@ -171,6 +171,29 @@ function cvc_paywall_page( array $c ): void {
 					<p class="gp-alert is-ok"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Bạn đã có Vé kỳ thi này. Muốn ôn thêm tin khác: mua Vé thứ 2 (giảm <?php echo (int) $t_disc; ?>%) hoặc nâng cấp gói bên dưới – được trừ tiền Vé đã mua.</p>
 				<?php endif; ?>
 
+				<?php if ( $tk && ! empty( $tk['pass_excluded'] ) ) : // 27/12/2026: tin có giá riêng ?>
+					<p class="gp-alert is-warn"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> Tin này có giá riêng: các gói 30 / 90 / 365 ngày bên dưới <b>không mở</b> đề và tài liệu của tin này – cần Vé kỳ thi của tin.</p>
+				<?php endif; ?>
+				<?php if ( $tk && is_array( $tk['deep'] ?? null ) && ( (int) ( $tk['deep']['price'] ?? 0 ) > 0 || (int) ( $tk['deep']['price_11'] ?? 0 ) > 0 ) ) : $dp = (array) $tk['deep']; ?>
+					<article class="gp-ticket">
+						<div class="gp-ticket-main">
+							<p class="gp-tag"><i class="fa-solid fa-user-tie" aria-hidden="true"></i> <?php echo empty( $dp['open'] ) ? 'Sắp mở – đang tuyển chuyên gia' : 'Có chuyên gia thật'; ?></p>
+							<h3>Gói chuyên sâu</h3>
+							<ul class="gp-feat">
+								<li>Toàn bộ quyền lợi Vé kỳ thi của tin này</li>
+								<li>2 bài viết chuyên ngành do chuyên gia thật chấm, góp ý từng ý</li>
+								<li>1 buổi phỏng vấn thử với chuyên gia</li>
+								<?php if ( (int) ( $dp['price_11'] ?? 0 ) > 0 ) : ?><li>Bản 1-1: thêm 2 buổi hướng dẫn riêng với chuyên gia</li><?php endif; ?>
+							</ul>
+						</div>
+						<div class="gp-ticket-buy">
+							<?php if ( (int) ( $dp['price'] ?? 0 ) > 0 ) : ?><div class="gp-price"><strong><?php echo esc_html( $money( $dp['price'] ) ); ?></strong></div><p class="gp-period">Gói chuyên sâu</p><?php endif; ?>
+							<?php if ( (int) ( $dp['price_11'] ?? 0 ) > 0 ) : ?><div class="gp-price"><strong><?php echo esc_html( $money( $dp['price_11'] ) ); ?></strong></div><p class="gp-period">Chuyên sâu 1-1</p><?php endif; ?>
+							<p class="gp-period"><?php echo empty( $dp['open'] ) ? 'Chưa nhận đăng ký: mở khi có chuyên gia thật đã xác minh.' : 'Đăng ký: gửi email tới info@congvienchuc.com kèm tên tin và vị trí.'; ?></p>
+						</div>
+					</article>
+				<?php endif; ?>
+
 				<div class="px-cards">
 					<?php foreach ( $plans as $p ) : ?>
 						<?php

@@ -121,6 +121,8 @@ function cvc_admin_render_paywall(): void {
 		<div class="border border-slate-300 rounded-xl p-3 bg-white"><p class="text-xs text-ink-muted">Đơn hàng</p><p class="text-sm font-bold"><a class="text-acc" href="<?php echo esc_url( cvc_admin_url( 'orders' ) ); ?>">Xem tất cả đơn →</a></p></div>
 	</section>
 
+	<?php if ( function_exists( 'cvc_admin_render_pricing' ) ) { cvc_admin_render_pricing(); } // 27/12/2026 Bảng giá ?>
+
 	<?php cvc_admin_render_paywall_funnel(); // 24/12/2026 ?>
 
 	<?php if ( ! empty( $d['audit'] ) ) : ?>
