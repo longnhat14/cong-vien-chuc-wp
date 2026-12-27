@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-$cvc_tos_updated = '26/12/2026';
+$cvc_tos_updated = '27/12/2026';
 cvc_seo_set_title( 'Điều khoản sử dụng' );
 cvc_seo_set_description( 'Điều khoản sử dụng congvienchuc.com: tài khoản, nội dung tham khảo, đề thi và AI Coach, quyền sở hữu nội dung, hành vi bị cấm, đơn vị tuyển dụng, dịch vụ có phí và liên hệ.' );
 cvc_seo_set_canonical( home_url( '/dieu-khoan-su-dung/' ) );
@@ -127,12 +127,12 @@ get_header();
 			</ul>
 			<p><b>8.2. Giá Vé và quyền trừ tiền khi nâng cấp</b></p>
 			<ul>
-				<li>Giá Vé tăng theo mốc thời gian tới ngày thi (mua sớm rẻ hơn). Mốc và giá hiện tại hiển thị trên thẻ Vé.</li>
+				<li>Giá Vé cố định cho mỗi tin; trong 7 ngày cuối trước ngày thi, Vé có giá nước rút thấp hơn vì chỉ còn ít ngày sử dụng. Giá hiện tại hiển thị trên thẻ Vé. Người đã mua trước ngày 27/12/2026 giữ nguyên quyền lợi và thời hạn đã mua.</li>
 				<li>Vé thứ hai trở đi được giảm theo tỷ lệ hiển thị tại thời điểm mua.</li>
 				<li>Khi nâng cấp từ Vé lên gói ôn thi: trừ 100% tiền Vé nếu nâng cấp trong 14 ngày kể từ ngày mua Vé, sau đó trừ 50%. Số tiền được trừ hiện trên thẻ gói trước khi thanh toán.</li>
 			</ul>
 			<p><b>8.3. Phần miễn phí</b></p>
-			<p>Một số nội dung luôn miễn phí (Ôn nhanh 10 câu, Bài ôn hôm nay, đề 1 của mỗi bộ đề PDF, email báo tin tuyển dụng). Phần làm thử của các tính năng thu phí do Công Viên Chức quy định và có thể thay đổi; mức đang áp dụng hiện ở bảng so sánh trên trang <a href="<?php echo esc_url( home_url( '/goi-on-thi/' ) ); ?>">Gói ôn thi</a>.</p>
+			<p>Một số nội dung luôn miễn phí (Ôn nhanh 10 câu, Bài ôn hôm nay, đề 1 của mỗi bộ đề PDF, email báo tin tuyển dụng). Phần làm thử của các tính năng thu phí do Công Viên Chức quy định và có thể thay đổi, gồm cả hạn mức số câu làm thử mỗi ngày tính chung cho mọi đề có phí (từ 27/12/2026); mức đang áp dụng hiện ở bảng so sánh trên trang <a href="<?php echo esc_url( home_url( '/goi-on-thi/' ) ); ?>">Gói ôn thi</a>.</p>
 			<p><b>8.4. Thanh toán và mở quyền</b></p>
 			<ul>
 				<li>Bên nhận tiền và cung cấp các gói, Vé, lượt AI, dịch vụ chuyên gia: cá nhân <b>KHONG VAN NHAT</b>, vận hành Công Viên Chức. Liên hệ: <a href="mailto:info@congvienchuc.com">info@congvienchuc.com</a>.</li>

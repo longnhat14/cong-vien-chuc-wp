@@ -163,7 +163,7 @@ function cvc_paywall_page( array $c ): void {
 							<div class="gp-price"><?php if ( (int) $tk['discount'] > 0 ) : ?><s><?php echo esc_html( $money( $tk['base'] ) ); ?></s><?php endif; ?><strong><?php echo esc_html( $money( $tk['price'] ) ); ?></strong></div>
 							<p class="gp-period">dùng đến hết ngày thi</p>
 							<?php if ( (int) $tk['discount'] > 0 ) : ?><p class="gp-save">Vé thứ 2 – giảm <?php echo (int) $t_disc; ?>%</p><?php endif; ?>
-							<p class="gp-period"><?php echo ! empty( $tk['exam_date'] ) ? esc_html( 'Ngày thi ' . wp_date( 'd/m/Y', strtotime( (string) $tk['exam_date'] ) ) . ( null !== $tk['days_left'] ? ' · còn ' . (int) $tk['days_left'] . ' ngày' : '' ) ) : 'Chưa có lịch thi chính thức: đang áp giá mua sớm.'; ?></p>
+							<p class="gp-period"><?php echo ! empty( $tk['exam_date'] ) ? esc_html( 'Ngày thi ' . wp_date( 'd/m/Y', strtotime( (string) $tk['exam_date'] ) ) . ( null !== $tk['days_left'] ? ' · còn ' . (int) $tk['days_left'] . ' ngày' : '' ) ) : 'Chưa có lịch thi chính thức: Vé dùng 180 ngày.'; ?></p>
 							<?php cvc_paywall_buy_form( 'exam_ticket', (int) $tk['ticket_id'], $feature, $back, $token, $self, 'Mua Vé ' . $money( $tk['price'] ), true ); ?>
 						</div>
 					</article>
@@ -314,6 +314,15 @@ function cvc_paywall_page( array $c ): void {
 						<tr><th scope="row">Ôn nhanh 10 câu, Bài ôn hôm nay, đề 1 mỗi bộ đề PDF</th><td><?php echo $yes; ?></td><td><?php echo $yes; ?></td><td><?php echo $yes; ?></td><td class="is-best"><?php echo $yes; ?></td><td><?php echo $yes; ?></td></tr>
 						<tr><th scope="row">Đề trắc nghiệm riêng theo tin</th><td><?php echo $free( 'exam_practice' ); ?></td><td>Tin của Vé</td><td>Mọi tin</td><td class="is-best">Mọi tin</td><td>Mọi tin</td></tr>
 						<tr><th scope="row">Đề bám sát danh mục ôn tập</th><td><?php echo $free( 'exam_syllabus' ); ?></td><td>Tin của Vé</td><td>Mọi tin</td><td class="is-best">Mọi tin</td><td>Mọi tin</td></tr>
+						<?php if ( ! empty( $feat['free_quota']['active'] ) ) : // 27/12/2026 ?>
+							<tr><th scope="row">Làm thử đề có phí (tính chung mọi đề)</th><td><?php echo esc_html( (int) ( $feat['free_quota']['free'] ?? 30 ) . ' câu/ngày' ); ?></td><td>Đủ đề ở tin của Vé</td><td>Không giới hạn</td><td class="is-best">Không giới hạn</td><td>Không giới hạn</td></tr>
+						<?php endif; ?>
+						<?php if ( ! empty( $feat['exam_general']['active'] ) ) : ?>
+							<tr><th scope="row">Bộ đề phủ chung toàn quốc</th><td><?php echo esc_html( (int) ( $feat['exam_general']['free'] ?? 2 ) . ' đề đầu mỗi bộ' ); ?></td><td>Bộ của tin</td><td>Mọi bộ</td><td class="is-best">Mọi bộ</td><td>Mọi bộ</td></tr>
+						<?php endif; ?>
+						<?php if ( ! empty( $feat['exam_doc']['active'] ) ) : ?>
+							<tr><th scope="row">Đề luyện theo văn bản</th><td><?php echo $free( 'exam_doc' ); ?></td><td>—</td><td><?php echo $yes; ?></td><td class="is-best"><?php echo $yes; ?></td><td><?php echo $yes; ?></td></tr>
+						<?php endif; ?>
 						<tr><th scope="row">Phòng thi viết (đề tự luận số 1–10)</th><td><?php echo $free( 'essay_exam' ); ?></td><td>Vị trí của Vé</td><td>Mọi vị trí</td><td class="is-best">Mọi vị trí</td><td>Mọi vị trí</td></tr>
 						<tr><th scope="row">AI chấm bài viết</th><td><?php echo esc_html( $grade_free . ' bài/ngày' ); ?></td><td>+<?php echo (int) $t_ai; ?> lượt</td><?php foreach ( array( 30, 90, 365 ) as $dd ) : $pa = 0; foreach ( $plans as $p ) { if ( (int) $p['days'] === $dd ) { $pa = (int) $p['ai_credits']; } } ?><td class="<?php echo 90 === $dd ? 'is-best' : ''; ?>"><?php echo $pa ? '+' . (int) $pa . ' lượt' : '—'; ?></td><?php endforeach; ?></tr>
 						<tr><th scope="row">Sách ôn thi (Tủ sách) – bán riêng</th><td>Đọc thử phần đầu</td><td>Giảm 20%</td><td>Giảm 20%</td><td class="is-best">Giảm 20%</td><td>Giảm 20%</td></tr>
@@ -347,8 +356,8 @@ function cvc_paywall_page( array $c ): void {
 				<h2>Câu hỏi thường gặp</h2>
 			</header>
 			<div class="gp-faq">
-				<details open><summary>Tôi có thể học thử trước khi mua không?</summary><p>Có. Ôn nhanh 10 câu, Bài ôn hôm nay, đề 1 của mỗi bộ đề PDF và email báo tin tuyển dụng luôn miễn phí. Cột “Miễn phí” trong bảng so sánh cho biết phần đang mở cho mọi người.</p></details>
-				<details><summary>Vé kỳ thi khác gói ôn thi thế nào?</summary><p>Vé kỳ thi mở đúng một vị trí của một tin tuyển dụng, dùng đến hết ngày thi; giá thấp nhất khi mua sớm và tăng dần khi gần ngày thi. Gói 30/90/365 ngày mở mọi tin tuyển dụng trong thời hạn, hợp với người thi nhiều kỳ, nhiều tỉnh.</p></details>
+				<details open><summary>Tôi có thể học thử trước khi mua không?</summary><p>Có. Ôn nhanh 10 câu, Bài ôn hôm nay, đề 1 của mỗi bộ đề PDF và email báo tin tuyển dụng luôn miễn phí.<?php if ( ! empty( $feat['free_quota']['active'] ) ) : ?> Các đề có phí cho làm thử <?php echo (int) ( $feat['free_quota']['free'] ?? 30 ); ?> câu mỗi ngày, tính chung mọi đề.<?php endif; ?> Cột “Miễn phí” trong bảng so sánh cho biết phần đang mở cho mọi người.</p></details>
+				<details><summary>Vé kỳ thi khác gói ôn thi thế nào?</summary><p>Vé kỳ thi mở đúng một vị trí của một tin tuyển dụng, dùng đến hết ngày thi; giá cố định, 7 ngày cuối trước ngày thi còn rẻ hơn (Vé nước rút). Gói 30/90/365 ngày mở mọi tin tuyển dụng trong thời hạn, hợp với người thi nhiều kỳ, nhiều tỉnh.</p></details>
 				<details><summary>Đã mua Vé, sau đó muốn nâng cấp lên gói thì sao?</summary><p>Giá gói được trừ tiền Vé đã mua: trừ 100% nếu nâng cấp trong 14 ngày kể từ ngày mua Vé, sau đó trừ 50%. Số tiền được trừ hiện ngay trên thẻ gói khi bạn đăng nhập.</p></details>
 				<details><summary>Thanh toán thế nào, bao lâu thì dùng được?</summary><p>Quét mã VietQR bằng app ngân hàng (số tiền và nội dung đã điền sẵn), hoặc VNPay khi cổng này đang mở. Hệ thống tự mở quyền khi tiền về, thường sau vài chục giây; không cần gửi ảnh chụp.</p></details>
 				<details><summary>Lượt AI chấm bài được tính ra sao?</summary><p>Mỗi ngày bạn có <?php echo (int) $grade_free; ?> bài chấm miễn phí; từ bài tiếp theo, mỗi bài trừ 1 lượt. Lượt kèm gói hết hạn cùng gói, lượt mua thêm dùng trong 365 ngày; lượt sắp hết hạn được dùng trước.</p></details>
