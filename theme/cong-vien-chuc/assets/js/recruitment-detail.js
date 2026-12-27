@@ -474,6 +474,10 @@
 		// Neo cũ #tab-on-thi... (link đã chia sẻ trước 26/12) vẫn mở đúng tab.
 		var legacy = /^tab-(on-thi|tong-quan|tai-lieu|thong-bao)$/.exec(h0 || '');
 		if (legacy) { openPane(legacy[1], false); } else { openPane(first, false); if (t0) { window.cvcRdOpenFor(t0); } }
+		// 27/12/2026: tab dính đầu trang thì thu gọn (thêm bóng, bỏ dòng mô tả).
+		var stuck = function () { var t = parseInt(getComputedStyle(tabs).top, 10) || 0; tabs.classList.toggle('is-stuck', tabs.getBoundingClientRect().top <= t + 1 && window.pageYOffset > 200); };
+		window.addEventListener('scroll', stuck, { passive: true });
+		stuck();
 		tabs.addEventListener('click', function (e) {
 			var a = e.target.closest('[data-rd-tab]');
 			if (!a) { return; }

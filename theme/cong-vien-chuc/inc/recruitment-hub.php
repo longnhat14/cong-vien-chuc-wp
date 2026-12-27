@@ -614,9 +614,22 @@ function cvc_rd_print_tabs( array $b, array $c ): void {
 	}
 	// 27/12/2026 (anh Nhật): mọi tin mở tab "Ôn thi" khi vào trang (trước đây tin đang nhận hồ sơ mở "Tổng quan" trước).
 	$first = 'on-thi';
-	echo '<nav class="rd-tabs" role="tablist" aria-label="Các phần của trang tin" data-rd-tabs data-first="' . esc_attr( $first ) . '"><div class="rd-tabs-in">';
+	echo '<nav class="rd-tabs" role="tablist" aria-label="Các phần của trang tin" data-rd-tabs data-first="' . esc_attr( $first ) . '"><div class="rd-tabs-in" style="--rd-tn:' . (int) count( $tabs ) . '">';
+	// 27/12/2026 (anh Nhật: tab phải nổi bật): mỗi tab là một ô lớn có biểu tượng + dòng mô tả ngắn (điều có thật trong tab);
+	// điện thoại: 4 ô đều nhau trên một hàng, nhãn ngắn, không phải cuộn ngang.
+	$n_books = function_exists( 'cvc_ts_books' ) ? count( (array) ( cvc_ts_books( $rid )['books'] ?? array() ) ) : 0;
+	$tab_ui  = array(
+		'on-thi'    => array( 'fa-solid fa-pen-to-square', 'Ôn thi', $hub ? 'Đề luyện, lộ trình theo vị trí' : 'Đề luyện và lộ trình ôn' ),
+		'tong-quan' => array( 'fa-solid fa-circle-info', 'Tổng quan', 'Vị trí, hạn nộp, điều kiện' ),
+		'tai-lieu'  => array( 'fa-solid fa-book', 'Tài liệu', $n_books > 0 ? $n_books . ' cuốn sách viết riêng' : 'Sách, tài liệu ôn tập' ),
+		'thong-bao' => array( 'fa-regular fa-file-lines', 'Thông báo gốc', 'Văn bản, tệp PDF gốc' ),
+	);
 	foreach ( $tabs as $k => $t ) {
-		echo '<a role="tab" href="#' . esc_attr( $t[1] ) . '" data-rd-tab="' . esc_attr( $k ) . '" data-rd-anchor="' . esc_attr( $t[1] ) . '"' . ( $k === $first ? ' class="is-on" aria-selected="true"' : ' aria-selected="false"' ) . '>' . esc_html( $t[0] ) . '</a>';
+		$u = $tab_ui[ $k ] ?? array( 'fa-regular fa-circle', $t[0], '' );
+		echo '<a role="tab" href="#' . esc_attr( $t[1] ) . '" data-rd-tab="' . esc_attr( $k ) . '" data-rd-anchor="' . esc_attr( $t[1] ) . '"' . ( $k === $first ? ' class="is-on" aria-selected="true"' : ' aria-selected="false"' ) . '>'
+			. '<span class="rd-tab-ic" aria-hidden="true"><i class="' . esc_attr( $u[0] ) . '"></i></span>'
+			. '<span class="rd-tab-tx"><b class="rd-tab-l"><span class="rd-tab-long">' . esc_html( $t[0] ) . '</span><span class="rd-tab-short" aria-hidden="true">' . esc_html( $u[1] ) . '</span></b>'
+			. ( '' !== $u[2] ? '<small class="rd-tab-s">' . esc_html( $u[2] ) . '</small>' : '' ) . '</span></a>';
 	}
 	echo '</div></nav>';
 	// 27/12/2026: dải sách & tài liệu dưới hàng tab (chỉ hiện ở tab Ôn thi / Tổng quan – JS ẩn ở tab khác).
