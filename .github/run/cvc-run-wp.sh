@@ -11,7 +11,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 : "${CMD:?}"
 
 # 1. Danh sách cho phép.
-PHP=""; WRITE=0; MODE=""; KEY=""
+PHP=""; WRITE=0; MODE=""; KEY=""; SRC=noi-dung
 case "$CMD" in
   bai-moi-xem)     PHP=bai-moi.php; MODE=xem ;;
   bai-moi-dang-01) PHP=bai-moi.php; MODE=dang; KEY=01; WRITE=1 ;;
@@ -30,6 +30,10 @@ case "$CMD" in
   bai-moi-dang-14) PHP=bai-moi.php; MODE=dang; KEY=14; WRITE=1 ;;
   bai-moi-sua-05) PHP=bai-moi.php; MODE=sua; KEY=05; WRITE=1 ;;
   bai-moi-sua-07) PHP=bai-moi.php; MODE=sua; KEY=07; WRITE=1 ;;
+  # 27/12/2026: bài kinh nghiệm thi vòng 1 Khương Đình, có ảnh; lưu NHÁP trước, đăng khi anh Nhật đồng ý.
+  bai-kd-xem)     PHP=bai-nhap.php; MODE=xem; SRC=noi-dung-kd ;;
+  bai-kd-nhap)    PHP=bai-nhap.php; MODE=nhap; SRC=noi-dung-kd; WRITE=1 ;;
+  bai-kd-dang)    PHP=bai-nhap.php; MODE=dang; SRC=noi-dung-kd; WRITE=1 ;;
   *) die "Lệnh '$CMD' không nằm trong danh sách cho phép." ;;
 esac
 
@@ -53,7 +57,7 @@ done
 W=$(mktemp -d); JOB="$W/job"; mkdir -p "$JOB"
 cp "$HERE/php/$PHP" "$JOB/run.php"
 cp "$HERE/php/_backup.php" "$JOB/_backup.php"
-cp -r "$HERE/noi-dung" "$JOB/noi-dung"
+cp -r "$HERE/$SRC" "$JOB/noi-dung"
 {
   echo '#!/bin/bash'
   echo 'set -u'

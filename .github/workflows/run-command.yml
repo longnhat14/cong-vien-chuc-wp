@@ -28,6 +28,9 @@ on:
           - bai-moi-dang-14
           - bai-moi-sua-05
           - bai-moi-sua-07
+          - bai-kd-xem
+          - bai-kd-nhap
+          - bai-kd-dang
       confirm:
         description: 'Chỉ với lệnh ghi: gõ lại đúng tên lệnh để xác nhận'
         required: false
