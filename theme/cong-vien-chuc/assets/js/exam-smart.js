@@ -727,8 +727,26 @@
       swSet(0, true);
       setTimeout(function () { single.style.transition = ''; single.style.opacity = ''; }, 220);
     }, 170);
-    try { localStorage.setItem('cvc-sx-swiped', '1'); } catch (e) {}
+    swStat.sw++; swStat.tap = 0; swSave();
   }
+  /* 27/12/2026 (anh Nhật): ai ít dùng vuốt thì gợi ý lại. Đếm trên thiết bị (localStorage cvc-sx-swstat): số lần vuốt chuyển câu
+     và số lần bấm nút ‹ Trước / Câu tiếp › kể từ lần gợi ý gần nhất. Gợi ý khi: chưa quen vuốt (vuốt < 3 lần), đã bấm nút ≥ 6 lần liền,
+     cách lần gợi ý trước ≥ 1 ngày, mỗi trang bài làm tối đa 1 lần, cả thảy tối đa 4 lần (lần đầu vào bài tính là 1). */
+  var swStat = { sw: 0, tap: 0, hints: 0, last: 0 }, swHintedHere = false;
+  try { var o = JSON.parse(localStorage.getItem('cvc-sx-swstat') || 'null'); if (o) swStat = Object.assign(swStat, o); else if (localStorage.getItem('cvc-sx-swiped')) swStat.hints = 1; } catch (e) {}
+  function swSave() { try { localStorage.setItem('cvc-sx-swstat', JSON.stringify(swStat)); } catch (e) {} }
+  function swHint(first) {
+    if (swHintedHere || !single || !isMob() || sheetOpen() || $('#sx-submitDialog').classList.contains('show') || $('#sx-resultDialog').classList.contains('show')) return;
+    swHintedHere = true; swStat.hints++; swStat.last = Date.now(); swStat.tap = 0; swSave();
+    toast(first ? 'Mẹo: vuốt sang trái để sang câu tiếp, vuốt sang phải để quay lại câu trước.' : 'Mẹo: vuốt ngang trên câu hỏi để chuyển câu nhanh hơn bấm nút – trái: câu tiếp, phải: câu trước.');
+    if (!calm) { swSet(-28, true); setTimeout(function () { swSet(0, true); setTimeout(function () { single.style.transition = ''; }, 220); }, 260); }
+  }
+  function swTapped() {
+    if (!isMob()) return;
+    swStat.tap++; swSave();
+    if (swStat.sw < 3 && swStat.hints < 4 && swStat.tap >= 6 && Date.now() - swStat.last > 864e5) setTimeout(function () { swHint(false); }, 450);
+  }
+  ['sx-mPrev', 'sx-mNext'].forEach(function (id) { var b = document.getElementById(id); if (b) b.addEventListener('click', swTapped); });
   if (swArea && single) {
     swArea.style.touchAction = 'pan-y pinch-zoom';
     swArea.addEventListener('touchstart', function (e) {
@@ -769,15 +787,7 @@
     swArea.addEventListener('touchend', swEnd);
     swArea.addEventListener('touchcancel', function () { sw = null; swSet(0, false); });
     // Gợi ý lần đầu (mỗi thiết bị 1 lần, chưa từng vuốt): nhắc + thẻ câu nhích nhẹ sang trái rồi về.
-    var hinted = false;
-    try { hinted = !!localStorage.getItem('cvc-sx-swiped'); } catch (e) {}
-    if (!hinted && isMob() && TOTAL > 1) {
-      setTimeout(function () {
-        toast('Mẹo: vuốt sang trái để sang câu tiếp, vuốt sang phải để quay lại câu trước.');
-        try { localStorage.setItem('cvc-sx-swiped', '1'); } catch (e) {}
-        if (!calm) { swSet(-28, true); setTimeout(function () { swSet(0, true); setTimeout(function () { single.style.transition = ''; }, 220); }, 260); }
-      }, 1200);
-    }
+    if (!swStat.hints && !swStat.sw && isMob() && TOTAL > 1) setTimeout(function () { swHint(true); }, 1200);
   }
 
   document.addEventListener('keydown', function (e) {
