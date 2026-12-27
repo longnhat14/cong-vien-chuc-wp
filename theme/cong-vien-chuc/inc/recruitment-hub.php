@@ -311,6 +311,7 @@ function cvc_rd_hub_build( array $plan ): array {
 				static fn ( $g ) => ! empty( $g['items'] )
 			),
 			'tp'      => $tp_url,
+			'sets'    => $sets,
 			'tp_sets' => '' !== $tp_url && cvc_rd_tp_sets_mode( (string) $sec['practice_key'] ) ? $sets : array(),
 			'scope'   => array_values( array_filter( (array) ( $sec['scope_items'] ?? array() ), 'is_array' ) ),
 			'docs'    => function_exists( 'cvc_rd_doc_links' ) ? cvc_rd_doc_links( (array) ( $sec['documents'] ?? array() ) ) : array(),
@@ -329,6 +330,7 @@ function cvc_rd_hub_build( array $plan ): array {
 				'lv'    => $lv,
 				'r2'    => (string) $id,
 			);
+			$r2[ $id ]['label'] = $opts[ count( $opts ) - 1 ]['label'];
 		}
 	} else {
 		foreach ( $levels as $lv => $l ) {
@@ -411,6 +413,64 @@ function cvc_rd_hub_group( array $g, string $tone, string $extra_class = '' ): v
 			echo cvc_rd_exam_tile( $u, (string) $it['t'], (string) $it['m'], $i, false !== strpos( $u, '/phong-thi-viet/' ) ? 'room' : 'exam' ); // phpcs:ignore WordPress.Security.EscapeOutput
 		}
 		echo '</div>';
+	}
+	echo '</div>';
+}
+
+/**
+ * 28/12/2026 (anh Nhật: "Vào vòng 2 thấy luôn các vị trí và các đề thi, tránh vào sâu mới làm được"):
+ * tab Vòng 2 in sẵn mọi vị trí có đề luyện, nhóm theo cấp học; mỗi vị trí một hàng ô số đề (ô số chung cvc_rd_exam_chips(),
+ * mở trang đề) và nút 🎤 vào Phòng tập giảng của vị trí. Không cần chọn vị trí trước. Bấm tên vị trí = chọn vị trí đó (JS).
+ */
+function cvc_rd_r2_overview( array $r2, array $lv_name, bool $cur ): void {
+	if ( ! function_exists( 'cvc_essay_set_url' ) ) {
+		return;
+	}
+	$by = array();
+	foreach ( $r2 as $id => $x ) {
+		if ( empty( $x['sets'] ) ) {
+			continue;
+		}
+		$by[ '' !== (string) $x['lv'] ? (string) $x['lv'] : 'X' ][ $id ] = $x;
+	}
+	if ( count( $r2 ) < 2 || ! $by ) {
+		return;
+	}
+	$n_pos  = array_sum( array_map( 'count', $by ) );
+	$n_sets = 0;
+	$any_tp = false;
+	$any_lk = false;
+	foreach ( $by as $list ) {
+		foreach ( $list as $x ) {
+			$n_sets += count( (array) $x['sets'] );
+			$any_tp  = $any_tp || '' !== (string) $x['tp'];
+			$any_lk  = $any_lk || (bool) array_filter( (array) $x['sets'], static fn ( $e ) => ! empty( $e['more'] ) );
+		}
+	}
+	$hint = $n_pos . ' vị trí · bấm số để mở đề (có hướng dẫn, biểu điểm)' . ( $any_tp ? ', 🎤 để tập giảng có bấm giờ' : '' ) . '.' . ( $any_lk ? ' Ô viền vàng là đề luyện thêm, mở khi có Vé.' : '' );
+	echo '<div class="rd-hg rd-r2all" data-rd-r2all><p class="rd-hg-h">Đề vòng 2 của tất cả vị trí ' . cvc_rd_cnt( $n_sets, $cur ? 'cur' : 'off' ) . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput
+	echo '<p class="rd-small rd-muted">' . esc_html( $hint ) . '</p>';
+	foreach ( $by as $lv => $list ) {
+		echo '<p class="rd-r2all-lv">' . esc_html( (string) ( $lv_name[ $lv ] ?? $lv ) ) . ' <small>' . count( $list ) . ' vị trí</small></p>';
+		foreach ( $list as $id => $x ) {
+			$chips = array();
+			foreach ( (array) $x['sets'] as $e ) {
+				$n       = (int) ( $e['variant'] ?? 0 );
+				$more    = ! empty( $e['more'] );
+				$chips[] = array(
+					'u'    => cvc_essay_set_url( (string) $e['slug'] ),
+					't'    => 'Đề ' . $n . ( $more ? ' – đề luyện thêm, mở khi có Vé' : ' – có hướng dẫn, biểu điểm' ),
+					'n'    => $n,
+					'attr' => $more ? 'class="is-lock"' : '',
+				);
+			}
+			$label = (string) ( $x['label'] ?? $x['title'] );
+			echo '<div class="rd-r2all-row"><p class="rd-r2all-h"><button type="button" class="rd-r2all-go" data-rd-go="r2-' . esc_attr( (string) $id ) . '" title="Xem phạm vi, văn bản của vị trí này">' . esc_html( $label ) . '</button>';
+			if ( '' !== (string) $x['tp'] ) {
+				echo ' <a class="rd-r2all-tp" href="' . esc_url( (string) $x['tp'] ) . '" title="Tập giảng có bấm giờ ở Phòng tập giảng"><span aria-hidden="true">🎤</span> Tập giảng</a>';
+			}
+			echo '</p>' . cvc_rd_exam_chips( $chips ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput
+		}
 	}
 	echo '</div>';
 }
@@ -626,6 +686,7 @@ function cvc_rd_render_hub( array $h, array $phase, int $rid, array $kw = array(
 							<?php cvc_rd_hub_docs( 'Văn bản ôn vòng 2 của vị trí', $x['docs'] ); ?>
 						</div>
 					<?php endforeach; ?>
+					<?php cvc_rd_r2_overview( $h['r2'], $lv_name, 'r2' === $cur ); ?>
 				</div>
 			<?php endif; ?>
 		</div>

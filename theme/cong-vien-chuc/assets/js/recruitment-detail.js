@@ -716,3 +716,16 @@
 		bar.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target === bar) { e.preventDefault(); btn.click(); } });
 	});
 })();
+
+/* 28/12/2026 (Claude) – bảng "Đề thi giảng của tất cả vị trí" ở tab Vòng 2: bấm tên vị trí = chọn vị trí đó như bấm chip. */
+(function () {
+	'use strict';
+	var hub = document.querySelector('[data-rd-hub]');
+	if (!hub) { return; }
+	hub.addEventListener('click', function (e) {
+		var g = e.target.closest('[data-rd-go]');
+		if (!g) { return; }
+		var c = hub.querySelector('[data-rd-chip="' + g.getAttribute('data-rd-go') + '"]');
+		if (c) { c.click(); }
+	});
+})();
