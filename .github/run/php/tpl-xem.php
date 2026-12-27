@@ -42,3 +42,6 @@ $cf = $pd . '/includes/class-pcseo-blog.php';
 if ( is_file( $cf ) ) { $L = file( $cf ); echo "== class-pcseo-blog.php 88–160 ==\n"; for ( $i = 87; $i < 160 && $i < count( $L ); $i++ ) echo '  ' . ( $i + 1 ) . ': ' . rtrim( mb_substr( $L[ $i ], 0, 180 ) ) . "\n"; }
 $p = $wpdb->get_row( "SELECT p.ID, p.post_status, p.post_name, p.post_type FROM {$wpdb->posts} p JOIN {$wpdb->postmeta} pm ON pm.post_id = p.ID AND pm.meta_key = 'cvc_bai_moi' ORDER BY p.ID DESC LIMIT 1" );
 echo '== Bài mới nhất có dấu cvc_bai_moi: ' . ( $p ? "#$p->ID $p->post_type [$p->post_status] slug='$p->post_name'" : 'không có' ) . "\n";
+if ( $p && function_exists( 'cvc_draft_preview_url' ) && in_array( $p->post_status, array( 'draft', 'pending', 'future' ), true ) ) {
+	echo 'Xem trước (còn hạn 3 ngày): ' . cvc_draft_preview_url( (int) $p->ID ) . "\n";
+}
