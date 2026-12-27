@@ -90,9 +90,12 @@ function cvc_rd_shelf( array $c ): void {
 						<span class="rds-cover"><?php if ( '' !== $k['thumb'] ) : ?><img src="<?php echo esc_url( $k['thumb'] ); ?>" alt="" width="58" height="82" loading="lazy" decoding="async"><?php else : ?><span aria-hidden="true">SỔ TAY</span><?php endif; ?></span>
 						<span class="rds-body">
 							<span class="rds-tags">
-								<?php if ( $k['own'] ) : ?><span class="rds-tag is-own">Sách của kỳ thi này</span><?php endif; ?>
-								<?php if ( $k['hot'] ) : ?><span class="rds-tag is-hot">Được đọc nhiều</span><?php endif; ?>
-								<?php if ( '' !== $k['tag'] ) : ?><span class="rds-tag"><?php echo esc_html( $k['tag'] ); ?></span><?php endif; ?>
+								<?php if ( $k['own'] ) : // sách viết riêng: 1 nhãn nền đậm = phạm vi (vị trí / vòng) ?>
+									<span class="rds-tag is-own" title="Sách viết riêng cho kỳ thi này"><?php echo esc_html( '' !== $k['tag'] ? $k['tag'] : 'Sách của kỳ thi này' ); ?></span>
+								<?php else : ?>
+									<?php if ( $k['hot'] ) : ?><span class="rds-tag is-hot">Được đọc nhiều</span><?php endif; ?>
+									<?php if ( '' !== $k['tag'] ) : ?><span class="rds-tag"><?php echo esc_html( $k['tag'] ); ?></span><?php endif; ?>
+								<?php endif; ?>
 							</span>
 							<span class="rds-t"><?php echo esc_html( $k['title'] ); ?></span>
 							<span class="rds-m"><?php echo esc_html( implode( ' · ', array_filter( array( $k['reads'] >= 5 ? number_format( $k['reads'], 0, ',', '.' ) . ' lượt đọc' : 'Mới', $k['pages'] > 0 ? $k['pages'] . ' trang' : '' ) ) ) ); ?></span>
@@ -134,7 +137,8 @@ function cvc_rd_shelf( array $c ): void {
 	.rds-cover{flex:none;width:58px;height:82px;border-radius:2px 4px 4px 2px;overflow:hidden;background:#0b2238;box-shadow:0 2px 6px rgba(15,42,74,.22);display:flex;align-items:center;justify-content:center;color:#e2c27c;font:800 10px/1.2 "Times New Roman",serif;text-align:center}
 	.rds-cover img{width:100%;height:100%;object-fit:cover;display:block}
 	.rds-body{min-width:0;display:flex;flex-direction:column;gap:4px}
-	.rds-tags{display:flex;flex-wrap:wrap;gap:4px}
+	.rds-tags{display:flex;flex-wrap:nowrap;gap:4px;overflow:hidden}
+	.rds-tag{white-space:nowrap}
 	.rds-tag{font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;background:#eef3f8;color:#2b4a68;line-height:1.6}
 	.rds-tag.is-own{background:#17334f;color:#fff}
 	.rds-tag.is-hot{background:#fbf0d9;color:#7a5a17}
