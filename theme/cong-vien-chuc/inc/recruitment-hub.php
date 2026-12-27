@@ -135,6 +135,19 @@ function cvc_rd_hub_item( string $url, string $text, string $meta, string $key )
 	return array( 'u' => $url, 't' => $text, 'm' => $meta, 'k' => $key );
 }
 
+/** Kỳ của Phòng tập giảng ở chế độ bốc đề 3 câu (mode=sets, VD Khương Đình): mới liệt kê ô số đề tập giảng. */
+function cvc_rd_tp_sets_mode( string $key ): bool {
+	if ( '' === $key || ! function_exists( 'cvc_tp_data' ) ) {
+		return false;
+	}
+	foreach ( (array) ( cvc_tp_data()['presets'] ?? array() ) as $p ) {
+		if ( is_array( $p ) && (string) ( $p['key'] ?? '' ) === $key ) {
+			return 'sets' === (string) ( $p['mode'] ?? '' );
+		}
+	}
+	return false;
+}
+
 /** Số đề khác nhau trong các nhóm. */
 function cvc_rd_hub_count( array ...$lists ): int {
 	$seen = array();
@@ -282,6 +295,7 @@ function cvc_rd_hub_build( array $plan ): array {
 				$items[] = cvc_rd_hub_item( cvc_essay_set_url( (string) $x['slug'] ), 'Đề ' . (int) ( $x['variant'] ?? 1 ), empty( $x['more'] ) ? 'hướng dẫn, biểu điểm' : 'trong phòng thi', 's:' . $x['slug'] );
 			}
 		}
+		$tp_url = ! empty( $sec['practice_key'] ) && function_exists( 'cvc_tp_url' ) ? add_query_arg( 'vt', (int) ( $sec['id'] ?? 0 ), cvc_tp_url( (string) $sec['practice_key'] ) ) : '';
 		$exam = array();
 		if ( ! empty( $sec['exam']['slug'] ) ) {
 			$exam[] = cvc_rd_hub_item( cvc_exam_url( (string) $sec['exam']['slug'] ), 'Đề thi thử vòng 2', $q( (array) $sec['exam'] ), 'e:' . $sec['exam']['slug'] );
@@ -296,7 +310,8 @@ function cvc_rd_hub_build( array $plan ): array {
 				),
 				static fn ( $g ) => ! empty( $g['items'] )
 			),
-			'tp'      => ! empty( $sec['practice_key'] ) && function_exists( 'cvc_tp_url' ) ? add_query_arg( 'vt', (int) ( $sec['id'] ?? 0 ), cvc_tp_url( (string) $sec['practice_key'] ) ) : '',
+			'tp'      => $tp_url,
+			'tp_sets' => '' !== $tp_url && cvc_rd_tp_sets_mode( (string) $sec['practice_key'] ) ? $sets : array(),
 			'scope'   => array_values( array_filter( (array) ( $sec['scope_items'] ?? array() ), 'is_array' ) ),
 			'docs'    => function_exists( 'cvc_rd_doc_links' ) ? cvc_rd_doc_links( (array) ( $sec['documents'] ?? array() ) ) : array(),
 			'sec'     => $sec,
@@ -574,7 +589,33 @@ function cvc_rd_render_hub( array $h, array $phase, int $rid, array $kw = array(
 							<p class="rd-hlv-h"><?php echo esc_html( $x['title'] ); ?></p>
 							<?php foreach ( $x['groups'] as $g ) { cvc_rd_hub_group( $g, 'r2' === $cur ? 'cur' : 'off' ); } ?>
 							<?php if ( ! $x['groups'] ) : ?><p class="rd-muted rd-small">Đề luyện vòng 2 của vị trí này <?php echo cvc_rd_cnt( 0 ); // phpcs:ignore ?></p><?php endif; ?>
-							<?php if ( '' !== $x['tp'] ) : ?><p><a class="rd-btn is-ghost" href="<?php echo esc_url( $x['tp'] ); ?>">Bốc thăm và thi thử giảng ở Phòng tập giảng</a></p><?php endif; ?>
+							<?php if ( '' !== $x['tp'] ) : ?>
+								<?php
+								// 28/12/2026 (anh Nhật): khối Phòng tập giảng liệt kê từng đề bằng ô số chung cvc_rd_exam_chips(), bấm là vào phòng tập với đúng đề đó.
+								// Đề 4+ (đề luyện thêm) chỉ mở đề bài khi có Vé; chưa có Vé thì phòng tập báo và bốc trong đề công khai.
+								$tp_chips = array();
+								foreach ( (array) $x['tp_sets'] as $ts ) {
+									$n          = (int) ( $ts['variant'] ?? 0 );
+									$more       = ! empty( $ts['more'] );
+									$tp_chips[] = array(
+										'u'    => add_query_arg( 'de', (string) $ts['slug'], $x['tp'] ),
+										't'    => 'Tập giảng đề ' . $n . ' có bấm giờ' . ( $more ? ' (đề luyện thêm, cần Vé ôn thi giảng)' : '' ),
+										'n'    => $n,
+										'attr' => $more ? 'class="is-lock"' : '',
+									);
+								}
+								?>
+								<?php if ( $tp_chips ) : ?>
+									<div class="rd-hg rd-tp-sets">
+										<p class="rd-hg-h"><span class="rd-tp-ic" aria-hidden="true">🎤</span> Tập giảng từng đề ở Phòng tập giảng <?php echo cvc_rd_cnt( count( $tp_chips ), 'r2' === $cur ? 'cur' : 'off' ); // phpcs:ignore ?></p>
+										<?php echo cvc_rd_exam_chips( $tp_chips ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+										<p class="rd-small rd-muted">Bấm số đề để vào phòng tập với đúng đề đó: chuẩn bị, giảng theo đồng hồ từng câu rồi tự chấm. Ô viền vàng là đề luyện thêm, mở khi có Vé ôn thi giảng.</p>
+										<p><a class="rd-btn is-ghost" href="<?php echo esc_url( $x['tp'] ); ?>">Bốc thăm ngẫu nhiên và thi thử giảng</a></p>
+									</div>
+								<?php else : ?>
+									<p><a class="rd-btn is-ghost" href="<?php echo esc_url( $x['tp'] ); ?>">Bốc thăm và thi thử giảng ở Phòng tập giảng</a></p>
+								<?php endif; ?>
+							<?php endif; ?>
 							<?php if ( $x['scope'] ) : ?>
 								<details class="rd-hdocs"><summary>Phạm vi ôn tập của vị trí (phụ lục, chép nguyên văn) <span class="rd-cnt"><?php echo count( $x['scope'] ); ?></span></summary><ul class="rd-vb">
 									<?php foreach ( $x['scope'] as $it ) : ?><li><?php echo function_exists( 'cvc_syl_fmt' ) ? cvc_syl_fmt( (string) ( $it['text'] ?? '' ) ) : esc_html( (string) ( $it['text'] ?? '' ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?></li><?php endforeach; ?>
