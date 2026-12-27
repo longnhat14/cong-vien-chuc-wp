@@ -465,6 +465,7 @@ function cvc_rd_r2_overview( array $r2, array $lv_name, bool $cur ): void {
 				);
 			}
 			$label = (string) ( $x['label'] ?? $x['title'] );
+			$label = mb_strtoupper( mb_substr( $label, 0, 1 ) ) . mb_substr( $label, 1 );
 			echo '<div class="rd-r2all-row"><p class="rd-r2all-h"><button type="button" class="rd-r2all-go" data-rd-go="r2-' . esc_attr( (string) $id ) . '" title="Xem phạm vi, văn bản của vị trí này">' . esc_html( $label ) . '</button>';
 			if ( '' !== (string) $x['tp'] ) {
 				echo ' <a class="rd-r2all-tp" href="' . esc_url( (string) $x['tp'] ) . '" title="Tập giảng có bấm giờ ở Phòng tập giảng"><span aria-hidden="true">🎤</span> Tập giảng</a>';
