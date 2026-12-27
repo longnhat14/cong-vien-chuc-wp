@@ -581,6 +581,7 @@ if ( ! empty( $attempt_data['is_preview'] ) && function_exists( 'cvc_qp_render' 
 }
 ?>
 <script>window.CVC_SMART_EXAM = <?php echo wp_json_encode( $smart_payload, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP ); ?>;</script>
+<script src="<?php echo esc_url( get_template_directory_uri() . '/assets/js/cvc-swipe.js?ver=' . (string) filemtime( get_theme_file_path( '/assets/js/cvc-swipe.js' ) ) ); ?>"></script>
 <script src="<?php echo esc_url( get_template_directory_uri() . '/assets/js/exam-smart.js?ver=' . (string) filemtime( get_theme_file_path( '/assets/js/exam-smart.js' ) ) ); ?>"></script>
 
 <?php get_footer(); ?>

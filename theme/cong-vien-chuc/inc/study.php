@@ -234,7 +234,8 @@ function cvc_trial_widget( array $o ): void {
 	}
 	$v = static fn ( string $f ): string => (string) filemtime( get_theme_file_path( $f ) );
 	wp_enqueue_style( 'cvc-study', get_theme_file_uri( '/assets/css/study.css' ), array(), $v( '/assets/css/study.css' ) );
-	wp_enqueue_script( 'cvc-trial', get_theme_file_uri( '/assets/js/trial.js' ), array(), $v( '/assets/js/trial.js' ), true );
+	wp_register_script( 'cvc-swipe', get_theme_file_uri( '/assets/js/cvc-swipe.js' ), array(), $v( '/assets/js/cvc-swipe.js' ), true ); // vuốt chuyển câu, dùng chung với trang làm bài (27/12/2026)
+	wp_enqueue_script( 'cvc-trial', get_theme_file_uri( '/assets/js/trial.js' ), array( 'cvc-swipe' ), $v( '/assets/js/trial.js' ), true );
 	$continue = (string) ( $o['continue'] ?? cvc_study_url() );
 	$rel      = wp_make_link_relative( $continue );
 	$htag     = in_array( $o['htag'] ?? 'h2', array( 'h2', 'h3', 'h4' ), true ) ? (string) ( $o['htag'] ?? 'h2' ) : 'h2';
@@ -253,9 +254,12 @@ function cvc_trial_widget( array $o ): void {
 		</div>
 		<div class="tr-play" data-tr-play hidden>
 			<div class="tr-bar"><span data-tr-pos>Câu 1/<?php echo (int) $size; ?></span><span class="tr-prog"><i data-tr-prog style="width:0"></i></span><span data-tr-score></span></div>
-			<p class="tr-q" data-tr-q></p>
-			<div class="tr-opts" data-tr-opts role="group" aria-label="Các đáp án"></div>
-			<div class="tr-fb" data-tr-fb hidden aria-live="polite"></div>
+			<div class="tr-slide" data-tr-slide>
+				<p class="tr-q" data-tr-q></p>
+				<div class="tr-opts" data-tr-opts role="group" aria-label="Các đáp án"></div>
+				<div class="tr-fb" data-tr-fb hidden aria-live="polite"></div>
+			</div>
+			<p class="tr-toast" data-tr-toast role="status" aria-live="polite"></p>
 			<div class="tr-nav"><button type="button" class="st-btn is-primary" data-tr-next hidden>Câu tiếp →</button></div>
 		</div>
 		<div class="tr-end" data-tr-end hidden>
