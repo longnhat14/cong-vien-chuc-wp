@@ -62,7 +62,8 @@ require_once __DIR__ . '/inc/admin/index-coverage.php'; // Tình trạng index G
 require_once __DIR__ . '/inc/admin/general-questions.php'; // Câu tư duy & xã hội - văn hóa - lịch sử chờ duyệt (02/11/2026)
 require_once __DIR__ . '/inc/admin/exam-pdf.php';
 require_once __DIR__ . '/inc/admin/paywall.php'; // Quản trị → Thu phí theo tính năng (03/11/2026)
-require_once __DIR__ . '/inc/admin/pricing.php'; // Quản trị → Thu phí → Bảng giá + giá riêng theo tin (27/12/2026)
+require_once __DIR__ . '/inc/admin/pricing.php';
+require_once __DIR__ . '/inc/partner/deep.php'; // 27/12/2026 Gói chuyên sâu: người mua gửi bài, chuyên gia chấm // Quản trị → Thu phí → Bảng giá + giá riêng theo tin (27/12/2026)
 require_once __DIR__ . '/inc/admin/user-insights.php';
 require_once __DIR__ . '/inc/admin/docgen.php'; // Tài liệu tự sinh (31/10/2026)
 require_once __DIR__ . '/inc/admin/docimport.php'; // Xưởng tài liệu - tải tệp sách (01/11/2026)

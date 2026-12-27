@@ -215,6 +215,7 @@ function cvc_pw_render(): void {
 	$rubric = cvc_pw_rubric();
 	$terms  = function_exists( 'cvc_mt_terms' ) ? cvc_mt_terms() : array();
 	$is_tk  = 'thu_khoa' === ( $me['role'] ?? '' );
+	$is_ex  = 'chuyen_gia_qlda' === ( $me['role'] ?? '' ); // 27/12/2026: chuyên gia QLDA – việc là đơn Gói chuyên sâu
 	$name   = (string) ( $me['full_name'] ?? '' );
 	$month  = wp_date( 'Y-m' );
 
@@ -241,7 +242,7 @@ function cvc_pw_render(): void {
 	}
 	$status_lab = array( 'pending' => 'Hồ sơ đang chờ duyệt', 'active' => 'Đang nhận lượt', 'paused' => 'Tạm dừng nhận lượt', 'rejected' => 'Hồ sơ chưa được duyệt' );
 	$st         = (string) ( $me['status'] ?? 'pending' );
-	$role_lab   = $is_tk ? ( (string) ( $me['title_label'] ?? 'Thủ khoa' ) . ' · hướng dẫn ôn vòng 1' ) : ( 'Giáo viên góp ý · ' . (string) ( $me['tier_label'] ?? 'chờ duyệt hạng' ) );
+	$role_lab   = $is_ex ? 'Chuyên gia Quản lý dự án · Gói chuyên sâu' : ( $is_tk ? ( (string) ( $me['title_label'] ?? 'Thủ khoa' ) . ' · hướng dẫn ôn vòng 1' ) : ( 'Giáo viên góp ý · ' . (string) ( $me['tier_label'] ?? 'chờ duyệt hạng' ) ) );
 	$tabs       = array(
 		'viec'     => array( 'Việc được giao', 'fa-briefcase', count( $open ) ),
 		'huong-dan' => array( 'Hướng dẫn chấm', 'fa-route', 0 ),
@@ -251,6 +252,10 @@ function cvc_pw_render(): void {
 		'thu-nhap' => array( 'Thu nhập', 'fa-wallet', 0 ),
 		'ho-so'    => array( 'Hồ sơ', 'fa-id-badge', 0 ),
 	);
+	if ( $is_ex ) { // chuyên gia: không dùng bộ tiêu chí / mẫu nhận xét tập giảng của giáo viên
+		unset( $tabs['tieu-chi'], $tabs['viet'] );
+		$tabs['huong-dan'][0] = 'Sổ tay chuyên gia';
+	}
 	?>
 	<div class="pw" data-pw>
 		<section class="pw-hero" aria-labelledby="pw-h">
@@ -284,7 +289,7 @@ function cvc_pw_render(): void {
 		</nav>
 
 		<section class="pw-pane" id="pw-viec" role="tabpanel" data-pw-pane="viec">
-			<?php cvc_pw_render_jobs( $jobs, $rubric, $is_tk ); ?>
+			<?php $is_ex && function_exists( 'cvc_pw_render_deep_jobs' ) ? cvc_pw_render_deep_jobs() : cvc_pw_render_jobs( $jobs, $rubric, $is_tk ); ?>
 		</section>
 		<section class="pw-pane" id="pw-huong-dan" role="tabpanel" data-pw-pane="huong-dan" hidden>
 			<?php cvc_pw_guide_steps( $me, $terms ); ?>

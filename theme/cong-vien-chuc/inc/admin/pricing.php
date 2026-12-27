@@ -19,7 +19,11 @@ function cvc_admin_handle_deep(): void {
 	$token  = cvc_admin_require_staff();
 	$back   = cvc_admin_url( 'thu-phi' ) . '#don-chuyen-sau';
 	$id     = absint( $_POST['id'] ?? 0 );
-	$result = ( new CVC_Api_Client( null, 30 ) )->put( '/api/admin/pricing/deep-requests/' . $id, array( 'status' => sanitize_key( (string) ( $_POST['status'] ?? '' ) ), 'note' => sanitize_textarea_field( wp_unslash( (string) ( $_POST['note'] ?? '' ) ) ) ), $token );
+	$body   = array( 'status' => sanitize_key( (string) ( $_POST['status'] ?? '' ) ), 'note' => sanitize_textarea_field( wp_unslash( (string) ( $_POST['note'] ?? '' ) ) ) );
+	if ( isset( $_POST['mentor_id'] ) ) {
+		$body['mentor_id'] = absint( $_POST['mentor_id'] );
+	}
+	$result = ( new CVC_Api_Client( null, 30 ) )->put( '/api/admin/pricing/deep-requests/' . $id, $body, $token );
 	cvc_admin_redirect( $back, $result['ok'] ? 'success' : 'error', $result['ok'] ? (string) ( $result['data']['message'] ?? 'Đã lưu.' ) : cvc_admin_error_message( $result ) );
 }
 
@@ -162,6 +166,7 @@ function cvc_admin_render_deep_requests(): void {
 	}
 	$res  = cvc_admin_api_get( '/api/admin/pricing/deep-requests' );
 	$rows = $res['ok'] ? (array) ( $res['data']['data'] ?? array() ) : array();
+	$exps = $res['ok'] ? (array) ( $res['data']['experts'] ?? array() ) : array();
 	$st   = array( 'new' => 'Mới – cần liên hệ', 'contacted' => 'Đã liên hệ', 'scheduled' => 'Đã xếp chuyên gia / lịch', 'done' => 'Đã phục vụ xong', 'refunded' => 'Đã hoàn chênh lệch' );
 	?>
 	<div class="border border-slate-300 rounded-xl bg-white" id="don-chuyen-sau">
@@ -179,6 +184,9 @@ function cvc_admin_render_deep_requests(): void {
 					<textarea name="note" rows="2" class="mt-1 w-full border border-slate-300 rounded-lg px-2 py-1 text-xs" placeholder="Ghi chú: chuyên gia, lịch, đã gửi email…"><?php echo esc_textarea( (string) ( $r['note'] ?? '' ) ); ?></textarea>
 				</div>
 				<div class="flex flex-col gap-2">
+					<select name="mentor_id" class="border border-slate-300 rounded-lg px-2 py-1.5 text-sm" title="Chuyên gia phụ trách"><option value="0">– Chưa giao chuyên gia –</option><?php foreach ( $exps as $x ) : ?><option value="<?php echo (int) $x['id']; ?>" <?php selected( (int) ( $r['mentor_id'] ?? 0 ), (int) $x['id'] ); ?>><?php echo esc_html( (string) $x['name'] ); ?></option><?php endforeach; ?></select>
+					<?php if ( ! $exps ) : ?><span class="text-[11px] text-amber-800">Chưa có chuyên gia nào được duyệt.</span><?php endif; ?>
+					<span class="text-[11px] text-ink-muted">Phần việc: <?php echo (int) ( $r['slots_done'] ?? 0 ) . '/' . (int) ( $r['slots_total'] ?? 0 ); ?> xong<?php echo ! empty( $r['slots_waiting'] ) ? ' · ' . (int) $r['slots_waiting'] . ' bài chờ chấm' : ''; ?></span>
 					<select name="status" class="border border-slate-300 rounded-lg px-2 py-1.5 text-sm"><?php foreach ( $st as $k => $l ) : ?><option value="<?php echo esc_attr( $k ); ?>" <?php selected( $r['status'], $k ); ?>><?php echo esc_html( $l ); ?></option><?php endforeach; ?></select>
 					<button type="submit" class="px-3 py-1.5 rounded-lg bg-acc hover:bg-acc-deep text-white font-black text-sm">Lưu trạng thái</button>
 				</div>

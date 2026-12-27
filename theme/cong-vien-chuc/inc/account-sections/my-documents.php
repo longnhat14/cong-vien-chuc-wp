@@ -19,6 +19,10 @@ if ( ! $result['ok'] ) {
 }
 
 $documents = $result['data']['data'] ?? array();
+// 27/12/2026: Gói chuyên sâu – gửi bài cho chuyên gia, xem phiếu nhận xét.
+if ( function_exists( 'cvc_deep_render_buyer' ) ) {
+	cvc_deep_render_buyer( $token );
+}
 // 01/11/2026: tài liệu đang đọc dở (cả tài liệu miễn phí) - "Đọc tiếp".
 $reads = ( new CVC_Document_Service() )->reading( $token );
 $reads = $reads['ok'] ? (array) ( $reads['data']['data'] ?? array() ) : array();
