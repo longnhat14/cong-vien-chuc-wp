@@ -34,6 +34,8 @@ case "$CMD" in
   bai-kd-xem)     PHP=bai-nhap.php; MODE=xem; SRC=noi-dung-kd ;;
   bai-kd-nhap)    PHP=bai-nhap.php; MODE=nhap; SRC=noi-dung-kd; WRITE=1 ;;
   bai-kd-dang)    PHP=bai-nhap.php; MODE=dang; SRC=noi-dung-kd; WRITE=1 ;;
+  # 27/12/2026: chỉ đọc – vì sao xem trước bài nháp hiện sai giao diện.
+  tpl-xem)        PHP=tpl-xem.php; MODE=xem ;;
   *) die "Lệnh '$CMD' không nằm trong danh sách cho phép." ;;
 esac
 

@@ -31,6 +31,7 @@ on:
           - bai-kd-xem
           - bai-kd-nhap
           - bai-kd-dang
+          - tpl-xem
       confirm:
         description: 'Chỉ với lệnh ghi: gõ lại đúng tên lệnh để xác nhận'
         required: false
