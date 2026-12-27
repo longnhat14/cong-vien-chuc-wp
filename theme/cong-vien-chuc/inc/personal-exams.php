@@ -17,7 +17,8 @@ if ( ! defined( 'CVC_PE_BACK_COOKIE' ) ) {
  * Quyền làm đề RP (null nếu không phải đề RP hoặc lỗi API).
  */
 function cvc_pe_access( array $exam, ?string $token ): ?array {
-	if ( 0 !== strpos( (string) ( $exam['code'] ?? '' ), 'RP-' ) ) {
+	// 27/12/2026: thêm bộ phủ chung GEN- và đề luyện theo văn bản LD- (chỉ có hộp khi Quản trị bật thu phí các loại này).
+	if ( ! preg_match( '/^(RP|GEN|LD)-/', (string) ( $exam['code'] ?? '' ) ) ) {
 		return null;
 	}
 	$res = ( new CVC_Api_Client( null, 8 ) )->get( '/api/exams/' . (int) ( $exam['id'] ?? 0 ) . '/access', array(), $token );
@@ -58,6 +59,11 @@ function cvc_pe_render_paybox( array $exam, array $acc, ?string $token, string $
 		<?php else : ?>
 			<p class="font-black text-ink"><i class="fa-solid fa-lock text-acc" aria-hidden="true"></i> Đề có phí — làm thử <?php echo (int) $preview; ?> câu đầu miễn phí</p>
 			<p class="text-xs text-ink-2">Bắt đầu làm bài khi chưa mua sẽ mở lượt làm thử <?php echo (int) $preview; ?> câu (có chấm điểm, đáp án, giải thích và căn cứ). Mua để làm đủ <?php echo (int) ( $exam['questions_count'] ?? 60 ); ?> câu và mọi đề của bộ.</p>
+			<?php if ( is_array( $acc['quota'] ?? null ) ) : // 27/12/2026: hạn mức làm thử chung theo ngày ?>
+				<p class="text-xs <?php echo (int) $acc['quota']['left'] > 0 ? 'text-ink-2' : 'text-amber-800 font-bold'; ?>">
+					<?php echo esc_html( (int) $acc['quota']['left'] > 0 ? 'Hôm nay còn ' . (int) $acc['quota']['left'] . '/' . (int) $acc['quota']['per_day'] . ' câu làm thử miễn phí (tính chung mọi đề có phí).' : 'Hôm nay bạn đã dùng hết ' . (int) $acc['quota']['per_day'] . ' câu làm thử miễn phí — ngày mai làm thử tiếp.' ); ?>
+				</p>
+			<?php endif; ?>
 			<?php if ( null === $token ) : ?>
 				<a class="block w-full py-2.5 text-center text-white font-black rounded-xl bg-acc hover:bg-acc-deep" rel="nofollow" href="<?php echo esc_url( cvc_login_url( $exam_url ) ); ?>">Đăng nhập để làm thử / mua</a>
 			<?php elseif ( empty( $acc['payment_ready'] ) ) : ?>
@@ -84,7 +90,7 @@ function cvc_pe_render_paybox( array $exam, array $acc, ?string $token, string $
 					<input type="hidden" name="back" value="<?php echo esc_attr( $exam_url ); ?>">
 					<button type="submit" class="block w-full py-2.5 font-black rounded-xl bg-white text-acc border border-acc-line hover:bg-acc-soft">
 						Gói <?php echo (int) ( $pass['days'] ?? 30 ); ?> ngày · <?php echo esc_html( cvc_pe_money( $prices['pass'] ?? 0 ) ); ?>
-						<span class="block text-[11px] font-normal">Mở mọi đề cá nhân hóa của mọi tin tuyển dụng</span>
+						<span class="block text-[11px] font-normal">Mở mọi đề của mọi tin tuyển dụng</span>
 					</button>
 				</form>
 				<p class="text-[10px] text-ink-muted">Thanh toán qua VNPay. Quyền được kích hoạt ngay sau khi thanh toán thành công.</p>

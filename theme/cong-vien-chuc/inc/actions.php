@@ -449,7 +449,10 @@ function cvc_handle_exam_start(): void {
  * chủ kèm thông báo là đủ, không cần tra cứu thêm slug chỉ để redirect lỗi.
  */
 function cvc_exam_url_from_id( int $examId ): string {
-	return home_url( '/' );
+	// 27/12/2026: lỗi bắt đầu làm bài (VD hết hạn mức làm thử hôm nay) -> quay lại đúng trang đề đang xem.
+	$ref = wp_get_referer();
+
+	return $ref ? wp_validate_redirect( $ref, home_url( '/' ) ) : home_url( '/' );
 }
 
 /*

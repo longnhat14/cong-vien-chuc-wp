@@ -145,6 +145,10 @@ function cvc_api_error_message( array $result ): string {
 				return $m;
 			}
 			return 'Bạn thao tác quá nhanh, vui lòng thử lại sau ít phút.';
+		case 402:
+			// 27/12/2026: khóa thu phí / hết hạn mức làm thử hôm nay — giữ thông báo tiếng Việt của backend.
+			$m = (string) ( $result['data']['message'] ?? '' );
+			return '' !== $m ? $m : 'Nội dung này cần Vé kỳ thi hoặc gói ôn thi.';
 		case 0:
 			return 'Không thể kết nối tới máy chủ, vui lòng thử lại sau.';
 		default:
