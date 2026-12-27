@@ -992,7 +992,7 @@ ul.rd-fsub .rd-fh{font-weight:700;font-style:italic}
 /* 27/12/2026 (anh Nhật: các tab phải nổi bật) – mỗi tab là một ô lớn: biểu tượng + tên + dòng mô tả; tab đang mở nền navy, mũi nhọn chỉ xuống nội dung.
    Dính đầu trang khi cuộn (thu gọn, bỏ dòng mô tả). Điện thoại: 4 ô đều nhau, nhãn ngắn, không cuộn ngang. */
 .rd .rd-tabs{padding:10px 0 12px;border-bottom:0;margin:4px 0 14px;transition:box-shadow .2s}
-.rd .rd-tabs-in{display:grid;grid-template-columns:repeat(var(--rd-tn,4),minmax(0,1fr));gap:10px;overflow:visible}
+.rd .rd-tabs-in{display:grid;grid-template-columns:repeat(var(--rd-tn,4),minmax(0,1fr));gap:10px;overflow:visible;width:100%;flex:1 1 auto}
 .rd .rd-tabs a{position:relative;display:flex;align-items:center;gap:10px;min-width:0;padding:11px 12px;border-radius:14px;border:1.5px solid #d3dbe4;background:#fff;color:#17334f;font-weight:700;font-size:16px;text-decoration:none;box-shadow:0 1px 3px rgba(15,42,74,.08);transition:border-color .15s,box-shadow .15s,transform .15s}
 .rd .rd-tabs a:hover{border-color:#c9a052;box-shadow:0 6px 16px rgba(15,42,74,.12);transform:translateY(-1px)}
 .rd .rd-tabs a:focus-visible{outline:3px solid #c9a052;outline-offset:2px}
