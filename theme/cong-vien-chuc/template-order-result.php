@@ -25,6 +25,9 @@ do_action( 'litespeed_control_set_nocache', 'cvc: kết quả thanh toán theo n
 $full = null;
 if ( $is_success && '' !== $order && function_exists( 'cvc_purchase_success' ) && cvc_auth_token() ) {
 	$code = strtoupper( preg_replace( '/[^0-9A-Za-z]/', '', $order ) );
+	if ( function_exists( 'cvc_billing_nudge_flush' ) ) {
+		cvc_billing_nudge_flush();
+	}
 	$r    = ( new CVC_Api_Client( null, 10 ) )->get( '/api/orders/' . rawurlencode( $code ), array(), cvc_auth_token() );
 	$full = ( $r['ok'] && 'paid' === ( $r['data']['data']['status'] ?? '' ) ) ? (array) $r['data']['data'] : null;
 }

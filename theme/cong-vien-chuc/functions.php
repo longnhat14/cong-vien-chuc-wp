@@ -66,6 +66,7 @@ require_once __DIR__ . '/inc/admin/pricing.php';
 require_once __DIR__ . '/inc/partner/deep.php'; // 27/12/2026 Gói chuyên sâu: người mua gửi bài, chuyên gia chấm // Quản trị → Thu phí → Bảng giá + giá riêng theo tin (27/12/2026)
 require_once __DIR__ . '/inc/admin/user-insights.php';
 require_once __DIR__ . '/inc/admin/sales.php'; // 28/12/2026 Doanh thu & người mua
+require_once __DIR__ . '/inc/billing-nudge.php'; // 29/12/2026 nhắc đơn chưa trả / gia hạn ngay trong trang
 require_once __DIR__ . '/inc/admin/docgen.php'; // Tài liệu tự sinh (31/10/2026)
 require_once __DIR__ . '/inc/admin/docimport.php'; // Xưởng tài liệu - tải tệp sách (01/11/2026)
 require_once __DIR__ . '/inc/admin/book-design.php'; // Thiết kế sách: bìa, header/footer, gáy, kiểu 3D (02/11/2026)

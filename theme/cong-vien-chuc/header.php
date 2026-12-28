@@ -66,4 +66,7 @@ if ( ! defined( "ABSPATH" ) ) {
  * (cvc_chrome_header: menu chính cvc_main_nav_items, tìm kiếm, thông báo, tài khoản, menu di động).
  */
 cvc_chrome_header();
+if ( function_exists( 'cvc_billing_nudge_bar' ) ) {
+	cvc_billing_nudge_bar(); // 29/12/2026 nhắc trong trang (người đã đăng nhập)
+}
 ?>

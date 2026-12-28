@@ -17,6 +17,9 @@ cvc_seo_set_title( 'Thanh toán chuyển khoản' );
 
 $code  = strtoupper( preg_replace( '/[^0-9A-Za-z]/', '', (string) get_query_var( 'cvc_order_code' ) ) );
 $token = cvc_auth_token();
+if ( function_exists( 'cvc_billing_nudge_flush' ) ) {
+	cvc_billing_nudge_flush(); // 29/12/2026 lời nhắc đơn chưa trả cập nhật ngay
+}
 $res   = ( new CVC_Api_Client( null, 10 ) )->get( '/api/orders/' . rawurlencode( $code ), array(), $token );
 $order = $res['ok'] ? (array) ( $res['data']['data'] ?? array() ) : array();
 $tr    = is_array( $order['transfer'] ?? null ) ? $order['transfer'] : array();
