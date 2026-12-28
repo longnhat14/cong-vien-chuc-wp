@@ -96,6 +96,8 @@ function cvc_chrome_icons(): array {
 		'posts'  => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M7 8.5h10M7 12h4.5M7 15.5h4.5M14 12h3v3.5h-3z"/></svg>',
 		'link'   => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 12h7M12.5 9l3 3-3 3"/></svg>',
 		'user'   => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
+		// 28/12/2026: mục menu "Gói ôn thi" (lớp icon-price trong Giao diện → Menu).
+		'price'  => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 4h10l3.5 5L12 20.5 3.5 9 7 4Z"/><path d="M3.5 9h17M9.5 4 8 9l4 11.5L16 9l-1.5-5"/></svg>',
 	);
 }
 
