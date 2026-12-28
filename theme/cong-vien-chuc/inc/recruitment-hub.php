@@ -476,6 +476,58 @@ function cvc_rd_r2_overview( array $r2, array $lv_name, bool $cur ): void {
 	echo '</div>';
 }
 
+/**
+ * 28/12/2026 (anh Nhật: "đề vòng 1 sao không hiện luôn tất cả các vị trí và tất cả các đề giống vòng 2?"):
+ * tab Vòng 1 in sẵn mọi cấp học / vị trí, mỗi loại đề (thi thử 2 phần, Phần I, Phần II ngoại ngữ, đề phủ) một hàng ô số đề
+ * (ô số chung cvc_rd_exam_chips(), giống "Đề vòng 2 của tất cả vị trí"); cuối là hàng đề dùng chung. Không cần chọn vị trí trước.
+ * Chỉ in khi tin có từ 2 cấp học / nhóm vị trí vòng 1 trở lên (1 nhóm thì khối theo vị trí bên trên đã hiện đủ).
+ */
+function cvc_rd_r1_overview( array $h, array $lv_name, bool $cur ): void {
+	$levels = array_filter( (array) ( $h['levels'] ?? array() ), static fn ( $l ) => ! empty( $l['groups'] ) );
+	if ( count( $levels ) < 2 ) {
+		return;
+	}
+	$chips = static function ( array $items ): array {
+		$out = array();
+		foreach ( array_values( $items ) as $i => $it ) {
+			$t     = (string) ( $it['t'] ?? '' );
+			$out[] = array(
+				'u' => (string) ( $it['u'] ?? '' ),
+				't' => $t . ( '' !== (string) ( $it['m'] ?? '' ) ? ' · ' . (string) $it['m'] : '' ),
+				'n' => preg_match( '/Đề(?: phủ)?\s*(\d+)/u', $t, $m ) ? (int) $m[1] : $i + 1,
+			);
+		}
+		return $out;
+	};
+	$n = 0;
+	foreach ( $levels as $l ) {
+		foreach ( $l['groups'] as $g ) {
+			$n += count( (array) $g['items'] );
+		}
+	}
+	$n += count( (array) ( $h['shared'] ?? array() ) );
+	echo '<div class="rd-hg rd-r2all rd-r1all" data-rd-r1all><p class="rd-hg-h">Đề vòng 1 của tất cả vị trí ' . cvc_rd_cnt( $n, $cur ? 'cur' : 'off' ) . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput
+	echo '<p class="rd-small rd-muted">' . esc_html( count( $levels ) . ' nhóm vị trí · bấm số để mở đề. Mỗi hàng là một loại đề: thi thử 2 phần như thi thật, Phần I theo tài liệu của vị trí, Phần II ngoại ngữ, đề phủ toàn bộ kiến thức.' ) . '</p>';
+	foreach ( $levels as $lv => $l ) {
+		$name  = (string) ( $lv_name[ $lv ] ?? ( $l['name'] ?? $lv ) );
+		$title = (string) ( $l['title'] ?? '' );
+		echo '<p class="rd-r2all-lv">' . esc_html( $name ) . ( '' !== $title && mb_strtolower( $title ) !== mb_strtolower( $name ) ? ' <small>' . esc_html( $title ) . '</small>' : '' ) . '</p>';
+		foreach ( $l['groups'] as $g ) {
+			$c = $chips( (array) $g['items'] );
+			if ( ! $c ) {
+				continue;
+			}
+			echo '<div class="rd-r2all-row"><p class="rd-r2all-h"><span class="rd-r1all-t">' . esc_html( (string) $g['h'] ) . ' <small>' . count( $c ) . ' đề</small></span></p>' . cvc_rd_exam_chips( $c ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput
+		}
+	}
+	$shared = $chips( (array) ( $h['shared'] ?? array() ) );
+	if ( $shared ) {
+		echo '<p class="rd-r2all-lv">Dùng chung cho mọi vị trí <small>' . count( $shared ) . ' đề</small></p>';
+		echo '<div class="rd-r2all-row">' . cvc_rd_exam_chips( $shared ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput
+	}
+	echo '</div>';
+}
+
 /** Danh sách văn bản gọn (thu gọn sẵn). */
 function cvc_rd_hub_docs( string $head, array $docs, bool $open = false ): void {
 	if ( ! $docs ) {
@@ -626,6 +678,7 @@ function cvc_rd_render_hub( array $h, array $phase, int $rid, array $kw = array(
 							<?php cvc_rd_hub_docs( 'Văn bản Phần I dùng chung cho mọi vị trí', $h['shared_docs'] ); ?>
 						</div>
 					<?php endif; ?>
+					<?php cvc_rd_r1_overview( $h, $lv_name, 'r1' === $cur ); ?>
 					<?php if ( $h['topics'] ) : ?>
 						<details class="rd-hdocs"><summary>Chủ đề Phần II ngoại ngữ theo danh mục</summary><p class="rd-tags"><?php foreach ( $h['topics'] as $t ) : ?><span class="rd-tag"><?php echo esc_html( function_exists( 'cvc_syl_topic_short' ) ? cvc_syl_topic_short( $t ) : $t ); ?></span><?php endforeach; ?></p></details>
 					<?php endif; ?>
