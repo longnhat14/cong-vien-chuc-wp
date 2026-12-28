@@ -175,6 +175,9 @@ $started_ts     = ! empty( $attempt_data['started_at'] ) ? strtotime( (string) $
 $is_submitted   = '' !== $attempt_status && 'in_progress' !== $attempt_status;
 // AI Coach nổi (inc/ai-coach.php): ẩn khi đang Thi thật và chưa nộp bài.
 $GLOBALS['cvc_aic_hide'] = ! $is_practice && ! $is_submitted;
+if ( $is_submitted ) {
+	$GLOBALS['cvc_aic_hint'] = 'Cần giải thích? Hỏi AI Coach'; // 29/12/2026 điện thoại: bung chữ vài giây sau khi nộp bài
+}
 if ( $api_clock ) {
 	// Đồng hồ do máy chủ kiểm soát (hạn chót expires_at); trình duyệt chỉ hiển thị và đồng bộ lại mỗi phút.
 	$timer_mode    = $is_submitted ? 'done' : ( 'countdown' === ( $api_clock['mode'] ?? '' ) ? 'countdown' : 'elapsed' );

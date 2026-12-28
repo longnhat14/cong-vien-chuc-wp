@@ -27,6 +27,10 @@ function cvc_aic_enabled(): bool {
 	if ( ! empty( $GLOBALS['cvc_aic_hide'] ) ) {
 		return false;
 	}
+	// 29/12/2026 (anh Nhật: "chỉ hiện lúc cần"): không hiện ở trang quản trị, thanh toán, kết quả đơn.
+	if ( in_array( (string) get_query_var( 'cvc_page' ), array( 'admin', 'admin-ai-settings', 'payment', 'order-result' ), true ) ) {
+		return false;
+	}
 
 	return (bool) apply_filters( 'cvc_ai_coach_enabled', true );
 }
@@ -97,9 +101,18 @@ function cvc_aic_render(): void {
 		'Tìm tin tuyển dụng công chức, viên chức' => '🔎 Tìm tuyển dụng',
 	);
 	?>
-<div class="aic<?php echo $home ? ' is-home' : ''; ?>" id="cvcAic">
-	<button class="aic-launcher" id="aiChatLauncher" type="button" aria-expanded="false" aria-controls="aiChatPanel">
+<?php
+	// 29/12/2026: điện thoại - nút tròn nhỏ; chỉ bung chữ vài giây lúc cần (data-hint): sau khi nộp bài, trang Tổng quan tài khoản, lần đầu trong phiên.
+	$aic_hint = (string) ( $GLOBALS['cvc_aic_hint'] ?? '' );
+	if ( '' === $aic_hint && 'account' === get_query_var( 'cvc_page' ) && preg_match( '#^/tai-khoan/?(\?|$)#', (string) ( $_SERVER['REQUEST_URI'] ?? '' ) ) ) {
+		$aic_hint = 'Hỏi AI lộ trình ôn của bạn';
+	}
+	$aic_phone_hide = 'document-detail' === get_query_var( 'cvc_page' ); // đang đọc sách / tài liệu: không che trang trên điện thoại
+	?>
+<div class="aic<?php echo $home ? ' is-home' : ''; ?><?php echo $aic_phone_hide ? ' is-phone-hide' : ''; ?>" id="cvcAic"<?php echo '' !== $aic_hint ? ' data-hint="' . esc_attr( $aic_hint ) . '"' : ''; ?>>
+	<button class="aic-launcher" id="aiChatLauncher" type="button" aria-expanded="false" aria-controls="aiChatPanel" aria-label="AI Coach – huấn luyện viên ôn thi">
 		<span class="aic-orb"><?php echo $spark; // phpcs:ignore WordPress.Security.EscapeOutput ?></span>
+		<span class="aic-peek-text" aria-hidden="true"></span>
 		<span class="aic-launcher-copy"><strong>AI Coach<span class="aic-long"> · Huấn luyện viên ôn thi</span></strong><small><span class="aic-status" aria-hidden="true"></span>Cá nhân hóa lộ trình học</small></span>
 	</button>
 	<div class="aic-panel" id="aiChatPanel" role="dialog" aria-label="AI Coach - Huấn luyện viên ôn thi" aria-modal="false" hidden>

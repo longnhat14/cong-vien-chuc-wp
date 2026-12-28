@@ -202,6 +202,40 @@
 	document.addEventListener('keydown', function (e) {
 		if (e.key === 'Escape' && !panel.hidden && panel.contains(document.activeElement)) { setOpen(false); launcher.focus(); }
 	});
+	// 29/12/2026 dien thoai: nut tron nho, chi bung chu luc can; cuon xuong an, cuon len hien; an khi dang go phim.
+	(function phoneMode() {
+		var mq = window.matchMedia ? window.matchMedia('(max-width: 600px)') : null;
+		if (!mq) { return; }
+		var peekText = launcher.querySelector('.aic-peek-text');
+		var last = window.pageYOffset || 0, ticking = false;
+		window.addEventListener('scroll', function () {
+			if (ticking) { return; }
+			ticking = true;
+			window.requestAnimationFrame(function () {
+				ticking = false;
+				var y = window.pageYOffset || 0, dy = y - last;
+				if (!mq.matches || !panel.hidden) { last = y; launcher.classList.remove('is-away'); return; }
+				if (dy > 8 && y > 160) { launcher.classList.add('is-away'); } else if (dy < -8 || y < 80) { launcher.classList.remove('is-away'); }
+				if (Math.abs(dy) > 8) { last = y; }
+			});
+		}, { passive: true });
+		function typing(el) { return el && !root.contains(el) && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable) && !/^(checkbox|radio|button|submit)$/i.test(el.type || ''); }
+		document.addEventListener('focusin', function (e) { if (mq.matches && typing(e.target)) { launcher.classList.add('is-kbd'); } });
+		document.addEventListener('focusout', function () { setTimeout(function () { if (!typing(document.activeElement)) { launcher.classList.remove('is-kbd'); } }, 150); });
+		var hint = root.getAttribute('data-hint') || '';
+		try {
+			if (!hint && !sessionStorage.getItem('cvc-aic-seen')) { hint = 'AI Coach – hỏi về ôn thi'; }
+			sessionStorage.setItem('cvc-aic-seen', '1');
+			if (hint && sessionStorage.getItem('cvc-aic-peek:' + hint)) { hint = ''; }
+			if (hint) { sessionStorage.setItem('cvc-aic-peek:' + hint, '1'); }
+		} catch (e) { hint = ''; }
+		if (!hint || !mq.matches || !panel.hidden) { return; }
+		peekText.textContent = hint;
+		setTimeout(function () {
+			launcher.classList.add('is-peek');
+			setTimeout(function () { launcher.classList.remove('is-peek'); }, 6000);
+		}, 1200);
+	})();
 	// Lien ket tu file PDF / ma QR (?ai=1 hoac #ai-coach) mo san khung chat, khong bat ban phim tren dien thoai.
 	if (/[?&]ai=1(&|$)/.test(location.search) || location.hash === '#ai-coach') { setOpen(true, false); }
 })();

@@ -64,7 +64,7 @@ body:has(#chNavLinks.open) .aic-launcher,body:has(.sx-support.open) .aic-launche
 
 @media(max-width:760px){
 	/* Chừa chỗ cho nút nổi ở cuối chân trang */
-	body:has(.aic) .ch-footer{padding-bottom:84px}
+	body:has(.aic) .ch-footer{padding-bottom:68px}
 	.aic.is-home .aic-launcher{bottom:83px}
 	.aic.is-home .aic-panel{bottom:146px;height:min(600px,calc(100dvh - 160px))}
 }
@@ -86,3 +86,19 @@ body.tr-playing .aic-launcher,body.xd-has-sticky .aic-launcher{padding:4px;gap:0
 body.tr-playing .aic-launcher-copy,body.xd-has-sticky .aic-launcher-copy{display:none}
 body.tr-playing .aic-launcher{bottom:calc(80px + env(safe-area-inset-bottom,0px))}
 }
+
+/* 29/12/2026 (anh Nhật: "trợ lý AI trên điện thoại chiếm nhiều diện tích, chỉ hiện lúc cần"):
+   điện thoại - nút tròn 48px; bung chữ vài giây khi có gợi ý (.is-peek); cuộn xuống thì ẩn, cuộn lên hiện lại (.is-away);
+   ẩn khi đang gõ phím (.is-kbd) và khi đọc tài liệu (.is-phone-hide). Máy tính giữ nguyên. */
+.aic-peek-text{display:none}
+@media(max-width:600px){
+	.aic-launcher{width:48px;height:48px;padding:2px;gap:0;justify-content:center;transition:transform .25s ease,opacity .25s ease,width .25s ease}
+	.aic-launcher .aic-launcher-copy{display:none}
+	.aic-orb{width:44px;height:44px}
+	.aic-launcher.is-peek{width:auto;max-width:calc(100vw - 24px);padding:2px 14px 2px 2px;gap:8px}
+	.aic-launcher.is-peek .aic-peek-text{display:block;font-size:14px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+	.aic-launcher.is-away,.aic-launcher.is-kbd{transform:translateY(160%);opacity:0;pointer-events:none}
+	.aic.is-phone-hide .aic-launcher{display:none}
+	body.tr-playing .aic-launcher,body.xd-has-sticky .aic-launcher{padding:2px}
+}
+@media(max-width:600px) and (prefers-reduced-motion:reduce){.aic-launcher{transition:none}}
