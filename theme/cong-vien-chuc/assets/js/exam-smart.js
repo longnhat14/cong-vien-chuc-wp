@@ -695,40 +695,10 @@
   var an = document.getElementById('sx-autonext');
   if (an) { an.checked = autoNext; an.onchange = function () { autoNext = an.checked; try { localStorage.setItem(autoKey, autoNext ? '1' : '0'); } catch (e) {} toast(autoNext ? 'Đã bật: chọn đáp án xong tự sang câu sau.' : 'Đã tắt tự sang câu sau.'); }; }
   /* Vuốt ngang để chuyển câu (điện thoại) – 27/12/2026 làm lại (anh Nhật): vuốt được trên cả vùng bài làm (không chỉ khung câu),
-     thẻ câu chạy theo ngón tay, thả ra thì trượt sang câu mới; vuốt chậm cũng nhận (theo quãng đường hoặc tốc độ); câu đầu/cuối
-     kéo nặng tay + nhắc; lần đầu có gợi ý. Bỏ qua: ô nhập, liên kết, vùng tự cuộn ngang (bảng), mép màn hình (vuốt quay lại của máy),
-     khi đang mở ngăn kéo / hộp thoại. Người tắt hiệu ứng chuyển động: không chạy hiệu ứng, chỉ chuyển câu. */
-  var single = document.getElementById('sx-single'), swArea = document.getElementById('sx-mainpanel') || single, sw = null;
-  var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function swBlocked(t) {
-    if (!isMob() || sheetOpen()) return true;
-    if ($('#sx-support').classList.contains('open') || $('#sx-submitDialog').classList.contains('show') || $('#sx-resultDialog').classList.contains('show')) return true;
-    if (t.closest && t.closest('textarea,input,select,a,[contenteditable],[data-noswipe]')) return true;
-    for (var el = t; el && el !== swArea; el = el.parentElement) {
-      if (el.scrollWidth > el.clientWidth + 2) { var ox = getComputedStyle(el).overflowX; if (ox === 'auto' || ox === 'scroll') return true; }
-    }
-    return false;
-  }
-  function swSet(x, anim) {
-    if (!single) return;
-    single.style.transition = anim ? 'transform .18s ease-out, opacity .18s ease-out' : 'none';
-    single.style.transform = x ? 'translate3d(' + x + 'px,0,0)' : '';
-    single.style.opacity = x ? String(Math.max(0.35, 1 - Math.abs(x) / (window.innerWidth * 1.2))) : '';
-  }
-  function swGo(dir) {
-    var to = current + dir;
-    if (calm || !single) { go(to); return; }
-    var W = window.innerWidth;
-    swSet(-dir * W * 0.9, true);
-    setTimeout(function () {
-      go(to);
-      swSet(dir * W * 0.35, false);
-      void single.offsetWidth;
-      swSet(0, true);
-      setTimeout(function () { single.style.transition = ''; single.style.opacity = ''; }, 220);
-    }, 170);
-    swStat.sw++; swStat.tap = 0; swSave();
-  }
+     thẻ câu chạy theo ngón tay, thả ra thì trượt sang câu mới; câu đầu/cuối kéo nặng tay + nhắc; lần đầu có gợi ý.
+     Phần xử lý vuốt nằm ở assets/js/cvc-swipe.js (dùng chung với khung làm thử 5 câu - trial.js). Ở đây chỉ còn điều kiện riêng của trang làm bài. */
+  var single = document.getElementById('sx-single'), swArea = document.getElementById('sx-mainpanel') || single, swipe = null;
+  function dlgOpen() { return $('#sx-submitDialog').classList.contains('show') || $('#sx-resultDialog').classList.contains('show'); }
   /* 27/12/2026 (anh Nhật): ai ít dùng vuốt thì gợi ý lại. Đếm trên thiết bị (localStorage cvc-sx-swstat): số lần vuốt chuyển câu
      và số lần bấm nút ‹ Trước / Câu tiếp › kể từ lần gợi ý gần nhất. Gợi ý khi: chưa quen vuốt (vuốt < 3 lần), đã bấm nút ≥ 6 lần liền,
      cách lần gợi ý trước ≥ 1 ngày, mỗi trang bài làm tối đa 1 lần, cả thảy tối đa 4 lần (lần đầu vào bài tính là 1). */
@@ -736,10 +706,10 @@
   try { var o = JSON.parse(localStorage.getItem('cvc-sx-swstat') || 'null'); if (o) swStat = Object.assign(swStat, o); else if (localStorage.getItem('cvc-sx-swiped')) swStat.hints = 1; } catch (e) {}
   function swSave() { try { localStorage.setItem('cvc-sx-swstat', JSON.stringify(swStat)); } catch (e) {} }
   function swHint(first) {
-    if (swHintedHere || !single || !isMob() || sheetOpen() || $('#sx-submitDialog').classList.contains('show') || $('#sx-resultDialog').classList.contains('show')) return;
+    if (swHintedHere || !swipe || !isMob() || sheetOpen() || dlgOpen()) return;
     swHintedHere = true; swStat.hints++; swStat.last = Date.now(); swStat.tap = 0; swSave();
     toast(first ? 'Mẹo: vuốt sang trái để sang câu tiếp, vuốt sang phải để quay lại câu trước.' : 'Mẹo: vuốt ngang trên câu hỏi để chuyển câu nhanh hơn bấm nút – trái: câu tiếp, phải: câu trước.');
-    if (!calm) { swSet(-28, true); setTimeout(function () { swSet(0, true); setTimeout(function () { single.style.transition = ''; }, 220); }, 260); }
+    swipe.nudge();
   }
   function swTapped() {
     if (!isMob()) return;
@@ -747,45 +717,16 @@
     if (swStat.sw < 3 && swStat.hints < 4 && swStat.tap >= 6 && Date.now() - swStat.last > 864e5) setTimeout(function () { swHint(false); }, 450);
   }
   ['sx-mPrev', 'sx-mNext'].forEach(function (id) { var b = document.getElementById(id); if (b) b.addEventListener('click', swTapped); });
-  if (swArea && single) {
-    swArea.style.touchAction = 'pan-y pinch-zoom';
-    swArea.addEventListener('touchstart', function (e) {
-      sw = null;
-      if (e.touches.length !== 1 || swBlocked(e.target)) return;
-      var x = e.touches[0].clientX;
-      if (x < 18 || x > window.innerWidth - 18) return; // mép màn hình: để thao tác quay lại của trình duyệt / máy
-      sw = { x: x, y: e.touches[0].clientY, t: Date.now(), dir: 0, dx: 0 };
-    }, { passive: true });
-    swArea.addEventListener('touchmove', function (e) {
-      if (!sw) return;
-      var dx = e.touches[0].clientX - sw.x, dy = e.touches[0].clientY - sw.y;
-      if (!sw.dir) {
-        if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
-        sw.dir = Math.abs(dx) > Math.abs(dy) * 1.2 ? 'h' : 'v';
-        if (sw.dir === 'v') { sw = null; return; }
-      }
-      if (e.cancelable) e.preventDefault();
-      var edge = (dx > 0 && current === 0) || (dx < 0 && current >= TOTAL - 1);
-      sw.dx = dx;
-      if (!calm) swSet(edge ? dx * 0.25 : dx * 0.9, false);
-    }, { passive: false });
-    var swEnd = function (e) {
-      if (!sw) return;
-      var s0 = sw; sw = null;
-      if (s0.dir !== 'h') { swSet(0, false); return; }
-      var dx = s0.dx, dt = Math.max(1, Date.now() - s0.t), fast = Math.abs(dx) / dt > 0.45;
-      var far = Math.abs(dx) > Math.min(110, window.innerWidth * 0.25);
-      if (!(far || (fast && Math.abs(dx) > 40))) { swSet(0, !calm); return; }
-      if (dx < 0) {
-        if (current < TOTAL - 1) { swGo(1); return; }
-        swSet(0, !calm); toast(submitted ? 'Đây là câu cuối.' : 'Đây là câu cuối – bấm "Nộp bài" khi đã rà soát xong.');
-      } else {
-        if (current > 0) { swGo(-1); return; }
-        swSet(0, !calm); toast('Đây là câu đầu tiên.');
-      }
-    };
-    swArea.addEventListener('touchend', swEnd);
-    swArea.addEventListener('touchcancel', function () { sw = null; swSet(0, false); });
+  if (swArea && single && window.CVCSwipe) {
+    swipe = window.CVCSwipe.attach({
+      area: swArea,
+      card: single,
+      blocked: function () { return !isMob() || sheetOpen() || $('#sx-support').classList.contains('open') || dlgOpen(); },
+      canGo: function (dir) { return dir > 0 ? current < TOTAL - 1 : current > 0; },
+      go: function (dir) { go(current + dir); },
+      edge: function (dir) { toast(dir > 0 ? (submitted ? 'Đây là câu cuối.' : 'Đây là câu cuối – bấm "Nộp bài" khi đã rà soát xong.') : 'Đây là câu đầu tiên.'); },
+      swiped: function () { swStat.sw++; swStat.tap = 0; swSave(); }
+    });
     // Gợi ý lần đầu (mỗi thiết bị 1 lần, chưa từng vuốt): nhắc + thẻ câu nhích nhẹ sang trái rồi về.
     if (!swStat.hints && !swStat.sw && isMob() && TOTAL > 1) setTimeout(function () { swHint(true); }, 1200);
   }

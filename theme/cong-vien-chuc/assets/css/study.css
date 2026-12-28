@@ -91,3 +91,10 @@ body.tr-playing .tr-nav .st-btn{width:100%;min-height:50px;font-size:17px}
 body.tr-playing{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))!important}
 body.tr-playing .xd-sticky{display:none!important}
 }
+
+/* 27/12/2026 (anh Nhật): làm thử vuốt ngang chuyển câu giống trang làm bài (assets/js/cvc-swipe.js) - thẻ câu chạy theo ngón tay, không làm trang cuộn ngang. */
+.tr-play{overflow-x:hidden;overflow-x:clip}
+.tr-slide{will-change:transform}
+.tr-toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:80;display:none;max-width:calc(100vw - 24px);margin:0;padding:10px 16px;background:var(--st-ink);color:#fff;font-size:15px;line-height:1.45;text-align:center}
+.tr-toast.show{display:block}
+@media (max-width:760px){body.tr-playing .tr-toast{bottom:calc(82px + env(safe-area-inset-bottom,0px))}}
