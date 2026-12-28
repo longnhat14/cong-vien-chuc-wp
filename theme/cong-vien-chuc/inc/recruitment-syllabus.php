@@ -213,7 +213,8 @@ function cvc_rd_render_essay_syllabus( array $plan, array $recruitment ): void {
 			$es_cnt = 0;
 			foreach ( (array) ( $plan['essay_sets'] ?? array() ) as $es ) {
 				$v = (int) ( $es['variant'] ?? 1 );
-				if ( $v > 3 || empty( $es['slug'] ) ) {
+				// 28/12/2026 (anh Nhật, cấu trúc chuẩn tab Ôn thi): hiện ĐỦ 10 đề mỗi vị trí; đề 4+ là ô khóa "đề luyện thêm, mở khi có Vé" (như bảng vòng 2 của tin có hub).
+				if ( empty( $es['slug'] ) ) {
 					continue;
 				}
 				$lv = (string) ( $es['level'] ?? 'X' );
@@ -225,8 +226,9 @@ function cvc_rd_render_essay_syllabus( array $plan, array $recruitment ): void {
 			?>
 			<?php if ( $esets ) : ?>
 				<div class="rd-block rd-esets" id="de-tu-luan-mau">
-					<h3>Đề thi thử tự luận có dàn ý và biểu điểm (<?php echo (int) $es_cnt; ?> đề)</h3>
+					<h3>Đề thi thử tự luận của tất cả vị trí (<?php echo (int) $es_cnt; ?> đề)</h3>
 					<p class="rd-small rd-muted"><?php if ( $pref ) : ?>Mỗi vị trí có các đề 180 phút theo cấu trúc tham khảo<?php echo $parts ? ' (' . esc_html( implode( ' + ', array_map( static fn ( $p ) => (int) ( $p['points'] ?? 0 ) . 'đ', $parts ) ) ) . ')' : ''; ?>, chỉ hỏi trong phạm vi khung ôn tập ở trên.<?php else : ?>Mỗi vị trí có các đề đúng cấu trúc của kỳ này<?php echo $parts ? ' (' . esc_html( implode( ' + ', array_map( static fn ( $p ) => (int) ( $p['points'] ?? 0 ) . 'đ', $parts ) ) ) . ')' : ''; ?> và chỉ hỏi trong phạm vi đề cương.<?php endif; ?> Đề do Công Viên Chức biên soạn, đã qua kiểm tra – là đề luyện tập, không phải đề chính thức.</p>
+					<p class="rd-small rd-muted">Bấm số để mở đề. Đề 1–3 xem trọn đề, dàn ý, biểu điểm; ô viền vàng (đề 4 trở đi) là đề luyện thêm, mở khi có Vé ôn thi của vị trí.</p>
 					<?php foreach ( $esets as $lv => $list ) : ?>
 						<p class="rd-esets-lv"><b><?php echo esc_html( $label[ $lv ] ?? 'Vị trí khác' ); ?></b></p>
 						<div class="rd-linkgrid">
@@ -238,7 +240,18 @@ function cvc_rd_render_essay_syllabus( array $plan, array $recruitment ): void {
 								$es_name = str_starts_with( (string) ( $es['target_title'] ?? '' ), 'Dạy các môn' ) ? 'Các môn văn hóa (cơ bản)' : (string) preg_replace( '/^Môn\s+/u', '', (string) ( $es['target_title'] ?? '' ) );
 								?>
 								<div class="rd-eset"><a href="<?php echo esc_url( cvc_essay_set_url( (string) $es['slug'] ) ); ?>"><b><?php echo esc_html( $es_name ); ?></b><small>Đề + dàn ý + biểu điểm</small></a>
-									<?php if ( count( $grp['sets'] ) > 1 ) : ?><span class="rd-eset-n"><?php foreach ( $grp['sets'] as $v => $x ) : ?><a href="<?php echo esc_url( cvc_essay_set_url( (string) $x['slug'] ) ); ?>" aria-label="<?php echo esc_attr( $es_name . ' – đề số ' . $v ); ?>">Đề <?php echo (int) $v; ?></a><?php endforeach; ?></span><?php endif; ?>
+									<?php
+									$es_chips = array();
+									foreach ( $grp['sets'] as $v => $x ) {
+										$es_chips[] = array(
+											'u'    => cvc_essay_set_url( (string) $x['slug'] ),
+											't'    => $es_name . ' – đề ' . $v . ( $v > 3 ? ' (đề luyện thêm, mở khi có Vé)' : ' – có dàn ý, biểu điểm' ),
+											'n'    => (int) $v,
+											'attr' => $v > 3 ? 'class="is-lock"' : '',
+										);
+									}
+									echo function_exists( 'cvc_rd_exam_chips' ) ? cvc_rd_exam_chips( $es_chips ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput -- đã escape trong hàm
+									?>
 								</div>
 							<?php endforeach; ?>
 						</div>
