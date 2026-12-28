@@ -1047,3 +1047,9 @@ ul.rd-fsub .rd-fh{font-weight:700;font-style:italic}
 .rd .rd-r2all .rd-pe-chips a{min-width:0;height:34px;padding:0;border-radius:8px;font-size:14px}
 .rd-cov-grid a.is-done{border-color:#2f7d4a;background:#d9efe2;color:#1f5130}
 @media (max-width:760px){.rd-pick2-tiles>.rd-etile{flex-direction:column!important}}
+
+/* 28/12/2026: tab "Chuẩn bị xét tuyển" (tin xét tuyển trường, viện, bệnh viện) */
+.rd-sel .rd-sel-lead{margin:0 0 12px;padding:10px 12px;border-left:4px solid #c9a05a;background:rgba(201,160,90,.08);border-radius:6px}
+.rd-sel .rd-sel-h3{margin:18px 0 8px;font-size:17px}
+.rd-sel .rd-sel-h3 small{font-weight:normal;font-size:13px}
+.rd-sel .rd-rounds{margin-bottom:6px}

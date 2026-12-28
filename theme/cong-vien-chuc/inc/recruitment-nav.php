@@ -417,7 +417,7 @@ function cvc_rd_pos_options( array $plan, array $books, array $rounds, string $c
 }
 
 /** Dòng giai đoạn + nút ôn chính (trong hero, dưới tên cơ quan). */
-function cvc_rd_render_stageline( array $phase, bool $has_picker ): void {
+function cvc_rd_render_stageline( array $phase, bool $has_picker, bool $sel = false ): void {
 	if ( '' === $phase['line'] ) {
 		return;
 	}
@@ -425,7 +425,7 @@ function cvc_rd_render_stageline( array $phase, bool $has_picker ): void {
 	$tone = $phase['active'] ? ' is-live' : ' is-past';
 	echo '<div class="rd-stage' . esc_attr( $tone ) . '">';
 	echo '<p class="rd-stage-line"><span class="rd-stage-dot" aria-hidden="true"></span>' . esc_html( $phase['line'] ) . '</p>';
-	if ( $phase['active'] && $cur ) {
+	if ( $phase['active'] && $cur && ! $sel ) { // 28/12/2026: tin xét tuyển không có nút "Ôn vòng …"
 		echo '<p class="rd-stage-acts">';
 		$label = $cur['label'] . ( $has_picker ? ' theo vị trí của tôi' : '' ) . ( 'r2' === $cur['key'] && false !== mb_strpos( (string) $cur['name'], 'thi giảng' ) && ! $has_picker ? ' (thi giảng)' : '' );
 		echo '<a class="rd-btn is-gold" href="#' . esc_attr( $has_picker ? 'on-theo-vi-tri' : $cur['anchor'] ) . '" data-cvc-go="rd-stage-main">' . esc_html( $label ) . ' ↓</a>';
