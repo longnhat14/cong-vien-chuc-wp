@@ -806,3 +806,54 @@ function cvc_nav_add_phong_van_once(): void {
 	);
 	$done( is_wp_error( $id ) ? array( 'status' => 'error', 'error' => $id->get_error_message() ) : array( 'status' => 'added', 'item' => (int) $id, 'menu' => $menu_id, 'after' => $prev ? (int) $prev->ID : 0, 'classes' => $classes ) );
 }
+
+
+/**
+ * 28/12/2026 (anh Nhật: "Thêm vào menu"): thêm MỘT LẦN mục cấp 1 "Gói ôn thi" (/goi-on-thi/) vào cuối Primary Menu,
+ * để khách thấy bảng giá mà không phải chờ bị chặn đề. Icon lớp "icon-price", "Mô tả" = dòng gợi ý trên điện thoại.
+ * Dấu ở option cvc_nav_mig_goi_on_thi -> sửa / xoá sau đó trong Giao diện → Menu, code không tự thêm lại.
+ */
+add_action( 'init', 'cvc_nav_add_goi_on_thi_once', 33 );
+function cvc_nav_add_goi_on_thi_once(): void {
+	if ( false !== get_option( 'cvc_nav_mig_goi_on_thi', false ) || wp_doing_ajax() || wp_doing_cron() ) {
+		return;
+	}
+	if ( ! add_option( 'cvc_nav_mig_goi_on_thi', array( 'status' => 'running', 'at' => gmdate( 'c' ) ), '', true ) ) {
+		return;
+	}
+	$done    = static function ( array $v ): void {
+		update_option( 'cvc_nav_mig_goi_on_thi', $v + array( 'at' => gmdate( 'c' ) ), true );
+		error_log( '[cvc-nav] mig goi_on_thi ' . wp_json_encode( $v ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+	};
+	$menu_id = (int) ( get_nav_menu_locations()['primary'] ?? 0 );
+	$items   = $menu_id > 0 ? wp_get_nav_menu_items( $menu_id, array( 'update_post_term_cache' => false ) ) : array();
+	if ( ! is_array( $items ) || ! $items ) {
+		$done( array( 'status' => 'no_menu' ) );
+		return;
+	}
+	$path = static fn ( string $u ) => untrailingslashit( (string) wp_parse_url( $u, PHP_URL_PATH ) );
+	$max  = 0;
+	foreach ( $items as $it ) {
+		if ( 0 === (int) $it->menu_item_parent && '/goi-on-thi' === $path( (string) $it->url ) ) {
+			$done( array( 'status' => 'exists', 'item' => (int) $it->ID ) );
+			return;
+		}
+		$max = max( $max, (int) $it->menu_order );
+	}
+	$id = wp_update_nav_menu_item(
+		$menu_id,
+		0,
+		array(
+			'menu-item-title'       => 'Gói ôn thi',
+			'menu-item-url'         => home_url( '/goi-on-thi/' ),
+			'menu-item-type'        => 'custom',
+			'menu-item-status'      => 'publish',
+			'menu-item-parent-id'   => 0,
+			'menu-item-position'    => $max + 1,
+			'menu-item-classes'     => 'icon-price',
+			'menu-item-attr-title'  => '',
+			'menu-item-description' => 'Bảng giá và vé kỳ thi',
+		)
+	);
+	$done( is_wp_error( $id ) ? array( 'status' => 'error', 'error' => $id->get_error_message() ) : array( 'status' => 'added', 'item' => (int) $id, 'menu' => $menu_id, 'position' => $max + 1 ) );
+}
