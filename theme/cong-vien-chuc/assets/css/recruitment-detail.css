@@ -1057,3 +1057,5 @@ ul.rd-fsub .rd-fh{font-weight:700;font-style:italic}
 
 /* 28/12/2026: ghi chú khung vòng 2 do Công Viên Chức biên soạn (tham khảo) */
 .rd-fw-note{margin:0 0 12px;padding:10px 12px;border:1px dashed #d9b85c;border-radius:10px;background:#fffaf0;color:#5b4a1d;line-height:1.5}
+.rd-btns{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 0}
+.rd-r2fmt .rd-list{margin:4px 0 8px}

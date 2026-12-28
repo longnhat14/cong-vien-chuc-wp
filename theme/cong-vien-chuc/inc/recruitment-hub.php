@@ -732,6 +732,28 @@ function cvc_rd_render_hub( array $h, array $phase, int $rid, array $kw = array(
 					<?php if ( ! empty( $h['info']['framework'] ) ) : // 28/12/2026: khung Công Viên Chức biên soạn khi Hội đồng chưa công bố nội dung vòng 2. ?>
 						<p class="rd-fw-note rd-small"><b>Khung tham khảo do Công Viên Chức biên soạn.</b> <?php echo esc_html( (string) ( $h['info']['framework_note'] ?? 'Hội đồng chưa ban hành nội dung vòng 2; đề dưới đây để ôn sớm, không phải đề của Hội đồng.' ) ); ?></p>
 					<?php endif; ?>
+					<?php
+					// 28/12/2026 (Xuân Lập #5373): vòng 2 thi viết + phỏng vấn – hình thức theo thông báo + nút luyện phỏng vấn theo nhóm vị trí.
+					$wr = (array) ( $h['info']['written'] ?? array() );
+					$iv = (array) ( $h['info']['interview'] ?? array() );
+					?>
+					<?php if ( $wr || $iv ) : ?>
+						<div class="rd-hg rd-r2fmt">
+							<p class="rd-hg-h">Hình thức vòng 2 (theo thông báo)</p>
+							<ul class="rd-list">
+								<?php if ( $wr ) : ?><li><b>Bài thi viết</b><?php echo ! empty( $wr['minutes'] ) ? ' ' . (int) $wr['minutes'] . ' phút' : ''; ?><?php echo ! empty( $wr['points'] ) ? ', ' . (int) $wr['points'] . ' điểm' : ''; ?> – đề luyện viết của từng vị trí ở bảng dưới.</li><?php endif; ?>
+								<?php if ( $iv ) : ?><li><b>Phỏng vấn</b><?php echo ! empty( $iv['minutes'] ) ? ' tối đa ' . (int) $iv['minutes'] . ' phút' : ''; ?><?php echo ! empty( $iv['points'] ) ? ', ' . (int) $iv['points'] . ' điểm' : ''; ?><?php echo ! empty( $iv['note'] ) ? ' – ' . esc_html( (string) $iv['note'] ) : ''; ?></li><?php endif; ?>
+							</ul>
+							<?php if ( $iv && function_exists( 'cvc_ir_url' ) ) : ?>
+								<p class="rd-small rd-muted">Luyện phỏng vấn có AI góp ý: bốc thăm câu hỏi, trả lời trong thời gian quy định.</p>
+								<p class="rd-btns">
+									<?php foreach ( (array) ( $iv['rooms'] ?? array( array( 'label' => 'Mọi vị trí', 'sector' => 'CHUNG' ) ) ) as $room ) : ?>
+										<a class="rd-btn is-ghost" href="<?php echo esc_url( cvc_ir_url( (string) ( $room['sector'] ?? 'CHUNG' ), $rid ) ); ?>" data-cvc-go="rd-r2-ir">🎙 <?php echo esc_html( (string) ( $room['label'] ?? 'Luyện phỏng vấn' ) ); ?></a>
+									<?php endforeach; ?>
+								</p>
+							<?php endif; ?>
+						</div>
+					<?php endif; ?>
 					<?php if ( function_exists( 'cvc_render_round2_practice_plan' ) && ( ! empty( $h['info']['requirements'] ) || ! empty( $h['info']['study_plan'] ) ) ) : ?>
 						<details class="rd-hdocs"><summary><?php echo empty( $h['info']['framework'] ) ? 'Cấu trúc bài thi, yêu cầu của Hội đồng và kế hoạch ôn vòng 2' : 'Cấu trúc bài thi tham khảo (Công Viên Chức biên soạn) và kế hoạch ôn vòng 2'; ?></summary><?php cvc_render_round2_practice_plan( $h['info'] ); ?></details>
 					<?php endif; ?>
