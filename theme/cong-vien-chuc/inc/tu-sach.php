@@ -26,6 +26,11 @@ function cvc_ts_scope_label( string $scope ): string {
 		'thcs-lich-su-dia-li'    => 'Lịch sử, Địa lí THCS',
 		'thcs-hoa-cong-nghe-tin' => 'Hóa, Công nghệ, Tin học THCS',
 		'thcs-am-nhac-mi-thuat'  => 'Âm nhạc, Mĩ thuật THCS',
+		// 28/12/2026: sổ tay thi giảng theo môn Khương Đình.
+		'tieu-hoc-mt-gdtc'           => 'Mĩ thuật, GDTC tiểu học',
+		'thcs-sinh-hoa'              => 'Sinh học, Hóa học THCS',
+		'thcs-tin-cong-nghe-gdcd'    => 'Tin học, Công nghệ, GDCD THCS',
+		'thcs-am-nhac-mi-thuat-gdtc' => 'Âm nhạc, Mĩ thuật, GDTC THCS',
 		'qlda'                   => 'Quản lý dự án',
 		'ptqd'                   => 'Phát triển quỹ đất',
 		'khdt'                   => 'Kế hoạch – đầu tư',
