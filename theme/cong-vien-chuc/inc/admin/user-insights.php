@@ -514,6 +514,8 @@ function cvc_ui_render_profile( int $id ): void {
 		<?php endforeach; ?>
 	</section>
 
+	<?php cvc_sales_user_block( $id ); // 28/12/2026 thẻ "Đã mua" (quyền order.view) ?>
+
 	<?php
 	$dm = (array) ( $d['daily_minutes'] ?? array() );
 	if ( $dm && array_sum( $dm ) > 0 ) {

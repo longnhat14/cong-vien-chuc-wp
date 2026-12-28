@@ -49,6 +49,8 @@ if ( 'huong-dan' === $resource_key ) {
 	$view = cvc_admin_can( 'recruitment.view' ) ? 'ingestion' : 'forbidden';
 } elseif ( 'don-vi' === $resource_key ) {
 	$view = cvc_admin_can( 'employer.view' ) ? 'employers' : 'forbidden';
+} elseif ( 'doanh-thu' === $resource_key ) {
+	$view = cvc_admin_can( 'order.view' ) ? 'sales' : 'forbidden'; // 28/12/2026 Doanh thu & người mua
 } elseif ( 'nguoi-dung' === $resource_key ) {
 	$view = cvc_admin_can( 'user.view' ) ? 'insights' : 'forbidden';
 } elseif ( 'tai-lieu-ai' === $resource_key ) {
@@ -138,6 +140,9 @@ get_header();
 				<?php endif; ?>
 				<?php if ( cvc_admin_can( 'user.view' ) ) : ?>
 					<a href="<?php echo esc_url( cvc_admin_url( 'nguoi-dung' ) ); ?>" class="flex items-center gap-2 px-2.5 py-2 rounded-lg <?php echo 'insights' === $view ? 'bg-acc-soft text-acc font-bold' : 'text-ink-2 hover:bg-acc-soft'; ?>"><i class="fa-solid fa-users w-4" aria-hidden="true"></i> Người dùng &amp; hoạt động</a>
+				<?php endif; ?>
+				<?php if ( cvc_admin_can( 'order.view' ) ) : ?>
+					<a href="<?php echo esc_url( cvc_admin_url( 'doanh-thu' ) ); ?>" class="flex items-center gap-2 px-2.5 py-2 rounded-lg <?php echo 'sales' === $view ? 'bg-acc-soft text-acc font-bold' : 'text-ink-2 hover:bg-acc-soft'; ?>"><i class="fa-solid fa-sack-dollar w-4 text-ink-muted" aria-hidden="true"></i> Doanh thu &amp; người mua</a>
 				<?php endif; ?>
 				<?php if ( cvc_admin_can( 'document.view' ) ) : ?>
 					<a href="<?php echo esc_url( cvc_admin_url( 'tai-lieu-ai' ) ); ?>" class="flex items-center gap-2 px-2.5 py-2 rounded-lg <?php echo in_array( $view, array( 'docgen', 'docimport' ), true ) ? 'bg-acc-soft text-acc font-bold' : 'text-ink-2 hover:bg-acc-soft'; ?>"><i class="fa-solid fa-book-open w-4" aria-hidden="true"></i> Xưởng tài liệu</a>
@@ -283,6 +288,9 @@ get_header();
 			<div class="space-y-4"><?php cvc_admin_render_docimport( $item_param ); ?></div>
 		<?php elseif ( 'bookdesign' === $view ) : ?>
 			<div class="space-y-4"><?php cvc_admin_render_bookdesign( $item_param ); ?></div>
+
+		<?php elseif ( 'sales' === $view ) : ?>
+			<div class="space-y-4"><?php cvc_admin_render_sales(); ?></div>
 
 		<?php elseif ( 'insights' === $view ) : ?>
 			<div class="space-y-4"><?php cvc_admin_render_user_insights( $item_param ); ?></div>
