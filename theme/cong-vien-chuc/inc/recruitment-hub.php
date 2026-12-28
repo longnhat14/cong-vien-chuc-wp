@@ -499,13 +499,19 @@ function cvc_rd_r1_overview( array $h, array $lv_name, bool $cur ): void {
 		}
 		return $out;
 	};
-	$n = 0;
+	// Đếm đề khác nhau (đề Phần II ngoại ngữ dùng chung cho nhiều vị trí chỉ tính 1 lần) – khớp số trên nút "Vòng 1".
+	$urls = array();
 	foreach ( $levels as $l ) {
 		foreach ( $l['groups'] as $g ) {
-			$n += count( (array) $g['items'] );
+			foreach ( (array) $g['items'] as $it ) {
+				$urls[ (string) ( $it['u'] ?? '' ) ] = true;
+			}
 		}
 	}
-	$n += count( (array) ( $h['shared'] ?? array() ) );
+	foreach ( (array) ( $h['shared'] ?? array() ) as $it ) {
+		$urls[ (string) ( $it['u'] ?? '' ) ] = true;
+	}
+	$n = count( $urls );
 	echo '<div class="rd-hg rd-r2all rd-r1all" data-rd-r1all><p class="rd-hg-h">Đề vòng 1 của tất cả vị trí ' . cvc_rd_cnt( $n, $cur ? 'cur' : 'off' ) . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput
 	echo '<p class="rd-small rd-muted">' . esc_html( count( $levels ) . ' nhóm vị trí · bấm số để mở đề. Mỗi hàng là một loại đề: thi thử 2 phần như thi thật, Phần I theo tài liệu của vị trí, Phần II ngoại ngữ, đề phủ toàn bộ kiến thức.' ) . '</p>';
 	foreach ( $levels as $lv => $l ) {
