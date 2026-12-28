@@ -809,51 +809,30 @@ function cvc_nav_add_phong_van_once(): void {
 
 
 /**
- * 28/12/2026 (anh Nhật: "Thêm vào menu"): thêm MỘT LẦN mục cấp 1 "Gói ôn thi" (/goi-on-thi/) vào cuối Primary Menu,
- * để khách thấy bảng giá mà không phải chờ bị chặn đề. Icon lớp "icon-price", "Mô tả" = dòng gợi ý trên điện thoại.
- * Dấu ở option cvc_nav_mig_goi_on_thi -> sửa / xoá sau đó trong Giao diện → Menu, code không tự thêm lại.
+ * 28/12/2026: mục "Gói ôn thi" từng được thêm vào cuối Primary Menu (lượt 1, option cvc_nav_mig_goi_on_thi), cùng ngày
+ * anh Nhật chốt "Chuyển sát nút Đăng nhập" -> nút viền ở đầu trang (inc/chrome.php, cvc_chrome_price_btn), menu chính về 5 mục.
+ * Lượt 2: gỡ MỘT LẦN đúng mục do lượt 1 thêm (kiểm id + đường dẫn /goi-on-thi). Dấu "removed" trong option -> không chạy lại.
  */
-add_action( 'init', 'cvc_nav_add_goi_on_thi_once', 33 );
-function cvc_nav_add_goi_on_thi_once(): void {
-	if ( false !== get_option( 'cvc_nav_mig_goi_on_thi', false ) || wp_doing_ajax() || wp_doing_cron() ) {
-		return;
-	}
-	if ( ! add_option( 'cvc_nav_mig_goi_on_thi', array( 'status' => 'running', 'at' => gmdate( 'c' ) ), '', true ) ) {
-		return;
-	}
-	$done    = static function ( array $v ): void {
-		update_option( 'cvc_nav_mig_goi_on_thi', $v + array( 'at' => gmdate( 'c' ) ), true );
-		error_log( '[cvc-nav] mig goi_on_thi ' . wp_json_encode( $v ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
-	};
-	$menu_id = (int) ( get_nav_menu_locations()['primary'] ?? 0 );
-	$items   = $menu_id > 0 ? wp_get_nav_menu_items( $menu_id, array( 'update_post_term_cache' => false ) ) : array();
-	if ( ! is_array( $items ) || ! $items ) {
-		$done( array( 'status' => 'no_menu' ) );
-		return;
-	}
-	$path = static fn ( string $u ) => untrailingslashit( (string) wp_parse_url( $u, PHP_URL_PATH ) );
-	$max  = 0;
-	foreach ( $items as $it ) {
-		if ( 0 === (int) $it->menu_item_parent && '/goi-on-thi' === $path( (string) $it->url ) ) {
-			$done( array( 'status' => 'exists', 'item' => (int) $it->ID ) );
-			return;
+add_action( 'init', 'cvc_nav_remove_goi_on_thi_once', 33 );
+function cvc_nav_remove_goi_on_thi_once(): void {
+	$mig = get_option( 'cvc_nav_mig_goi_on_thi', false );
+	if ( ! is_array( $mig ) || 'added' !== ( $mig['status'] ?? '' ) || wp_doing_ajax() || wp_doing_cron() ) {
+		if ( false === $mig && ! wp_doing_ajax() && ! wp_doing_cron() ) {
+			// Lượt 1 chưa từng chạy ở môi trường này: ghi dấu để không ai thêm lại mục vào menu.
+			add_option( 'cvc_nav_mig_goi_on_thi', array( 'status' => 'moved_to_header', 'at' => gmdate( 'c' ) ), '', true );
 		}
-		$max = max( $max, (int) $it->menu_order );
+		return;
 	}
-	$id = wp_update_nav_menu_item(
-		$menu_id,
-		0,
-		array(
-			'menu-item-title'       => 'Gói ôn thi',
-			'menu-item-url'         => home_url( '/goi-on-thi/' ),
-			'menu-item-type'        => 'custom',
-			'menu-item-status'      => 'publish',
-			'menu-item-parent-id'   => 0,
-			'menu-item-position'    => $max + 1,
-			'menu-item-classes'     => 'icon-price',
-			'menu-item-attr-title'  => '',
-			'menu-item-description' => 'Bảng giá và vé kỳ thi',
-		)
-	);
-	$done( is_wp_error( $id ) ? array( 'status' => 'error', 'error' => $id->get_error_message() ) : array( 'status' => 'added', 'item' => (int) $id, 'menu' => $menu_id, 'position' => $max + 1 ) );
+	$mig['status'] = 'removing';
+	update_option( 'cvc_nav_mig_goi_on_thi', $mig, true );
+	$iid  = (int) ( $mig['item'] ?? 0 );
+	$path = untrailingslashit( (string) wp_parse_url( (string) get_post_meta( $iid, '_menu_item_url', true ), PHP_URL_PATH ) );
+	$ok   = $iid > 0 && 'nav_menu_item' === get_post_type( $iid ) && '/goi-on-thi' === $path;
+	if ( $ok ) {
+		wp_delete_post( $iid, true );
+	}
+	$mig['status']  = $ok ? 'removed' : 'remove_skipped';
+	$mig['removed'] = gmdate( 'c' );
+	update_option( 'cvc_nav_mig_goi_on_thi', $mig, true );
+	error_log( '[cvc-nav] mig goi_on_thi v2 ' . wp_json_encode( $mig ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
 }

@@ -118,6 +118,23 @@ function cvc_chrome_brand( array $ico, bool $light = false ): void {
 	<?php
 }
 
+/**
+ * 28/12/2026 (anh Nhật: "Chuyển sát nút Đăng nhập"): nút viền "Gói ôn thi" -> /goi-on-thi/ ngay trước Đăng nhập
+ * (đã đăng nhập: trước nút Tài khoản; tài khoản đơn vị không hiện). Trong menu điện thoại: một hàng riêng trên các nút tài khoản.
+ */
+function cvc_chrome_price_btn( bool $auth, bool $mobile = false ): void {
+	$url = home_url( '/goi-on-thi/' );
+	$on  = 0 === strpos( (string) wp_parse_url( home_url( add_query_arg( null, null ) ), PHP_URL_PATH ), '/goi-on-thi' );
+	printf(
+		'<a class="ch-btn ch-btn-outline%1$s ch-price-btn%2$s" href="%3$s"%4$s>%5$s<span>Gói ôn thi</span></a>',
+		$mobile ? '' : ' ch-btn-small',
+		$auth ? ' is-auth' : '',
+		esc_url( $url ),
+		$on ? ' aria-current="page"' : '',
+		'<svg class="ch-price-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 4h10l3.5 5L12 20.5 3.5 9 7 4Z"/><path d="M3.5 9h17M9.5 4 8 9l4 11.5L16 9l-1.5-5"/></svg>'
+	); // phpcs:ignore WordPress.Security.EscapeOutput
+}
+
 function cvc_chrome_header(): void {
 	$ico       = cvc_chrome_icons();
 	$logged_in = function_exists( 'cvc_is_logged_in' ) ? cvc_is_logged_in() : null !== cvc_auth_token();
@@ -173,10 +190,11 @@ function cvc_chrome_header(): void {
 				<div class="ch-mobile-acc">
 					<?php if ( $logged_in ) : ?>
 					<?php if ( $is_emp ) : ?><a class="ch-btn ch-btn-primary" href="<?php echo esc_url( home_url( '/don-vi/' ) ); ?>">Đơn vị</a><a class="ch-btn ch-btn-outline" href="<?php echo esc_url( cvc_account_url() ); ?>">Học tập</a>
-					<?php else : ?><a class="ch-btn ch-btn-primary" href="<?php echo esc_url( cvc_account_url() ); ?>">Tài khoản</a><?php endif; ?>
+					<?php else : ?><?php cvc_chrome_price_btn( true, true ); ?><a class="ch-btn ch-btn-primary" href="<?php echo esc_url( cvc_account_url() ); ?>">Tài khoản</a><?php endif; ?>
 					<?php if ( $staff ) : ?><a class="ch-btn ch-btn-outline" href="<?php echo esc_url( cvc_admin_url() ); ?>">Quản trị</a><?php endif; ?>
 					<a class="ch-btn ch-btn-outline" href="<?php echo esc_url( cvc_logout_url() ); ?>">Đăng xuất</a>
 					<?php else : ?>
+					<?php cvc_chrome_price_btn( false, true ); ?>
 					<a class="ch-btn ch-btn-outline" href="<?php echo esc_url( cvc_login_url( $current ) ); ?>">Đăng nhập</a>
 					<a class="ch-btn ch-btn-primary" href="<?php echo esc_url( cvc_register_url() ); ?>" title="Lưu kết quả thi, sổ câu sai tự ôn lại, đề theo kỳ thi của bạn">Đăng ký miễn phí</a>
 					<?php endif; ?>
@@ -188,8 +206,10 @@ function cvc_chrome_header(): void {
 				<?php $ch_st = ! $is_emp && function_exists( 'cvc_study_url' ) ? cvc_chrome_study() : null; ?>
 				<?php if ( $ch_st ) : ?><a class="ch-study<?php echo $ch_st['done'] ? ' is-done' : ''; ?>" href="<?php echo esc_url( cvc_study_url( $ch_st['done'] ) ); ?>" rel="nofollow" title="<?php echo esc_attr( ( $ch_st['done'] ? 'Đã xong bài ôn hôm nay' : 'Bài ôn hôm nay: 10 câu, khoảng 7 phút' ) . ' · tuần này ' . $ch_st['week'] . '/' . $ch_st['goal'] . ' ngày' ); ?>"><span class="ch-study-l"><?php echo $ch_st['done'] ? 'Đã ôn hôm nay' : 'Ôn hôm nay'; ?></span><b><?php echo $ch_st['done'] ? '✓ ' : ''; ?><?php echo (int) $ch_st['week']; ?>/<?php echo (int) $ch_st['goal']; ?></b></a><?php endif; ?>
 				<a class="ch-iconbtn" href="<?php echo esc_url( cvc_account_url( 'notifications' ) ); ?>" aria-label="<?php echo esc_attr( $unread > 0 ? sprintf( 'Thông báo: %d chưa đọc', $unread ) : 'Thông báo' ); ?>"><?php echo $ico['bell']; // phpcs:ignore WordPress.Security.EscapeOutput ?><?php if ( $unread > 0 ) : ?><span class="ch-count"><?php echo esc_html( $unread > 9 ? '9+' : (string) $unread ); ?></span><?php endif; ?></a>
+				<?php if ( ! $is_emp ) { cvc_chrome_price_btn( true ); } ?>
 				<a class="ch-btn ch-btn-primary ch-btn-small ch-acc-btn" href="<?php echo esc_url( $is_emp ? home_url( '/don-vi/' ) : cvc_account_url() ); ?>"><?php echo function_exists( 'cvc_current_avatar_html' ) ? cvc_current_avatar_html( 22, 'ch-acc-avatar' ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput ?><?php echo $is_emp ? 'Đơn vị' : 'Tài khoản'; ?> <?php echo $ico['arrow']; // phpcs:ignore WordPress.Security.EscapeOutput ?></a>
 				<?php else : ?>
+				<?php cvc_chrome_price_btn( false ); ?>
 				<a class="ch-btn ch-btn-outline ch-btn-small" href="<?php echo esc_url( cvc_login_url( $current ) ); ?>">Đăng nhập</a>
 				<a class="ch-btn ch-btn-primary ch-btn-small" href="<?php echo esc_url( cvc_register_url() ); ?>" title="Lưu kết quả thi, sổ câu sai tự ôn lại, đề theo kỳ thi của bạn">Đăng ký miễn phí <?php echo $ico['arrow']; // phpcs:ignore WordPress.Security.EscapeOutput ?></a>
 				<?php endif; ?>
