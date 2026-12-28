@@ -324,8 +324,13 @@ function cvc_rd_hub_build( array $plan ): array {
 		}
 		$tp_url = ! empty( $sec['practice_key'] ) && function_exists( 'cvc_tp_url' ) ? add_query_arg( 'vt', (int) ( $sec['id'] ?? 0 ), cvc_tp_url( (string) $sec['practice_key'] ) ) : '';
 		$exam = array();
-		if ( ! empty( $sec['exam']['slug'] ) ) {
-			$exam[] = cvc_rd_hub_item( cvc_exam_url( (string) $sec['exam']['slug'] ), 'Đề thi thử vòng 2', $q( (array) $sec['exam'] ), 'e:' . $sec['exam']['slug'] );
+		// 28/12/2026: vòng 2 trắc nghiệm có N đề mỗi vị trí ($sec['exams']); tin cũ chỉ có 1 đề ($sec['exam']).
+		$v2ex = array_values( array_filter( (array) ( $sec['exams'] ?? array() ), static fn ( $e ) => is_array( $e ) && ! empty( $e['slug'] ) ) );
+		if ( ! $v2ex && ! empty( $sec['exam']['slug'] ) ) {
+			$v2ex = array( (array) $sec['exam'] );
+		}
+		foreach ( $v2ex as $vi => $e ) {
+			$exam[] = cvc_rd_hub_item( cvc_exam_url( (string) $e['slug'] ), count( $v2ex ) > 1 ? 'Đề ' . ( $vi + 1 ) : 'Đề thi thử vòng 2', $q( $e ), 'e:' . $e['slug'] );
 		}
 		$r2[ $id ] = array(
 			'title'   => $title,
@@ -339,6 +344,7 @@ function cvc_rd_hub_build( array $plan ): array {
 			),
 			'tp'      => $tp_url,
 			'sets'    => $sets,
+			'ex_items' => $exam,
 			'tp_sets' => '' !== $tp_url && cvc_rd_tp_sets_mode( (string) $sec['practice_key'] ) ? $sets : array(),
 			'scope'   => array_values( array_filter( (array) ( $sec['scope_items'] ?? array() ), 'is_array' ) ),
 			'docs'    => function_exists( 'cvc_rd_doc_links' ) ? cvc_rd_doc_links( (array) ( $sec['documents'] ?? array() ) ) : array(),
@@ -456,7 +462,7 @@ function cvc_rd_r2_overview( array $r2, array $lv_name, bool $cur ): void {
 	}
 	$by = array();
 	foreach ( $r2 as $id => $x ) {
-		if ( empty( $x['sets'] ) ) {
+		if ( empty( $x['sets'] ) && empty( $x['ex_items'] ) ) {
 			continue;
 		}
 		$by[ '' !== (string) $x['lv'] ? (string) $x['lv'] : 'X' ][ $id ] = $x;
@@ -470,12 +476,16 @@ function cvc_rd_r2_overview( array $r2, array $lv_name, bool $cur ): void {
 	$any_lk = false;
 	foreach ( $by as $list ) {
 		foreach ( $list as $x ) {
-			$n_sets += count( (array) $x['sets'] );
+			$n_sets += count( (array) $x['sets'] ) + count( (array) ( $x['ex_items'] ?? array() ) );
 			$any_tp  = $any_tp || '' !== (string) $x['tp'];
 			$any_lk  = $any_lk || (bool) array_filter( (array) $x['sets'], static fn ( $e ) => ! empty( $e['more'] ) );
 		}
 	}
 	$hint = $n_pos . ' vị trí · bấm số để mở đề (có hướng dẫn, biểu điểm)' . ( $any_tp ? ', 🎤 để tập giảng có bấm giờ' : '' ) . '.' . ( $any_lk ? ' Ô viền vàng là đề luyện thêm, mở khi có Vé.' : '' );
+	$any_es = (bool) array_filter( $r2, static fn ( $x ) => ! empty( $x['sets'] ) );
+	if ( ! $any_es ) {
+		$hint = $n_pos . ' vị trí · bấm số để làm đề thi thử vòng 2 (trắc nghiệm trên máy tính, như thi thật).';
+	}
 	echo '<div class="rd-hg rd-r2all" data-rd-r2all><p class="rd-hg-h">Đề vòng 2 của tất cả vị trí ' . cvc_rd_cnt( $n_sets, $cur ? 'cur' : 'off' ) . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput
 	echo '<p class="rd-small rd-muted">' . esc_html( $hint ) . '</p>';
 	foreach ( $by as $lv => $list ) {
@@ -491,6 +501,12 @@ function cvc_rd_r2_overview( array $r2, array $lv_name, bool $cur ): void {
 					'n'    => $n,
 					'attr' => $more ? 'class="is-lock"' : '',
 				);
+			}
+			// 28/12/2026: vòng 2 trắc nghiệm trên máy tính – ô số đề trắc nghiệm của vị trí (khi vị trí không có đề viết / thi giảng).
+			if ( ! $chips ) {
+				foreach ( array_values( (array) ( $x['ex_items'] ?? array() ) ) as $ei => $it ) {
+					$chips[] = array( 'u' => (string) $it['u'], 't' => 'Đề thi thử vòng 2 số ' . ( $ei + 1 ) . ( '' !== (string) ( $it['m'] ?? '' ) ? ' · ' . (string) $it['m'] : '' ), 'n' => $ei + 1, 'attr' => '' );
+				}
 			}
 			$label = (string) ( $x['label'] ?? $x['title'] );
 			$label = mb_strtoupper( mb_substr( $label, 0, 1 ) ) . mb_substr( $label, 1 );
@@ -741,7 +757,7 @@ function cvc_rd_render_hub( array $h, array $phase, int $rid, array $kw = array(
 						<div class="rd-hg rd-r2fmt">
 							<p class="rd-hg-h">Hình thức vòng 2 (theo thông báo)</p>
 							<ul class="rd-list">
-								<?php if ( $wr ) : ?><li><b>Bài thi viết</b><?php echo ! empty( $wr['minutes'] ) ? ' ' . (int) $wr['minutes'] . ' phút' : ''; ?><?php echo ! empty( $wr['points'] ) ? ', ' . (int) $wr['points'] . ' điểm' : ''; ?> – đề luyện viết của từng vị trí ở bảng dưới.</li><?php endif; ?>
+								<?php if ( $wr ) : ?><li><b>Bài thi viết</b><?php echo ! empty( $wr['minutes'] ) ? ' ' . (int) $wr['minutes'] . ' phút' : ''; ?><?php echo ! empty( $wr['points'] ) ? ', ' . (int) $wr['points'] . ' điểm' : ''; ?><?php echo ! empty( $wr['note'] ) ? ' – ' . esc_html( (string) $wr['note'] ) : ' – đề luyện viết của từng vị trí ở bảng dưới.'; ?></li><?php endif; ?>
 								<?php if ( $iv ) : ?><li><b>Phỏng vấn</b><?php echo ! empty( $iv['minutes'] ) ? ' tối đa ' . (int) $iv['minutes'] . ' phút' : ''; ?><?php echo ! empty( $iv['points'] ) ? ', ' . (int) $iv['points'] . ' điểm' : ''; ?><?php echo ! empty( $iv['note'] ) ? ' – ' . esc_html( (string) $iv['note'] ) : ''; ?></li><?php endif; ?>
 							</ul>
 							<?php if ( $iv && function_exists( 'cvc_ir_url' ) ) : ?>
