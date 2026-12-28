@@ -207,7 +207,7 @@ function cvc_render_round2_info( array $info ): void {
 	}
 	$p = is_array( $info['practice'] ?? null ) ? $info['practice'] : array();
 	echo '<div class="text-xs text-ink-2 bg-white border border-slate-300 rounded-xl px-3 py-2.5 space-y-1">';
-	$src = 'Danh mục vòng 2 theo ' . ( '' !== (string) ( $info['notice_number'] ?? '' ) ? 'văn bản ' . preg_replace( '/^số\s+/iu', '', (string) $info['notice_number'] ) : 'văn bản của Hội đồng tuyển dụng' ) . ( ! empty( $info['issued_date'] ) ? ' ngày ' . cvc_format_date_vn( (string) $info['issued_date'] ) : '' );
+	$src = ! empty( $info['framework'] ) ? 'Khung vòng 2 do Công Viên Chức biên soạn (tham khảo – Hội đồng chưa công bố nội dung vòng 2)' : ( 'Danh mục vòng 2 theo ' . ( '' !== (string) ( $info['notice_number'] ?? '' ) ? 'văn bản ' . preg_replace( '/^số\s+/iu', '', (string) $info['notice_number'] ) : 'văn bản của Hội đồng tuyển dụng' ) . ( ! empty( $info['issued_date'] ) ? ' ngày ' . cvc_format_date_vn( (string) $info['issued_date'] ) : '' ) );
 	echo '<p>' . esc_html( $src ) . ( ! empty( $info['source_url'] ) ? ' · <a class="text-acc hover:underline" href="' . esc_url( (string) $info['source_url'] ) . '" target="_blank" rel="noopener nofollow">văn bản gốc ↗</a>' : '' ) . '</p>';
 	if ( $p ) {
 		$bits = array( 'Thực hành giảng dạy' . ( ! empty( $p['draw'] ) ? ', ' . ( ! empty( $p['draw_label'] ) ? (string) $p['draw_label'] : 'bốc thăm 1 bài trong danh sách' ) : '' ) );
@@ -272,7 +272,7 @@ function cvc_render_round2_practice_plan( array $info ): void {
 	}
 	if ( $req ) {
 		$by = (array) ( $p['by_level'] ?? array() );
-		echo '<details class="group"><summary class="cursor-pointer font-bold text-ink">' . esc_html( 'lesson' === ( $p['mode'] ?? '' ) ? 'Yêu cầu của Hội đồng đối với bài thi giảng' : 'Yêu cầu của Hội đồng đối với từng câu' ) . '</summary><div class="mt-2 space-y-2 text-xs">';
+		echo '<details class="group"><summary class="cursor-pointer font-bold text-ink">' . esc_html( ! empty( $info['framework'] ) ? 'Yêu cầu từng câu (Công Viên Chức biên soạn, tham khảo)' : ( 'lesson' === ( $p['mode'] ?? '' ) ? 'Yêu cầu của Hội đồng đối với bài thi giảng' : 'Yêu cầu của Hội đồng đối với từng câu' ) ) . '</summary><div class="mt-2 space-y-2 text-xs">';
 		$shown = array();
 		foreach ( $req as $lv => $list ) {
 			$key = md5( wp_json_encode( $list ) . wp_json_encode( $by[ $lv ] ?? array() ) );
@@ -293,7 +293,7 @@ function cvc_render_round2_practice_plan( array $info ): void {
 			}
 			echo '</ol>';
 		}
-		echo '<p class="text-ink-muted">Chép từ thông báo của Hội đồng.</p></div></details>';
+		echo '<p class="text-ink-muted">' . ( ! empty( $info['framework'] ) ? 'Công Viên Chức biên soạn – tham khảo, chờ Hội đồng công bố.' : 'Chép từ thông báo của Hội đồng.' ) . '</p></div></details>';
 	}
 	if ( $plan ) {
 		echo '<div><p class="font-bold text-ink">Kế hoạch ôn thi giảng</p>';
@@ -357,7 +357,7 @@ function cvc_render_round2_practice_section( array $sec, array $info ): void {
 		foreach ( $sets as $x ) {
 			echo '<a class="text-xs font-bold text-acc border border-acc-line bg-acc-soft rounded-lg px-2.5 py-1 hover:underline" href="' . esc_url( cvc_essay_set_url( (string) $x['slug'] ) ) . '">Đề ' . (int) $x['variant'] . '</a>';
 		}
-		echo '</div><p class="text-[11px] text-ink-muted">Đề do Công Viên Chức biên soạn theo phạm vi ôn tập và cấu trúc trong thông báo, đã qua kiểm tra – là đề luyện tập, không phải đề của Hội đồng.</p>';
+		echo '</div><p class="text-[11px] text-ink-muted">' . ( ! empty( $info['framework'] ) ? 'Đề do Công Viên Chức biên soạn theo khung tham khảo, đã qua kiểm tra – là đề luyện tập, không phải đề của Hội đồng.' : 'Đề do Công Viên Chức biên soạn theo phạm vi ôn tập và cấu trúc trong thông báo, đã qua kiểm tra – là đề luyện tập, không phải đề của Hội đồng.' ) . '</p>';
 	} else {
 		echo '<p class="text-xs text-ink-muted">Đề luyện thi giảng của vị trí này đang được soạn và kiểm tra.</p>';
 	}
