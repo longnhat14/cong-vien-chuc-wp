@@ -44,6 +44,21 @@ $form = static function ( string $op, int $sid, string $label, string $cls, stri
 	<?php if ( ! $res['ok'] ) : ?>
 		<p class="text-sm text-red-700"><?php echo esc_html( cvc_admin_error_message( $res ) ); ?></p>
 	<?php else : ?>
+		<?php $aw = (array) ( $d['ai_window'] ?? array() ); // 28/12/2026: việc AI nặng chạy giờ thấp điểm DeepSeek ?>
+		<?php if ( ! empty( $aw['enabled'] ) ) : ?>
+			<div class="flex flex-wrap items-center gap-2 p-3 rounded-xl border border-amber-200 bg-amber-50 text-xs text-amber-900">
+				<span>
+					<?php if ( ! empty( $aw['run_now_until'] ) ) : ?>
+						<b>Đang chạy luôn</b> việc AI của tin này tới <?php echo esc_html( (string) $aw['run_now_until'] ); ?> (giờ Việt Nam).
+					<?php elseif ( ! empty( $aw['off_peak_now'] ) ) : ?>
+						Đang giờ thấp điểm DeepSeek – việc AI của tin (danh mục, câu hỏi, sách, đề) đang chạy, giá rẻ 50%.
+					<?php else : ?>
+						Giờ cao điểm DeepSeek – việc AI nặng của tin chờ giờ thấp điểm (<b><?php echo esc_html( (string) ( $aw['next_off_peak_vn'] ?? '' ) ); ?></b>, giờ Việt Nam) để rẻ 50%.
+					<?php endif; ?>
+				</span>
+				<?php if ( $can && empty( $aw['run_now_until'] ) ) { $form( 'ai_now', 0, 'Chạy luôn (24 giờ)', 'bg-white border border-amber-300 text-amber-900 hover:bg-amber-100' ); } ?>
+			</div>
+		<?php endif; ?>
 		<?php if ( $can ) : ?>
 			<form method="post" enctype="multipart/form-data" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="grid gap-2 p-3 rounded-xl border border-slate-200 bg-slate-50">
 				<?php wp_nonce_field( 'cvc_admin_rec_syllabus' ); ?>

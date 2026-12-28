@@ -42,6 +42,11 @@ function cvc_admin_handle_rec_syllabus(): void {
 		cvc_admin_redirect( $back, $r['ok'] ? 'success' : 'error', $msg( $r, 'Đã cập nhật.' ) );
 		return;
 	}
+	if ( 'ai_now' === $op ) { // 28/12/2026: việc AI nặng của tin chạy ngay 24 giờ (kể cả giờ cao điểm DeepSeek)
+		$r = $api->post( '/api/admin/recruitments/' . $id . '/ai-now', array(), $token );
+		cvc_admin_redirect( $back, $r['ok'] ? 'success' : 'error', $msg( $r, 'Đã cho chạy ngay.' ) );
+		return;
+	}
 	if ( 'flow' === $op ) {
 		$r = $api->post( '/api/admin/syllabi/' . $sid . '/flow', array(), $token );
 		cvc_admin_redirect( $back, $r['ok'] ? 'success' : 'error', $msg( $r, 'Đã chạy.' ) );

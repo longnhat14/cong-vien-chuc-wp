@@ -286,6 +286,11 @@ function cvc_admin_render_imports_index(): void {
 					<label class="flex items-center gap-2"><input type="radio" name="tu_sach" value="<?php echo esc_attr( $k ); ?>" class="accent-acc-2" <?php checked( 'inherit', $k ); ?>> <?php echo esc_html( $lbl ); ?></label>
 				<?php endforeach; ?>
 			</fieldset>
+			<fieldset class="flex flex-col gap-1.5 text-sm">
+				<legend class="text-sm font-bold text-ink mb-1">Việc AI nặng của tin <span class="font-normal text-ink-muted">(danh mục ôn tập, sinh câu hỏi, sách, đề viết – đọc và đăng tin luôn chạy ngay)</span></legend>
+				<label class="flex items-start gap-2"><input type="radio" name="run_now" value="0" class="mt-1 accent-acc-2" checked> <span><b>Chạy giờ thấp điểm DeepSeek</b> – rẻ hơn 50% <span class="text-ink-muted">(giờ Việt Nam: 11:00–13:00, sau 17:00 đến 08:00 sáng, cả thứ Bảy, Chủ nhật)</span></span></label>
+				<label class="flex items-start gap-2"><input type="radio" name="run_now" value="1" class="mt-1 accent-acc-2"> <span><b>Chạy luôn</b> <span class="text-ink-muted">(trong 24 giờ, kể cả giờ cao điểm – tốn gấp đôi)</span></span></label>
+			</fieldset>
 			<?php if ( cvc_admin_can( 'recruitment.publish' ) ) : ?>
 				<label class="flex items-start gap-2 text-sm text-ink-2">
 					<input type="checkbox" name="auto_publish" value="1" class="mt-1 accent-acc-2">
@@ -535,6 +540,7 @@ function cvc_admin_handle_import(): void {
 					'tu_sach'        => sanitize_key( (string) ( $_POST['tu_sach'] ?? 'inherit' ) ),
 					'allow_duplicate' => empty( $_POST['allow_duplicate'] ) ? null : '1',
 					'auto_publish'    => empty( $_POST['auto_publish'] ) || ! cvc_admin_can( 'recruitment.publish' ) ? null : '1',
+					'run_now'         => empty( $_POST['run_now'] ) ? null : '1',
 				),
 				static fn ( $v ) => null !== $v && '' !== $v
 			),
