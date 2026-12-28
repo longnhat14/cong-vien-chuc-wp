@@ -30,6 +30,7 @@ function cvc_ts_scope_label( string $scope ): string {
 		'ptqd'                   => 'Phát triển quỹ đất',
 		'khdt'                   => 'Kế hoạch – đầu tư',
 		'bttdc'                  => 'Kiểm đếm, bồi thường, tái định cư',
+		'dat-dai'                => 'Đất đai, địa chính',
 		'ke-toan'                => 'Kế toán',
 		'hanh-chinh'             => 'Hành chính – Tổng hợp',
 	);
