@@ -101,7 +101,7 @@ function cvc_sales_render_overview(): void {
 	}
 	$d  = (array) ( $res['data']['data'] ?? array() );
 	$t  = (array) ( $d['tiles'] ?? array() );
-	$pc = static fn ( $a, $b ) => (int) $b > 0 ? round( (int) $a / (int) $b * 100, 1 ) . '%' : '—';
+	$pc = static fn ( $a, $b ) => (int) $b > 0 ? number_format( (int) $a / (int) $b * 100, 1, ',', '.' ) . '%' : '—';
 	?>
 	<section class="ui-kpis" aria-label="Số liệu chính">
 		<?php
@@ -121,7 +121,7 @@ function cvc_sales_render_overview(): void {
 		<p class="ui-note">Không tính <?php echo esc_html( cvc_ui_n( $t['internal_orders'] ) ); ?> đơn của tài khoản nội bộ / thử (<?php echo esc_html( cvc_sales_vnd( $t['internal_value'] ?? 0 ) ); ?>).</p>
 	<?php endif; ?>
 
-	<section class="ui-card"><h2>Doanh thu theo ngày (60 ngày)</h2><?php cvc_sales_chart( (array) ( $d['series'] ?? array() ) ); ?></section>
+	<section class="ui-card"><h2>Doanh thu theo ngày</h2><?php cvc_sales_chart( (array) ( $d['series'] ?? array() ) ); ?></section>
 
 	<div class="ui-grid2">
 		<section class="ui-card">
@@ -336,7 +336,7 @@ function cvc_sales_render_recruitments(): void {
 	echo '<section class="ui-card"><h2>Tin nào có người ôn, có người trả tiền, tốn bao nhiêu AI</h2><p class="ui-note">Người ôn 30 ngày = số người làm đề riêng của tin (RS-, RP-) trong 30 ngày; "có gói/Vé" = trong số đó đang có Gói hoặc Vé của tin. Chi phí AI riêng của tin = đề tự luận + sách (tỉ giá ' . esc_html( number_format( (float) ( $d['rate'] ?? 0 ), 0, ',', '.' ) ) . 'đ/USD); câu hỏi theo văn bản luật dùng chung nhiều tin nên không tính vào đây.</p>';
 	echo '<div class="ui-scroll"><table class="ui-tbl"><thead><tr><th>Tin</th><th class="n">Người ôn 30 ngày</th><th class="n">có gói / Vé</th><th class="n">Lượt làm đề</th><th class="n">Vé</th><th class="n">Doanh thu Vé</th><th class="n">Đọc tủ sách</th><th class="n">Chi phí AI</th></tr></thead><tbody>';
 	foreach ( (array) ( $d['rows'] ?? array() ) as $r ) {
-		echo '<tr><td><a href="' . esc_url( cvc_admin_url( 'recruitments', (int) $r['id'] ) ) . '">' . esc_html( (string) $r['title'] ) . '</a> <span class="ui-note">#' . (int) $r['id'] . ( 'published' !== $r['status'] ? ' · ' . esc_html( (string) $r['status'] ) : '' ) . '</span></td>'
+		echo '<tr><td><a href="' . esc_url( cvc_admin_url( 'recruitments', (int) $r['id'] ) ) . '">' . esc_html( (string) $r['title'] ) . '</a> <span class="ui-note">#' . (int) $r['id'] . ( 'published' !== $r['status'] ? ' · ' . esc_html( array( 'expired' => 'hết hạn nộp', 'draft' => 'nháp', 'closed' => 'đã đóng', 'archived' => 'lưu trữ' )[ $r['status'] ] ?? (string) $r['status'] ) : '' ) . '</span></td>'
 			. '<td class="n">' . esc_html( cvc_ui_n( $r['learners_30d'] ) ) . '</td><td class="n">' . esc_html( cvc_ui_n( $r['holders_30d'] ) ) . '</td><td class="n">' . esc_html( cvc_ui_n( $r['attempts_30d'] ) ) . '</td>'
 			. '<td class="n">' . ( (int) $r['tickets'] > 0 ? '<a href="' . esc_url( cvc_admin_url( 'doanh-thu', null, array( 'xem' => 'nguoi-mua', 'tin' => (int) $r['id'] ) ) ) . '">' . esc_html( cvc_ui_n( $r['tickets'] ) ) . '</a>' : '0' ) . '</td>'
 			. '<td class="n">' . esc_html( cvc_sales_vnd( $r['ticket_revenue'] ) ) . '</td><td class="n">' . esc_html( cvc_ui_n( $r['book_readers'] ) ) . '</td><td class="n">' . esc_html( cvc_sales_vnd( $r['ai_cost'] ) ) . '</td></tr>';

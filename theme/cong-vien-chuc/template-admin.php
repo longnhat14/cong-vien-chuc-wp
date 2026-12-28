@@ -100,6 +100,8 @@ if ( 'list' === $view || 'form' === $view ) {
 	$page_title = 'Thu thập tin tuyển dụng';
 } elseif ( 'employers' === $view ) {
 	$page_title = 'Đơn vị tuyển dụng';
+} elseif ( 'sales' === $view ) {
+	$page_title = 'Doanh thu & người mua';
 } elseif ( 'insights' === $view ) {
 	$page_title = 'Người dùng & hoạt động';
 } elseif ( 'docgen' === $view ) {
