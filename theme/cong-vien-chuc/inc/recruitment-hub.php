@@ -701,8 +701,11 @@ function cvc_rd_render_hub( array $h, array $phase, int $rid, array $kw = array(
 			<?php if ( $has_r2 ) : ?>
 				<div class="rd-rpanel" id="on-vong-2" data-rd-rpanel="r2">
 					<?php echo cvc_rd_kw_round( $kw, 'r2' ); // phpcs:ignore ?>
+					<?php if ( ! empty( $h['info']['framework'] ) ) : // 28/12/2026: khung Công Viên Chức biên soạn khi Hội đồng chưa công bố nội dung vòng 2. ?>
+						<p class="rd-fw-note rd-small"><b>Khung tham khảo do Công Viên Chức biên soạn.</b> <?php echo esc_html( (string) ( $h['info']['framework_note'] ?? 'Hội đồng chưa ban hành nội dung vòng 2; đề dưới đây để ôn sớm, không phải đề của Hội đồng.' ) ); ?></p>
+					<?php endif; ?>
 					<?php if ( function_exists( 'cvc_render_round2_practice_plan' ) && ( ! empty( $h['info']['requirements'] ) || ! empty( $h['info']['study_plan'] ) ) ) : ?>
-						<details class="rd-hdocs"><summary>Cấu trúc bài thi, yêu cầu của Hội đồng và kế hoạch ôn vòng 2</summary><?php cvc_render_round2_practice_plan( $h['info'] ); ?></details>
+						<details class="rd-hdocs"><summary><?php echo empty( $h['info']['framework'] ) ? 'Cấu trúc bài thi, yêu cầu của Hội đồng và kế hoạch ôn vòng 2' : 'Cấu trúc bài thi tham khảo (Công Viên Chức biên soạn) và kế hoạch ôn vòng 2'; ?></summary><?php cvc_render_round2_practice_plan( $h['info'] ); ?></details>
 					<?php endif; ?>
 					<?php foreach ( $h['r2'] as $id => $x ) : ?>
 						<div class="rd-hpos" data-rd-pos="<?php echo esc_attr( (string) $id ); ?>">
