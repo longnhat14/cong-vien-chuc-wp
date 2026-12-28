@@ -22,7 +22,8 @@
 :root .ch-topline{background:var(--navy);color:#e8eef5;font-size:15px}
 :root .ch-topline .ch-inner{display:flex;justify-content:space-between;gap:16px;align-items:center;min-height:38px}
 :root .ch-topline a{color:#f4d9a5;font-weight:bold}
-:root .ch-header{position:sticky;top:0;z-index:20;background:rgba(251,250,247,.94);backdrop-filter:blur(16px);border-bottom:1px solid rgba(228,232,236,.9)}
+/* z-index 50: đầu trang (và menu con) phải nằm trên các thanh dính trong trang như .rd-tabs (20), .rd-jump (30), .dz-masthead (40); vẫn dưới hộp thoại/lớp phủ (60+). */
+:root .ch-header{position:sticky;top:0;z-index:50;background:rgba(251,250,247,.94);backdrop-filter:blur(16px);border-bottom:1px solid rgba(228,232,236,.9)}
 :root .ch-nav{min-height:82px;display:flex;align-items:center;justify-content:space-between;gap:24px}
 :root .ch-brand{display:flex;align-items:center;gap:12px;min-width:220px}
 :root .ch-brand-mark{width:46px;height:46px;border-radius:15px;background:linear-gradient(145deg,#193e64,#0b2039);display:grid;place-items:center;color:#f0cf91;box-shadow:0 8px 20px #10284625}
