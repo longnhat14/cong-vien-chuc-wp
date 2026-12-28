@@ -418,7 +418,7 @@ get_header();
 				</form>
 			<?php endif; ?>
 			<?php if ( ! $rd_exam_stage ) : ?>
-			<p class="rd-hero-note"><?php echo $rd_exam_stage ? 'Đã nộp hồ sơ? Ôn tiếp theo vòng đang thi ở ngay bên dưới.' : ( $can_cq ? 'Miễn phí: lộ trình ôn theo văn bản của kỳ thi, đề gắn với tin này, tiến độ sẵn sàng và báo ngay khi hội đồng có thông báo mới.' : 'Đợt tuyển dụng đã kết thúc — trang được giữ lại để tham khảo.' ); ?></p>
+			<p class="rd-hero-note"><?php echo $rd_exam_stage ? 'Đã nộp hồ sơ? Ôn tiếp theo vòng đang thi ở ngay bên dưới.' : ( $can_cq ? ( $rd_sel ? 'Kỳ xét tuyển: chuẩn bị hồ sơ, phỏng vấn, giảng thử theo thông báo; báo ngay khi hội đồng có thông báo mới.' : 'Miễn phí: lộ trình ôn theo văn bản của kỳ thi, đề gắn với tin này, tiến độ sẵn sàng và báo ngay khi hội đồng có thông báo mới.' ) : 'Đợt tuyển dụng đã kết thúc — trang được giữ lại để tham khảo.' ); ?></p>
 			<?php endif; ?>
 		</div>
 		<div class="rd-metrics">
@@ -1226,7 +1226,7 @@ get_header();
 	}
 	?>
 	<?php $rd_cut( 'more' ); // tin khác cùng tỉnh + bài hướng dẫn -> chân trang "Khám phá thêm" ?>
-	<?php if ( ! $rd_sel && function_exists( 'cvc_render_leaderboard_mini' ) && $rid ) { cvc_render_leaderboard_mini( array( 'dot' => (int) $rid ), 'Bảng xếp hạng ôn thi đợt này', 'rd-card cvc-lb-rd' ); } // Bảng xếp hạng (21/10/2026) ?>
+	<?php if ( ! $rd_sel && ( $personal || $exams ) && function_exists( 'cvc_render_leaderboard_mini' ) && $rid ) { /* 28/12/2026: chỉ khi tin có đề riêng (BXH không còn đếm đề ôn tập chung) */ cvc_render_leaderboard_mini( array( 'dot' => (int) $rid ), 'Bảng xếp hạng ôn thi đợt này', 'rd-card cvc-lb-rd' ); } // Bảng xếp hạng (21/10/2026) ?>
 
 	<?php $rd_cut( 'lb' ); // bảng xếp hạng ôn thi -> cuối tab Ôn thi ?>
 	<div class="rd-legacy"><?php cvc_render_candidate_kit( $recruitment ); ?></div>
@@ -1238,9 +1238,9 @@ get_header();
 	if ( $rd_pop['items'] ) :
 		?>
 		<section class="rd-card" id="tai-lieu-on" aria-labelledby="rd-pop-h">
-			<div class="rd-card-head"><h2 id="rd-pop-h"><span class="rd-ico" aria-hidden="true">▤</span>Tài liệu ôn cho kỳ tuyển này</h2><a class="rd-link" style="font-size:14px;font-weight:bold;color:var(--t-ink);text-decoration:underline;text-underline-offset:3px;white-space:nowrap" href="<?php echo esc_url( cvc_documents_url() ); ?>">Kho tài liệu →</a></div>
+			<div class="rd-card-head"><h2 id="rd-pop-h"><span class="rd-ico" aria-hidden="true">▤</span><?php echo $rd_sel ? 'Tài liệu tham khảo' : 'Tài liệu ôn cho kỳ tuyển này'; ?></h2><a class="rd-link" style="font-size:14px;font-weight:bold;color:var(--t-ink);text-decoration:underline;text-underline-offset:3px;white-space:nowrap" href="<?php echo esc_url( cvc_documents_url() ); ?>">Kho tài liệu →</a></div>
 			<div class="rd-card-body">
-				<p class="rd-muted" style="margin:0 0 10px">Ưu tiên tài liệu đúng loại kỳ thi, nhóm ngành và được thí sinh đọc nhiều.</p>
+				<p class="rd-muted" style="margin:0 0 10px"><?php echo $rd_sel ? 'Sách kiến thức chung và mẫu hồ sơ được đọc nhiều; kỳ xét tuyển này không thi trắc nghiệm nên sách ôn chỉ để tham khảo.' : 'Ưu tiên tài liệu đúng loại kỳ thi, nhóm ngành và được thí sinh đọc nhiều.'; ?></p>
 				<?php cvc_doc_popular_row( $rd_pop['items'], array( 'place' => 'tin-tuyen-dung' ) ); ?>
 			</div>
 		</section>
@@ -1368,7 +1368,7 @@ get_header();
 			<?php if ( $personal ) : ?><a class="rd-navitem" href="#de-rieng"><span aria-hidden="true">✎</span><b>Đề trắc nghiệm riêng cho tin<small><?php echo esc_html( array_sum( array_map( fn ( $g ) => count( (array) ( $g['exams'] ?? array() ) ), $personal ) ) . ' đề mô phỏng vòng 1' ); ?></small></b></a><?php endif; ?>
 			<?php if ( $study_plan ) : ?><a class="rd-navitem" href="<?php echo ! empty( $rd_has_official ) ? '#danh-muc-on-tap' : '#lo-trinh-on'; ?>"><span aria-hidden="true">◎</span><b>Lộ trình ôn của đợt<small>Theo danh mục tài liệu của Hội đồng</small></b></a><?php endif; ?>
 			<?php if ( preg_match( '/giáo dục|giáo viên|trường|đào tạo|mầm non|tiểu học|THCS|THPT/ui', $title ) ) : ?><a class="rd-navitem" href="<?php echo esc_url( cvc_vtvl_url() ); ?>"><span aria-hidden="true">☰</span><b>Vị trí việc làm viên chức<small>NĐ 232/2026 và thông tư ngành giáo dục</small></b></a><?php endif; ?>
-			<a class="rd-navitem" href="#chuan-bi"><span aria-hidden="true">✓</span><b>Lộ trình chuẩn bị<small>Ba bước trước khi luyện đề</small></b></a>
+			<?php if ( $rd_sel ) : ?><a class="rd-navitem" href="#on-thi"><span aria-hidden="true">✓</span><b>Chuẩn bị xét tuyển<small>Hồ sơ, phỏng vấn, giảng thử</small></b></a><?php elseif ( ! $study_plan ) : ?><a class="rd-navitem" href="#chuan-bi"><span aria-hidden="true">✓</span><b>Lộ trình chuẩn bị<small>Ba bước trước khi luyện đề</small></b></a><?php endif; ?>
 			<?php if ( ! empty( $province['slug'] ) ) : ?>
 				<a class="rd-navitem" href="<?php echo esc_url( add_query_arg( array( 'tinh' => $province['slug'], 'con-han' => 1 ), cvc_positions_url() ) ); ?>"><span aria-hidden="true">⌖</span><b>Vị trí khác tại <?php echo esc_html( (string) ( $province['name'] ?? '' ) ); ?><small>Đang nhận hồ sơ</small></b></a>
 			<?php endif; ?>
