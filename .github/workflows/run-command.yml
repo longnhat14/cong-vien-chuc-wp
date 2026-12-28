@@ -32,6 +32,7 @@ on:
           - bai-kd-nhap
           - bai-kd-dang
           - tpl-xem
+          - cache-xoa
       confirm:
         description: 'Chỉ với lệnh ghi: gõ lại đúng tên lệnh để xác nhận'
         required: false

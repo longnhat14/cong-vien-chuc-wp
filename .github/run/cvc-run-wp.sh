@@ -36,6 +36,8 @@ case "$CMD" in
   bai-kd-dang)    PHP=bai-nhap.php; MODE=dang; SRC=noi-dung-kd; WRITE=1 ;;
   # 27/12/2026: chỉ đọc – vì sao xem trước bài nháp hiện sai giao diện.
   tpl-xem)        PHP=tpl-xem.php; MODE=xem ;;
+  # 28/12/2026: xóa cache LiteSpeed (trang chủ còn bản cũ sau deploy).
+  cache-xoa)      PHP=cache-xoa.php; MODE=xem ;;
   *) die "Lệnh '$CMD' không nằm trong danh sách cho phép." ;;
 esac
 
