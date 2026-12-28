@@ -456,7 +456,7 @@ function cvc_admin_render_field( array $field, $value, bool $is_create, array $i
 				break;
 
 			case 'select':
-				echo '<select id="' . esc_attr( $id ) . '" name="f[' . esc_attr( $name ) . ']" class="text-ink border-slate-400 bg-white' . esc_attr( $class ) . 'text-ink border-slate-400 bg-white" ' . ( $required ? 'required' : '' ) . '>';
+				echo '<select id="' . esc_attr( $id ) . '" name="f[' . esc_attr( $name ) . ']" class="' . esc_attr( $class ) . ' text-ink border-slate-400 bg-white" ' . ( $required ? 'required' : '' ) . '>';
 				$options = (array) $field['options'];
 				if ( ! empty( $field['nullable'] ) && ! isset( $options[''] ) ) {
 					echo '<option value="">— Không chọn —</option>';
@@ -486,7 +486,7 @@ function cvc_admin_render_field( array $field, $value, bool $is_create, array $i
 				if ( '' !== (string) $value && ! isset( $options[ (int) $value ] ) ) {
 					$options = array( (int) $value => '#' . (int) $value ) + $options;
 				}
-				echo '<select id="' . esc_attr( $id ) . '" name="f[' . esc_attr( $name ) . ']" class="text-ink border-slate-400 bg-white' . esc_attr( $class ) . 'text-ink border-slate-400 bg-white" ' . ( $required ? 'required' : '' ) . ' ' . $extra . '>'; // phpcs:ignore WordPress.Security.EscapeOutput -- $extra là chuỗi cố định.
+				echo '<select id="' . esc_attr( $id ) . '" name="f[' . esc_attr( $name ) . ']" class="' . esc_attr( $class ) . ' text-ink border-slate-400 bg-white" ' . ( $required ? 'required' : '' ) . ' ' . $extra . '>'; // phpcs:ignore WordPress.Security.EscapeOutput -- $extra là chuỗi cố định.
 				echo '<option value="">— Chọn —</option>';
 				foreach ( $options as $opt_value => $opt_label ) {
 					printf( '<option value="%1$d" %2$s>%3$s</option>', (int) $opt_value, selected( (string) $value, (string) $opt_value, false ), esc_html( $opt_label ) );
