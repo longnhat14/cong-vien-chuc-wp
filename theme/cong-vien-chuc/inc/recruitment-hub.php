@@ -278,6 +278,33 @@ function cvc_rd_hub_build( array $plan ): array {
 		);
 	}
 	$shared_all = array_merge( $shared, $lang_single, (array) ( $cov['*'] ?? array() ) );
+	// 28/12/2026 (anh Nhật, Tùng Thiện): tin vòng 1 CHUNG mọi vị trí (không có vị trí vòng 1) – đề thi thử 2 phần và Phần II ngoại ngữ
+	// trước đây chỉ in theo cấp học nên mất khỏi tab Ôn thi khi tin có khối vòng 2. Nay in thành các hàng của phần chung.
+	$shared_groups = array();
+	if ( ! $pos1 ) {
+		$full_c = array();
+		foreach ( (array) ( $plan['full_exams'] ?? array() ) as $e ) {
+			$n = $de_no( (string) ( $e['title'] ?? '' ) );
+			if ( $it = $ex( (array) $e, 'Thi thử 2 phần' . ( '' !== $n ? ' · Đề ' . $n : '' ) ) ) {
+				$full_c[] = $it;
+			}
+		}
+		$p2_c = $lang_single;
+		foreach ( $banks as $bk ) {
+			$p2_c = array_merge( $p2_c, (array) $bk['items'] );
+		}
+		$bl_c          = array_values( array_filter( array_column( $banks, 'label' ) ) );
+		$shared_groups = array_filter(
+			array(
+				'full' => array( 'h' => 'Đề thi thử 2 phần, như thi thật', 'items' => $full_c ),
+				'p1'   => array( 'h' => 'Phần I – phần chung', 'items' => $shared ),
+				'p2'   => array( 'h' => 'Phần II – ngoại ngữ' . ( $bl_c ? ' (' . implode( ' hoặc ', $bl_c ) . ')' : '' ), 'items' => $p2_c ),
+				'phu'  => array( 'h' => 'Đề phủ kiến thức', 'items' => (array) ( $cov['*'] ?? array() ) ),
+			),
+			static fn ( $g ) => ! empty( $g['items'] )
+		);
+		$shared_all    = array_merge( $full_c, $shared, $p2_c, (array) ( $cov['*'] ?? array() ) );
+	}
 
 	// Vòng 2 theo vị trí.
 	$r2 = array();
@@ -372,6 +399,7 @@ function cvc_rd_hub_build( array $plan ): array {
 	return array(
 		'levels'      => $levels,
 		'shared'      => $shared_all,
+		'shared_groups' => $shared_groups,
 		'shared_docs' => $shared_docs,
 		'r2'          => $r2,
 		'opts'        => $opts,
@@ -680,7 +708,7 @@ function cvc_rd_render_hub( array $h, array $phase, int $rid, array $kw = array(
 					<?php endforeach; ?>
 					<?php if ( $h['shared'] || $h['shared_docs'] ) : ?>
 						<div class="rd-hshared">
-							<?php if ( $h['shared'] ) { cvc_rd_hub_group( array( 'h' => count( $h['levels'] ) > 1 ? 'Dùng chung cho mọi vị trí' : 'Đề phần chung', 'items' => $h['shared'] ), 'r1' === $cur ? 'cur' : 'off', 'is-shared' ); } ?>
+							<?php if ( ! empty( $h['shared_groups'] ) ) { foreach ( $h['shared_groups'] as $g ) { cvc_rd_hub_group( $g, 'r1' === $cur ? 'cur' : 'off', 'is-shared' ); } } elseif ( $h['shared'] ) { cvc_rd_hub_group( array( 'h' => count( $h['levels'] ) > 1 ? 'Dùng chung cho mọi vị trí' : 'Đề phần chung', 'items' => $h['shared'] ), 'r1' === $cur ? 'cur' : 'off', 'is-shared' ); } ?>
 							<?php cvc_rd_hub_docs( 'Văn bản Phần I dùng chung cho mọi vị trí', $h['shared_docs'] ); ?>
 						</div>
 					<?php endif; ?>
