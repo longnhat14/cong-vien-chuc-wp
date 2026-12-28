@@ -326,12 +326,12 @@ function cvc_rd_pos_options( array $plan, array $books, array $rounds, string $c
 			$r2l   = array();
 			foreach ( (array) ( $sec['essay_sets'] ?? array() ) as $x ) {
 				if ( ! empty( $x['slug'] ) && function_exists( 'cvc_essay_set_url' ) && (int) ( $x['variant'] ?? 0 ) <= 3 ) {
-					$r2l[] = $link( cvc_essay_set_url( (string) $x['slug'] ), 'Đề luyện thi giảng ' . (int) $x['variant'], 'có hướng dẫn, biểu điểm' );
+					$r2l[] = $link( cvc_essay_set_url( (string) $x['slug'] ), ( 'tu_luan' === (string) ( $plan['round_2_info']['kind'] ?? '' ) ? 'Đề luyện thi viết ' : 'Đề luyện thi giảng ' ) . (int) $x['variant'], 'có hướng dẫn, biểu điểm' );
 				}
 			}
 			foreach ( (array) ( $sec['essay_more'] ?? array() ) as $x ) { // 26/12/2026 (Claude): đề 4+ chỉ trong phòng thi viết
 				if ( ! empty( $x['slug'] ) && function_exists( 'cvc_ee_url' ) ) {
-					$r2l[] = $link( cvc_ee_url( (string) $x['slug'] ), 'Đề luyện thi giảng ' . (int) $x['variant'], 'làm trong phòng thi viết' ) + array( 'kind' => 'room', 'n' => (int) $x['variant'] );
+					$r2l[] = $link( cvc_ee_url( (string) $x['slug'] ), ( 'tu_luan' === (string) ( $plan['round_2_info']['kind'] ?? '' ) ? 'Đề luyện thi viết ' : 'Đề luyện thi giảng ' ) . (int) $x['variant'], 'làm trong phòng thi viết' ) + array( 'kind' => 'room', 'n' => (int) $x['variant'] );
 				}
 			}
 			if ( ! empty( $sec['exam']['slug'] ) && function_exists( 'cvc_exam_url' ) ) {

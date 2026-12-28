@@ -332,7 +332,7 @@ function cvc_rd_hub_build( array $plan ): array {
 			'lv'      => $lv,
 			'groups'  => array_filter(
 				array(
-					'tg' => array( 'h' => 'Đề luyện thi giảng', 'items' => $items ),
+					'tg' => array( 'h' => 'tu_luan' === (string) ( $plan['round_2_info']['kind'] ?? '' ) ? 'Đề luyện thi viết' : 'Đề luyện thi giảng', 'items' => $items ),
 					'ex' => array( 'h' => 'Đề thi thử vòng 2', 'items' => $exam ),
 				),
 				static fn ( $g ) => ! empty( $g['items'] )
