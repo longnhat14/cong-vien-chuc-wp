@@ -64,7 +64,11 @@ after_change() { # chạy sau khi chép file hoặc khôi phục; $1 = flags
     run php artisan --version >/dev/null || { say "Laravel không khởi động được"; return 1; }
   else
     cd "$WPROOT" || return 1
-    run wp eval 'do_action("litespeed_purge_all");' >/dev/null || say "Cảnh báo: không purge được LiteSpeed"
+    # 28/12/2026: plugin LiteSpeed Cache tắt -> xóa cache qua đường dẫn có mã của theme (inc/cache-purge.php); không in đường dẫn.
+    local pu; pu=$(wp eval 'if (function_exists("cvc_cache_purge_url")) echo cvc_cache_purge_url();' 2>/dev/null)
+    if [ -n "$pu" ]; then
+      [ "$(curl -s -m 20 -o /dev/null -w '%{http_code}' "$pu")" = 200 ] && say "Đã xóa cache LiteSpeed" || say "Cảnh báo: không xóa được cache LiteSpeed"
+    fi
     run wp transient delete --all | tail -1
   fi
   return 0

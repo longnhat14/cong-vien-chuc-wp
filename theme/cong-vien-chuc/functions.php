@@ -118,6 +118,7 @@ require_once __DIR__ . '/inc/doc-popular.php'; // Khối tài liệu được đ
 require_once __DIR__ . '/inc/book-shelf.php'; // Kệ sách / Tủ sách / sách nổi bật (01/11/2026)
 require_once __DIR__ . '/inc/recruitment-shelf.php'; // Dải sách & tài liệu dưới hàng tab trang tin (27/12/2026)
 require_once __DIR__ . '/inc/draft-preview.php'; // Đường dẫn xem trước bài nháp có mã (27/12/2026)
+require_once __DIR__ . '/inc/cache-purge.php'; // Xóa cache LiteSpeed khi deploy (28/12/2026)
 require_once __DIR__ . '/inc/study.php'; // Thói quen ôn thi + khách làm thử 5 câu (02/11/2026)
 require_once __DIR__ . '/inc/post-blocks.php'; // Khối tự cập nhật trong bài viết: tuyển dụng, ôn thi, sách (02/11/2026)
 require_once __DIR__ . '/inc/blog-hub.php'; // Liên kết nội bộ tới bài viết blog: mục lục, bài liên quan, trang chủ (12/11/2026)

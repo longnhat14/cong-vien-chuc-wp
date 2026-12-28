@@ -1,11 +1,13 @@
 <?php
-// 28/12/2026: xóa bộ nhớ đệm LiteSpeed (sau deploy trang chủ vẫn trả bản cũ - x-litespeed-cache: hit với trial.js cũ).
-// Không ghi dữ liệu bài viết; chỉ yêu cầu LiteSpeed xóa cache toàn trang.
-echo 'LiteSpeed Cache: ' . ( defined( 'LSCWP_V' ) ? LSCWP_V : 'không thấy plugin' ) . "\n";
-if ( class_exists( 'WP_CLI' ) ) {
-	$r = WP_CLI::runcommand( 'litespeed-purge all', array( 'return' => 'all', 'exit_error' => false ) );
-	echo 'wp litespeed-purge all: mã ' . $r->return_code . ' · ' . trim( $r->stdout . ' ' . $r->stderr ) . "\n";
+// 28/12/2026: xóa cache LiteSpeed. Plugin LiteSpeed Cache đang tắt -> dùng đường dẫn có mã của theme (inc/cache-purge.php):
+// phản hồi PHP gửi "X-LiteSpeed-Purge: *". Không in mã / đường dẫn ra log (log Actions công khai).
+if ( ! function_exists( 'cvc_cache_purge_url' ) ) {
+	echo "Theme chưa có cvc_cache_purge_url (chưa deploy inc/cache-purge.php).\n";
+	exit( 1 );
 }
-do_action( 'litespeed_purge_url', home_url( '/' ) );
-do_action( 'litespeed_purge_all' );
-echo "Đã gửi lệnh xóa cache.\n";
+$r = wp_remote_get( cvc_cache_purge_url(), array( 'timeout' => 20, 'sslverify' => false ) );
+if ( is_wp_error( $r ) ) {
+	echo 'Lỗi gọi: ' . $r->get_error_message() . "\n";
+	exit( 1 );
+}
+echo 'Mã HTTP ' . wp_remote_retrieve_response_code( $r ) . ' · phản hồi: ' . substr( trim( wp_remote_retrieve_body( $r ) ), 0, 20 ) . "\n";
