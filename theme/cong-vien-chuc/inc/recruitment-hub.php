@@ -757,7 +757,7 @@ function cvc_rd_render_hub( array $h, array $phase, int $rid, array $kw = array(
 						<div class="rd-hg rd-r2fmt">
 							<p class="rd-hg-h">Hình thức vòng 2 (theo thông báo)</p>
 							<ul class="rd-list">
-								<?php if ( $wr ) : ?><li><b>Bài thi viết</b><?php echo ! empty( $wr['minutes'] ) ? ' ' . (int) $wr['minutes'] . ' phút' : ''; ?><?php echo ! empty( $wr['points'] ) ? ', ' . (int) $wr['points'] . ' điểm' : ''; ?><?php echo ! empty( $wr['note'] ) ? ' – ' . esc_html( (string) $wr['note'] ) : ' – đề luyện viết của từng vị trí ở bảng dưới.'; ?></li><?php endif; ?>
+								<?php if ( $wr ) : ?><li><b>Bài thi viết</b><?php echo esc_html( implode( ', ', array_filter( array( ! empty( $wr['minutes'] ) ? ' ' . (int) $wr['minutes'] . ' phút' : '', ! empty( $wr['points'] ) && empty( $wr['note'] ) ? (int) $wr['points'] . ' điểm' : '' ) ) ) ); ?><?php echo ! empty( $wr['note'] ) ? ' – ' . esc_html( (string) $wr['note'] ) : ' – đề luyện viết của từng vị trí ở bảng dưới.'; ?></li><?php endif; ?>
 								<?php if ( $iv ) : ?><li><b>Phỏng vấn</b><?php echo ! empty( $iv['minutes'] ) ? ' tối đa ' . (int) $iv['minutes'] . ' phút' : ''; ?><?php echo ! empty( $iv['points'] ) ? ', ' . (int) $iv['points'] . ' điểm' : ''; ?><?php echo ! empty( $iv['note'] ) ? ' – ' . esc_html( (string) $iv['note'] ) : ''; ?></li><?php endif; ?>
 							</ul>
 							<?php if ( $iv && function_exists( 'cvc_ir_url' ) ) : ?>
