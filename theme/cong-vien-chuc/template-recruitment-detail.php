@@ -153,6 +153,8 @@ if ( $rd_essay ) {
 	$gen_sets = array(); // đề ôn tập chung đều là trắc nghiệm tính giờ - không khớp kỳ thi viết; khối tự luận có ghi chú riêng.
 }
 $exams    = array_values( array_filter( $exams, static fn ( $e ) => ! $is_gen( $e ) ) );
+// 28/12/2026 (anh Nhật "Làm cả hai"): tin xét tuyển (không có vòng trắc nghiệm) -> tab "Chuẩn bị xét tuyển", không mời ôn trắc nghiệm.
+$rd_sel = ! empty( $recruitment['selection_mode'] );
 $in_progress = ! $is_open && in_array( $stage, array( 'examining', 'result' ), true );
 if ( 0 === $total ) {
 	$total = array_sum( array_map( fn ( $p ) => (int) ( $p['quantity'] ?? 0 ), $positions ) );
@@ -349,7 +351,7 @@ get_header();
 				?>
 			</p>
 			<h1><?php echo esc_html( 'position' === $rd_mode ? 'Tuyển dụng ' . $p_name : $title ); ?></h1>
-			<?php if ( function_exists( 'cvc_rd_render_stageline' ) ) { cvc_rd_render_stageline( $rd_phase, (bool) $rd_pick ); } ?>
+			<?php if ( function_exists( 'cvc_rd_render_stageline' ) ) { cvc_rd_render_stageline( $rd_phase, (bool) $rd_pick, $rd_sel ); } ?>
 			<p class="rd-hero-org">
 				<span class="rd-hero-orgicon" aria-hidden="true">▥</span>
 				<span><?php echo esc_html( '' !== $agency_name ? $agency_name : 'Cơ quan tuyển dụng' ); ?><?php echo '' !== $location ? ' · ' . esc_html( $location ) : ''; ?></span>
@@ -388,6 +390,8 @@ get_header();
 				if ( $rd_goal && function_exists( 'cvc_conquest_url' ) ) :
 					?>
 					<a class="rd-btn is-gold is-lg" href="<?php echo esc_url( cvc_conquest_url( (int) $rd_goal['goal_id'] ) ); ?>">◎ Mở kế hoạch ôn của bạn</a>
+				<?php elseif ( $rd_sel ) : ?>
+					<a class="rd-btn is-gold is-lg" href="#on-thi" data-cvc-go="rd-hero-sel">Chuẩn bị hồ sơ và phỏng vấn</a>
 				<?php else : ?>
 					<?php // 26/12/2026 (Claude, P2): dòng giai đoạn đã có nút vàng "Ôn vòng …" -> nút này thành nút phụ, tránh 2 nút vàng. ?>
 					<a class="rd-btn <?php echo ! empty( $rd_phase['active'] ) && '' !== (string) ( $rd_phase['line'] ?? '' ) ? 'is-white' : 'is-gold'; ?> is-lg" href="#loi-hen" data-cvc-go="rd-hero-plan">＋ <?php echo ! empty( $rd_phase['active'] ) ? 'Lập kế hoạch ôn theo ngày thi' : 'Chọn lịch thi &amp; lập kế hoạch ôn'; ?></a>
@@ -1222,7 +1226,7 @@ get_header();
 	}
 	?>
 	<?php $rd_cut( 'more' ); // tin khác cùng tỉnh + bài hướng dẫn -> chân trang "Khám phá thêm" ?>
-	<?php if ( function_exists( 'cvc_render_leaderboard_mini' ) && $rid ) { cvc_render_leaderboard_mini( array( 'dot' => (int) $rid ), 'Bảng xếp hạng ôn thi đợt này', 'rd-card cvc-lb-rd' ); } // Bảng xếp hạng (21/10/2026) ?>
+	<?php if ( ! $rd_sel && function_exists( 'cvc_render_leaderboard_mini' ) && $rid ) { cvc_render_leaderboard_mini( array( 'dot' => (int) $rid ), 'Bảng xếp hạng ôn thi đợt này', 'rd-card cvc-lb-rd' ); } // Bảng xếp hạng (21/10/2026) ?>
 
 	<?php $rd_cut( 'lb' ); // bảng xếp hạng ôn thi -> cuối tab Ôn thi ?>
 	<div class="rd-legacy"><?php cvc_render_candidate_kit( $recruitment ); ?></div>
@@ -1243,7 +1247,7 @@ get_header();
 	<?php endif; ?>
 
 	<?php $rd_cut( 'popdocs' ); // tài liệu đọc nhiều khớp kỳ tuyển -> tab Tài liệu và sách ?>
-	<?php if ( ! $study_plan ) : // 26/12/2026: tin đã có lộ trình ôn / tab Ôn thi thì bỏ 3 bước chung chung ?>
+	<?php if ( ! $study_plan && ! $rd_sel ) : // 26/12/2026: tin đã có lộ trình ôn / tab Ôn thi thì bỏ 3 bước chung chung; 28/12: tin xét tuyển có tab riêng ?>
 	<!-- ============ BẮT ĐẦU CHUẨN BỊ ============ -->
 	<section class="rd-card" id="chuan-bi" aria-labelledby="rd-prep-h">
 		<div class="rd-card-head"><h2 id="rd-prep-h"><span class="rd-ico" aria-hidden="true">▣</span>Bắt đầu chuẩn bị kỳ thi</h2></div>
@@ -1297,6 +1301,10 @@ get_header();
 			'days_left'    => $days_left,
 			'deadline'     => $deadline,
 			'source_url'   => $source_url,
+			'selection'    => $rd_sel,
+			'sel_rounds'   => (array) ( $details['selection_rounds'] ?? array() ),
+			'sel_docs'     => (array) ( $details['documents_required'] ?? array() ),
+			'pos_names'    => array_slice( array_map( static fn ( $p ) => (string) ( $p['name'] ?? '' ), (array) $positions ), 0, 60 ),
 		)
 	);
 	?>

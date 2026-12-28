@@ -715,6 +715,12 @@ function cvc_rd_print_tabs( array $b, array $c ): void {
 		'tai-lieu'  => array( 'Tài liệu và sách', 'tai-lieu-on-thi', 'Tài liệu ôn thi ' . $subj ),
 		'thong-bao' => array( 'Thông báo gốc', 'thong-bao-goc', 'Thông báo tuyển dụng ' . $subj . ' (văn bản gốc)' ),
 	);
+	// 28/12/2026: tin xét tuyển -> tab đầu là "Chuẩn bị xét tuyển" (giữ neo #on-thi cho các liên kết cũ).
+	$sel = ! empty( $c['selection'] );
+	if ( $sel ) {
+		$tabs['on-thi']   = array( 'Chuẩn bị xét tuyển', 'on-thi', 'Chuẩn bị xét tuyển ' . $subj );
+		$tabs['tai-lieu'] = array( 'Tài liệu tham khảo', 'tai-lieu-on-thi', 'Tài liệu tham khảo ' . $subj );
+	}
 	$tl_ref = $hub && ! empty( $c['personal'] ) && function_exists( 'cvc_rd_render_personal_exams' );
 	$tl_tab = '' !== trim( $g( 'books' ) ) || '' !== trim( (string) ( $c['pdf_html'] ?? '' ) ) || $tl_ref;
 	if ( ! $tl_tab ) {
@@ -732,6 +738,10 @@ function cvc_rd_print_tabs( array $b, array $c ): void {
 		'tai-lieu'  => array( 'fa-solid fa-book', 'Tài liệu', $n_books > 0 ? $n_books . ' cuốn sách viết riêng' : 'Sách, tài liệu ôn tập' ),
 		'thong-bao' => array( 'fa-regular fa-file-lines', 'Thông báo', 'Văn bản, tệp PDF gốc' ),
 	);
+	if ( $sel ) {
+		$tab_ui['on-thi']   = array( 'fa-solid fa-clipboard-check', 'Xét tuyển', 'Hồ sơ, phỏng vấn, giảng thử' );
+		$tab_ui['tai-lieu'] = array( 'fa-solid fa-book', 'Tài liệu', 'Sách kiến thức chung, chỉ tham khảo' );
+	}
 	foreach ( $tabs as $k => $t ) {
 		$u = $tab_ui[ $k ] ?? array( 'fa-regular fa-circle', $t[0], '' );
 		echo '<a role="tab" href="#' . esc_attr( $t[1] ) . '" data-rd-tab="' . esc_attr( $k ) . '" data-rd-anchor="' . esc_attr( $t[1] ) . '"' . ( $k === $first ? ' class="is-on" aria-selected="true"' : ' aria-selected="false"' ) . '>'
@@ -741,7 +751,7 @@ function cvc_rd_print_tabs( array $b, array $c ): void {
 	}
 	echo '</div></nav>';
 	// 27/12/2026: dải sách & tài liệu dưới hàng tab (chỉ hiện ở tab Ôn thi / Tổng quan – JS ẩn ở tab khác).
-	if ( function_exists( 'cvc_rd_shelf' ) ) {
+	if ( ! $sel && function_exists( 'cvc_rd_shelf' ) ) {
 		cvc_rd_shelf( $c + array( 'has_docs_tab' => isset( $tabs['tai-lieu'] ) ) );
 	}
 	$open = static function ( string $k ) use ( $tabs ): void {
@@ -750,6 +760,19 @@ function cvc_rd_print_tabs( array $b, array $c ): void {
 
 	// ÔN THI.
 	$open( 'on-thi' );
+	if ( $sel ) {
+		cvc_rd_render_selection( $c, $b );
+		// Đề / lộ trình trắc nghiệm, đề luyện chung: thu gọn, ghi rõ chỉ để tham khảo. Không có bảng xếp hạng.
+		$ref = cvc_rd_legacy_study( array( 'r2tp' => '' ) + $b, $phase, (array) ( $c['plan'] ?? array() ), $kw )
+			. cvc_rd_gen_card( (array) ( $c['gen_sets'] ?? array() ), (string) ( $c['type'] ?? '' ), false ) . $g( 'hoso' ) . $g( 'ci' );
+		if ( '' !== trim( $ref ) ) {
+			echo '<details class="rd-card rd-fold"><summary>Đề trắc nghiệm kiến thức chung <small>chỉ để tham khảo, kỳ xét tuyển này không thi trắc nghiệm</small></summary>' . $ref . '</details>'; // phpcs:ignore WordPress.Security.EscapeOutput
+		}
+		if ( ! $tl_tab ) {
+			echo '<span id="tai-lieu-on-thi" aria-hidden="true"></span>' . $g( 'popdocs' ); // phpcs:ignore WordPress.Security.EscapeOutput
+		}
+		echo '</div>';
+	} else {
 	if ( $hub ) {
 		// 27/12/2026 (Claude): khối danh mục cũ (#danh-muc-on-tap) không in khi có hub, nhưng email danh mục, menu và trang bộ đề PDF vẫn trỏ tới neo này -> đặt neo ngay trên hub.
 		echo '<span id="danh-muc-on-tap" class="rd-anchor" aria-hidden="true"></span>';
@@ -777,6 +800,7 @@ function cvc_rd_print_tabs( array $b, array $c ): void {
 	}
 	echo $g( 'lb' ); // phpcs:ignore WordPress.Security.EscapeOutput
 	echo '</div>';
+	} // ! $sel
 
 	// TỔNG QUAN.
 	$open( 'tong-quan' );
@@ -802,6 +826,9 @@ function cvc_rd_print_tabs( array $b, array $c ): void {
 	// TÀI LIỆU VÀ SÁCH (26/12/2026, Claude P2: tab chỉ in khi có sách / bộ đề PDF / đề tham khảo; còn lại gộp vào cuối tab Ôn thi).
 	if ( $tl_tab ) {
 		$open( 'tai-lieu' );
+		if ( $sel ) {
+			echo '<p class="rd-small rd-muted">Sách và tài liệu kiến thức chung dưới đây chỉ để tham khảo: kỳ xét tuyển này chấm hồ sơ và phần kiểm tra, phỏng vấn của Hội đồng, không thi trắc nghiệm.</p>';
+		}
 		echo $g( 'books' ); // phpcs:ignore WordPress.Security.EscapeOutput
 		echo (string) ( $c['pdf_html'] ?? '' ); // phpcs:ignore WordPress.Security.EscapeOutput
 		echo $g( 'popdocs' ); // phpcs:ignore WordPress.Security.EscapeOutput
@@ -848,6 +875,8 @@ function cvc_rd_render_mbar( array $c, array $phase ): void {
 	if ( ! empty( $c['is_open'] ) && null !== $days && $days >= 0 ) {
 		$txt = 0 === (int) $days ? 'Hạn nộp hồ sơ: hôm nay' : 'Còn <b>' . (int) $days . ' ngày</b> nộp hồ sơ';
 		$btn = array( '#chuan-bi-ho-so', 'Hồ sơ & điều kiện' );
+	} elseif ( ! empty( $c['selection'] ) ) {
+		return; // 28/12/2026: tin xét tuyển hết hạn nộp – không có "Ôn vòng … ngay"
 	} elseif ( ! empty( $phase['active'] ) && $r ) {
 		$txt = esc_html( ucfirst( (string) ( $r['name'] ?? 'vòng thi' ) ) ) . ( ! empty( $r['when'] ) ? ' · <b>' . esc_html( (string) $r['when'] ) . '</b>' : '' );
 		$btn = array( '#' . (string) ( $r['anchor'] ?? 'on-thi' ), (string) ( $r['label'] ?? 'Ôn thi' ) . ' ngay' );
@@ -971,4 +1000,94 @@ function cvc_rd_render_exammap( array $c, array $phase, array $sched ): void {
 		echo '</ol><p class="rd-muted rd-small">Theo kế hoạch trong thông báo tuyển dụng; ngày giờ chính thức theo thông báo của Hội đồng.</p></details>';
 	}
 	echo '</div></section>';
+}
+
+/**
+ * 28/12/2026 (anh Nhật "Làm cả hai"): tin xét tuyển (thông báo không có vòng thi trắc nghiệm – thường là trường cao đẳng,
+ * đại học, viện, bệnh viện tuyển người có bằng cấp cao) -> tab "Chuẩn bị xét tuyển" thay tab Ôn thi: các vòng theo thông báo,
+ * hồ sơ và cách tính điểm, luyện phỏng vấn, giảng thử (vị trí giảng dạy), câu hỏi chuyên môn nên chuẩn bị.
+ * Không mời làm đề trắc nghiệm / bảng xếp hạng; đề và sách kiến thức chung thu gọn, ghi rõ chỉ để tham khảo.
+ */
+function cvc_rd_sel_kind( array $c ): array {
+	$txt = mb_strtolower( implode( ' ', array_merge( array( (string) ( $c['title'] ?? '' ), (string) ( $c['agency'] ?? '' ) ), array_map( 'strval', (array) ( $c['pos_names'] ?? array() ) ) ) ) );
+	return array(
+		'teach'    => (bool) preg_match( '/giảng\s*viên|giáo\s*viên|trợ\s*giảng|giảng\s*dạy/u', $txt ),
+		'research' => (bool) preg_match( '/nghiên\s*cứu\s*viên|nghiên\s*cứu|tiến\s*sĩ|giáo\s*sư|visiting/u', $txt ),
+		'medical'  => (bool) preg_match( '/bác\s*sĩ|bác\s*sỹ|điều\s*dưỡng|hộ\s*sinh|dược\s*sĩ|y\s*sĩ|kỹ\s*thuật\s*viên|bệnh\s*viện|trung\s*tâm\s*y\s*tế/u', $txt ),
+	);
+}
+
+function cvc_rd_render_selection( array $c, array $b ): void {
+	$g      = static fn ( string $k ): string => (string) ( $b[ $k ] ?? '' );
+	$rid    = (int) ( $c['rid'] ?? 0 );
+	$rounds = array_values( array_filter( (array) ( $c['sel_rounds'] ?? array() ), static fn ( $r ) => is_array( $r ) && '' !== trim( (string) ( $r['name'] ?? '' ) ) ) );
+	$docs   = array_values( array_filter( array_map( 'strval', (array) ( $c['sel_docs'] ?? array() ) ), static fn ( $x ) => '' !== trim( $x ) ) );
+	$k      = cvc_rd_sel_kind( $c );
+	$txt    = static fn ( string $s ): string => function_exists( 'cvc_notice_text' ) ? (string) cvc_notice_text( $s ) : esc_html( $s );
+	$interv = (bool) array_filter( $rounds, static fn ( $r ) => (bool) preg_match( '/phỏng\s*vấn|trao\s*đổi|sát\s*hạch/iu', implode( ' ', array_map( 'strval', array_filter( $r, 'is_string' ) ) ) ) );
+	$tp_pre = '' !== trim( $g( 'r2tp' ) ); // kỳ đã cài sẵn ở Phòng tập giảng (khối riêng, giữ nguyên)
+	?>
+	<span id="chuan-bi-xet-tuyen" class="rd-anchor" aria-hidden="true"></span>
+	<section class="rd-card rd-sel" aria-labelledby="rd-sel-h">
+		<div class="rd-card-body">
+			<p class="rd-sel-lead" id="rd-sel-h"><b>Kỳ này xét tuyển, không thi trắc nghiệm.</b> Hội đồng chấm hồ sơ (văn bằng, kết quả học tập, kinh nghiệm, công trình) và phần kiểm tra, phỏng vấn hoặc giảng thử. Phần dưới giúp bạn chuẩn bị đúng những việc đó.</p>
+			<?php if ( $rounds ) : ?>
+				<h3 class="rd-sel-h3">Các vòng theo thông báo</h3>
+				<ol class="rd-rounds">
+					<?php foreach ( $rounds as $r ) : ?>
+						<li><b><?php echo esc_html( (string) $r['name'] ); ?></b>
+							<?php foreach ( array( 'format' => 'Hình thức', 'content' => 'Nội dung', 'duration' => 'Thời gian', 'scoring' => 'Thang điểm / điều kiện đạt' ) as $f => $lbl ) : ?>
+								<?php if ( ! empty( $r[ $f ] ) && is_string( $r[ $f ] ) ) : ?><p><span><?php echo esc_html( $lbl ); ?>:</span> <?php echo $txt( (string) $r[ $f ] ); // phpcs:ignore WordPress.Security.EscapeOutput ?></p><?php endif; ?>
+							<?php endforeach; ?>
+						</li>
+					<?php endforeach; ?>
+				</ol>
+			<?php else : ?>
+				<p class="rd-small rd-muted">Thông báo chưa ghi rõ các vòng xét; đọc văn bản gốc ở tab Thông báo hoặc hỏi đơn vị tuyển dụng.</p>
+			<?php endif; ?>
+
+			<h3 class="rd-sel-h3">1. Hồ sơ và cách tính điểm</h3>
+			<ul class="rd-list">
+				<li>Đối chiếu văn bằng, chuyên ngành đào tạo và trình độ với đúng vị trí trong thông báo; sai chuyên ngành là bị loại từ vòng hồ sơ.</li>
+				<li>Chuẩn bị bảng điểm, xếp loại tốt nghiệp và bản sao có chứng thực; nhiều trường, viện tính điểm học tập vào kết quả xét.</li>
+				<li>Ngoại ngữ, tin học, chứng chỉ chuyên môn: chỉ nộp loại thông báo yêu cầu, đúng cấp độ.</li>
+				<?php if ( $k['teach'] || $k['research'] ) : ?><li>Lập danh mục bài báo, đề tài, sách, giải thưởng (năm, nơi đăng, vai trò của bạn) và mang bản minh chứng.</li><?php endif; ?>
+				<?php if ( $k['medical'] ) : ?><li>Kiểm tra chứng chỉ hành nghề, giấy phép hành nghề, chứng nhận đào tạo liên tục còn hạn theo yêu cầu vị trí.</li><?php endif; ?>
+				<li>Giấy tờ chứng minh đối tượng ưu tiên (nếu có) để được cộng điểm.</li>
+			</ul>
+			<?php if ( $docs ) : ?>
+				<details class="rd-hdocs"><summary>Giấy tờ thông báo yêu cầu <small>(<?php echo (int) count( $docs ); ?> loại)</small></summary>
+					<ol class="rd-list is-num"><?php foreach ( $docs as $line ) : ?><li><?php echo $txt( $line ); // phpcs:ignore WordPress.Security.EscapeOutput ?></li><?php endforeach; ?></ol>
+				</details>
+			<?php endif; ?>
+			<?php if ( ! empty( $c['is_open'] ) ) : ?><p><a class="rd-btn is-ghost" href="#chuan-bi-ho-so" data-cvc-go="rd-sel-kit">Phiếu đăng ký, điểm ưu tiên, mẫu hồ sơ →</a></p><?php endif; ?>
+
+			<h3 class="rd-sel-h3">2. Phỏng vấn<?php echo $interv ? '' : ' <small class="rd-muted">(nếu Hội đồng tổ chức)</small>'; // phpcs:ignore WordPress.Security.EscapeOutput ?></h3>
+			<p>Câu thường gặp: giới thiệu bản thân và lý do chọn đơn vị, hiểu biết về nhiệm vụ của vị trí, một tình huống trong công việc, định hướng 3–5 năm tới. Tập nói thành tiếng theo đồng hồ để câu trả lời gọn và có ví dụ.</p>
+			<p><a class="rd-btn is-gold" href="<?php echo esc_url( function_exists( 'cvc_ir_url' ) ? cvc_ir_url( 'CHUNG', $rid ) : home_url( '/phong-phong-van/' ) ); ?>" data-cvc-go="rd-sel-ir">Luyện phỏng vấn: bốc thăm 3 câu, tự chấm, AI nhận xét</a></p>
+
+			<?php if ( $k['teach'] && ! $tp_pre ) : ?>
+				<h3 class="rd-sel-h3">3. Giảng thử</h3>
+				<p>Vị trí giảng dạy thường phải giảng thử một bài hoặc một nội dung do Hội đồng chọn. Chuẩn bị sẵn 2–3 bài trong học phần bạn sẽ dạy: mục tiêu, dàn ý, ví dụ, câu hỏi cho người học, và tập trình bày đúng thời gian.</p>
+				<?php if ( function_exists( 'cvc_tp_url' ) ) : ?><p><a class="rd-btn is-ghost" href="<?php echo esc_url( cvc_tp_url() ); ?>" data-cvc-go="rd-sel-tp">Tập giảng theo đồng hồ, tự chấm theo phiếu →</a></p><?php endif; ?>
+			<?php endif; ?>
+
+			<h3 class="rd-sel-h3"><?php echo $k['teach'] && ! $tp_pre ? '4' : '3'; ?>. Câu hỏi chuyên môn nên chuẩn bị</h3>
+			<ul class="rd-list">
+				<?php if ( $k['teach'] || $k['research'] ) : ?>
+					<li>Hướng nghiên cứu của bạn, kết quả chính và kế hoạch đề tài, công bố trong 2–3 năm tới.</li>
+					<li>Học phần bạn có thể đảm nhận, cách bạn thiết kế đề cương và đánh giá người học.</li>
+					<li>Bạn đóng góp gì cho khoa, bộ môn: hợp tác, hướng dẫn sinh viên, kết nối doanh nghiệp.</li>
+				<?php endif; ?>
+				<?php if ( $k['medical'] ) : ?>
+					<li>Xử trí một tình huống chuyên môn thường gặp ở khoa bạn dự tuyển, theo quy trình, phác đồ hiện hành.</li>
+					<li>Quy định về y đức, giao tiếp với người bệnh, an toàn người bệnh và kiểm soát nhiễm khuẩn.</li>
+				<?php endif; ?>
+				<li>Chức năng, nhiệm vụ của đơn vị tuyển dụng và của vị trí: đọc trang giới thiệu của đơn vị trước khi đi.</li>
+				<li>Quy định cơ bản về viên chức: quyền, nghĩa vụ, những việc viên chức không được làm.</li>
+			</ul>
+		</div>
+	</section>
+	<?php
+	echo $g( 'r2tp' ); // phpcs:ignore WordPress.Security.EscapeOutput -- kỳ có vòng thực hành giảng dạy đã cài sẵn
 }
