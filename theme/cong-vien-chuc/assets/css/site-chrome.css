@@ -454,3 +454,8 @@
  :root .ch-nav-links .ch-mobile-acc{flex-wrap:wrap}
  :root .ch-nav-links .ch-mobile-acc a.ch-price-btn{flex:1 0 100%;border-color:#e6c992}
 }
+/* 28/12/2026: menu điện thoại dài hơn màn hình -> cuộn bên trong menu; ẩn thanh dưới của trang tin khi menu mở để không che phần cuối menu. */
+@media(max-width:760px){
+ :root .ch-nav-links.open{max-height:calc(100vh - 96px);max-height:calc(100dvh - 96px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+ body:has(.ch-nav-links.open) .rd-mbar{display:none!important}
+}
