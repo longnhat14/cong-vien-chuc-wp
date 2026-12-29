@@ -60,6 +60,7 @@ function cvc_admin_render_docgen( string $item_param ): void {
 	</header>
 	<?php if ( ! $res['ok'] ) : ?><p class="text-sm text-red-700"><?php echo esc_html( cvc_admin_error_message( $res ) ); ?></p><?php return; endif; ?>
 	<?php $plan = (array) ( $d['plan'] ?? array() ); ?>
+	<?php cvc_dg_render_ts_gaps( (array) ( $plan['ts_gaps'] ?? array() ) ); ?>
 	<section class="dg-card">
 		<h2 class="font-black text-ink mb-2">Tạo từ tiêu đề / từ khóa</h2>
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="flex flex-wrap gap-2 items-end" onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').textContent='Đang lập khung (khoảng 20-60 giây)…'">
@@ -116,6 +117,68 @@ function cvc_admin_render_docgen( string $item_param ): void {
 				</tr>
 			<?php endforeach; ?>
 		</tbody></table></div>
+		<?php endif; ?>
+	</section>
+	<?php
+}
+
+/**
+ * 29/12/2026 (anh Nhật: "Tại sao vẫn sót tin Kim Anh?"): tin còn ôn được mà CHƯA có sách Tủ sách – cần biên tập / đang soạn / sẽ tự dựng / không tự dựng (lý do).
+ * Danh sách tính lại mỗi ngày (backend TuSachGaps).
+ */
+function cvc_dg_render_ts_gaps( array $g ): void {
+	if ( ! isset( $g['rows'] ) ) {
+		return;
+	}
+	$rows   = (array) $g['rows'];
+	$labels = array(
+		'review'   => array( 'Cần biên tập để đăng', '#b45309' ),
+		'building' => array( 'Đang soạn', '#1d4ed8' ),
+		'auto'     => array( 'Sẽ tự dựng', '#047857' ),
+		'blocked'  => array( 'Không tự dựng', '#64748b' ),
+	);
+	$by = array();
+	foreach ( $rows as $r ) {
+		$by[ (string) $r['state'] ][] = $r;
+	}
+	$link = static function ( array $r ): string {
+		$h = '<a class="font-bold text-acc" href="' . esc_url( cvc_admin_url( 'recruitments', (int) $r['id'] ) ) . '">#' . (int) $r['id'] . ' ' . esc_html( (string) $r['title'] ) . '</a>';
+		if ( ! empty( $r['gen'] ) ) {
+			$h .= ' · <a class="underline" href="' . esc_url( cvc_admin_url( 'tai-lieu-ai', (int) $r['gen'] ) ) . '">bản biên soạn #' . (int) $r['gen'] . '</a>';
+		}
+		return $h . ( ! empty( $r['deadline'] ) ? ' <span class="dg-muted">· hạn ' . esc_html( (string) $r['deadline'] ) . '</span>' : '' );
+	};
+	?>
+	<section class="dg-card" id="tin-chua-co-sach">
+		<h2 class="font-black text-ink mb-1">Tin chưa có sách <span class="dg-muted">· <?php echo (int) $g['missing']; ?>/<?php echo (int) $g['open']; ?> tin còn ôn được</span></h2>
+		<p class="dg-muted mb-2">Tin công chức / viên chức chưa thi mà chưa có cuốn nào trong Tủ sách. Tính lại mỗi ngày<?php echo ! empty( $g['at'] ) ? ' (lần cuối ' . esc_html( function_exists( 'cvc_ui_dt' ) ? cvc_ui_dt( (string) $g['at'] ) : (string) $g['at'] ) . ')' : ''; ?>.</p>
+		<p class="flex flex-wrap gap-2 mb-2">
+			<?php foreach ( $labels as $k => $l ) : ?>
+				<span class="dg-badge" style="border:1px solid <?php echo esc_attr( $l[1] ); ?>;color:<?php echo esc_attr( $l[1] ); ?>;padding:2px 10px;border-radius:999px;font-weight:700;font-size:13px"><?php echo esc_html( $l[0] ); ?>: <?php echo count( $by[ $k ] ?? array() ); ?></span>
+			<?php endforeach; ?>
+		</p>
+		<?php foreach ( array( 'review', 'building', 'auto' ) as $k ) : ?>
+			<?php if ( ! empty( $by[ $k ] ) ) : ?>
+				<details<?php echo 'review' === $k ? ' open' : ''; ?> class="mb-2"><summary class="font-bold cursor-pointer" style="color:<?php echo esc_attr( $labels[ $k ][1] ); ?>"><?php echo esc_html( $labels[ $k ][0] ); ?> (<?php echo count( $by[ $k ] ); ?>)</summary>
+					<ul class="text-sm" style="margin:6px 0 0 18px;list-style:disc"><?php foreach ( $by[ $k ] as $r ) : ?><li><?php echo $link( $r ); // phpcs:ignore WordPress.Security.EscapeOutput ?></li><?php endforeach; ?></ul>
+				</details>
+			<?php endif; ?>
+		<?php endforeach; ?>
+		<?php if ( ! empty( $by['blocked'] ) ) : ?>
+			<?php
+			$why = array();
+			foreach ( $by['blocked'] as $r ) {
+				$why[ (string) $r['reason'] ][] = $r;
+			}
+			uasort( $why, static fn ( $a, $b ) => count( $b ) <=> count( $a ) );
+			?>
+			<details class="mb-1"><summary class="font-bold cursor-pointer" style="color:#64748b">Không tự dựng (<?php echo count( $by['blocked'] ); ?>) – theo lý do</summary>
+				<?php foreach ( $why as $reason => $list ) : ?>
+					<details style="margin:6px 0 0 12px"><summary class="text-sm cursor-pointer"><?php echo esc_html( $reason ); ?> <b>(<?php echo count( $list ); ?>)</b></summary>
+						<ul class="text-sm" style="margin:4px 0 0 18px;list-style:disc"><?php foreach ( $list as $r ) : ?><li><?php echo $link( $r ); // phpcs:ignore WordPress.Security.EscapeOutput ?> <span class="dg-muted">· <?php echo esc_html( (string) $r['family'] ); ?></span></li><?php endforeach; ?></ul>
+					</details>
+				<?php endforeach; ?>
+			</details>
 		<?php endif; ?>
 	</section>
 	<?php
