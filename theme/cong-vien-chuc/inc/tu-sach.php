@@ -44,8 +44,12 @@ function cvc_ts_scope_label( string $scope ): string {
 
 /** Sách của tin (API, có quyền đọc theo người đang xem). Khách: lưu đệm 10 phút. */
 function cvc_ts_books( int $rid ): array {
+	static $memo = array(); // 29/12/2026: dùng ở khối Tủ sách, cột phải và nút sách từng vị trí – gọi API 1 lần / trang.
 	if ( $rid <= 0 ) {
 		return array();
+	}
+	if ( isset( $memo[ $rid ] ) ) {
+		return $memo[ $rid ];
 	}
 	$token = cvc_auth_token();
 	$key   = 'cvc_ts_books_' . $rid;
@@ -60,7 +64,7 @@ function cvc_ts_books( int $rid ): array {
 	if ( null === $token && $res['ok'] ) {
 		set_transient( $key, $out, 10 * MINUTE_IN_SECONDS );
 	}
-	return $out;
+	return $memo[ $rid ] = $out;
 }
 
 /** Khối "Tủ sách kỳ thi" trên trang tin. */
@@ -117,6 +121,118 @@ function cvc_ts_render_block( int $rid, string $back = '' ): void {
 		.ts-cta{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px}
 		</style>
 	</section>
+	<?php
+}
+
+/**
+ * 29/12/2026 (anh Nhật: "mỗi vị trí ... cuối tiêu đề có thêm biểu tượng sách ebook, click vào là hiện luôn phần đọc trước của sách tương ứng"):
+ * chọn sổ tay hợp nhất cho một hàng vị trí. Thứ tự: sách môn / ngành khớp từ khóa trong tên vị trí (cùng cấp học) > sách chung cấp học > sách chung của vòng.
+ * $lv: MN | TH | THCS | THPT | '' ; $round: 1 | 2.
+ */
+const CVC_TS_KW = array(
+	'tieu-hoc-co-ban'            => array( 'tiếng việt', 'cơ bản' ),
+	'tieu-hoc-tieng-anh'         => array( 'tiếng anh' ),
+	'tieu-hoc-mt-gdtc'           => array( 'mĩ thuật', 'mỹ thuật', 'thể chất' ),
+	'tieu-hoc-nang-khieu'        => array( 'mĩ thuật', 'mỹ thuật', 'tin học', 'thể chất' ),
+	'thcs-toan'                  => array( 'toán' ),
+	'thcs-ngu-van'               => array( 'ngữ văn' ),
+	'thcs-tieng-anh'             => array( 'tiếng anh' ),
+	'thcs-lich-su-dia-li'        => array( 'lịch sử', 'địa lí', 'địa lý' ),
+	'thcs-sinh-hoa'              => array( 'sinh học', 'hóa học', 'hoá học', 'khoa học tự nhiên' ),
+	'thcs-tin-cong-nghe-gdcd'    => array( 'tin học', 'công nghệ', 'công dân' ),
+	'thcs-hoa-cong-nghe-tin'     => array( 'hóa học', 'hoá học', 'công nghệ', 'tin học' ),
+	'thcs-am-nhac-mi-thuat'      => array( 'âm nhạc', 'mĩ thuật', 'mỹ thuật' ),
+	'thcs-am-nhac-mi-thuat-gdtc' => array( 'âm nhạc', 'mĩ thuật', 'mỹ thuật', 'thể chất' ),
+	'qlda'                       => array( 'quản lý dự án', 'dự án', 'dịch vụ công ích' ),
+	'ptqd'                       => array( 'quỹ đất' ),
+	'khdt'                       => array( 'kế hoạch', 'đầu tư' ),
+	'bttdc'                      => array( 'bồi thường', 'tái định cư', 'kiểm đếm', 'giải phóng mặt bằng' ),
+	'dat-dai'                    => array( 'đất đai', 'địa chính', 'bồi thường', 'quỹ đất' ),
+	'ke-toan'                    => array( 'kế toán', 'thủ quỹ' ),
+	'hanh-chinh'                 => array( 'hành chính', 'tổng hợp', 'văn thư' ),
+);
+
+function cvc_ts_book_for( array $books, string $label, string $lv, int $round ): ?array {
+	if ( ! $books ) {
+		return null;
+	}
+	$lvs   = array( 'MN' => 'mam-non', 'TH' => 'tieu-hoc', 'THCS' => 'thcs', 'THPT' => 'thpt' );
+	$lslug = $lvs[ $lv ] ?? '';
+	$hay   = ' ' . mb_strtolower( $label ) . ' ';
+	$by    = array();
+	foreach ( $books as $b ) {
+		$by[ (string) ( $b['scope'] ?? '' ) ] = $b;
+	}
+	if ( 1 === $round ) {
+		return $by['vong-1'] ?? null;
+	}
+	$best = null;
+	$bl   = 0;
+	foreach ( $by as $scope => $b ) {
+		if ( in_array( $scope, array( 'vong-1', 'vong-2', 'mam-non', 'tieu-hoc', 'thcs', 'thpt' ), true ) ) {
+			continue;
+		}
+		// Sách theo cấp học (tieu-hoc-*, thcs-*) chỉ cho vị trí cùng cấp.
+		if ( preg_match( '/^(mam-non|tieu-hoc|thcs|thpt)-/', (string) $scope, $m ) && $m[1] !== $lslug ) {
+			continue;
+		}
+		foreach ( CVC_TS_KW[ $scope ] ?? array() as $kw ) {
+			if ( false !== mb_strpos( $hay, $kw ) && mb_strlen( $kw ) > $bl ) {
+				$best = $b;
+				$bl   = mb_strlen( $kw );
+			}
+		}
+	}
+	if ( $best ) {
+		return $best;
+	}
+	if ( '' !== $lslug && isset( $by[ $lslug ] ) ) {
+		return $by[ $lslug ];
+	}
+	return $by['vong-2'] ?? null;
+}
+
+/** Nút sách nhỏ cuối tiêu đề hàng vị trí – mở hộp đọc thử (cvc_ts_preview_dialog). */
+function cvc_ts_book_btn( ?array $b ): string {
+	if ( ! $b || empty( $b['slug'] ) ) {
+		return '';
+	}
+	$url = cvc_document_url( (string) $b['slug'] );
+	return ' <a class="rd-ebook" href="' . esc_url( $url ) . '" data-ebook="' . esc_url( add_query_arg( 'doc-thu', '1', $url ) ) . '" data-ebook-t="' . esc_attr( (string) $b['title'] ) . '" title="' . esc_attr( 'Đọc thử sổ tay: ' . (string) $b['title'] ) . '" aria-label="' . esc_attr( 'Đọc thử sổ tay của vị trí: ' . (string) $b['title'] ) . '"><i class="fa-solid fa-book-open" aria-hidden="true"></i></a>';
+}
+
+/** Hộp đọc thử (1 lần / trang): iframe trang sách ở chế độ nhúng ?doc-thu=1. */
+function cvc_ts_preview_dialog(): void {
+	static $done = false;
+	if ( $done ) {
+		return;
+	}
+	$done = true;
+	?>
+	<dialog class="rd-ebook-dlg" id="rdEbookDlg" aria-labelledby="rdEbookT">
+		<div class="rd-ebook-head"><b id="rdEbookT">Đọc thử sổ tay</b><a class="rd-ebook-open" href="#" target="_top">Mở trang sách ↗</a><button type="button" class="rd-ebook-x" aria-label="Đóng">×</button></div>
+		<iframe title="Đọc thử sổ tay" src="about:blank"></iframe>
+	</dialog>
+	<style>
+	.rd-ebook{display:inline-grid;place-items:center;width:28px;height:28px;margin-left:4px;border-radius:8px;border:1px solid #e2c27c;background:#fff7e6;color:#8a5a12;vertical-align:middle;text-decoration:none;font-size:13px}
+	.rd-ebook:hover{background:#f6e3bd}
+	.rd-ebook:focus-visible{outline:2px solid #123a63;outline-offset:2px}
+	.rd-ebook-dlg{width:min(980px,96vw);height:min(92vh,1100px);max-height:92vh;padding:0;border:0;border-radius:14px;overflow:hidden;box-shadow:0 24px 70px rgba(8,25,44,.35)}
+	.rd-ebook-dlg[open]{display:flex;flex-direction:column}
+	.rd-ebook-dlg::backdrop{background:rgba(8,20,36,.55)}
+	.rd-ebook-head{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#0b2238;color:#fff}
+	.rd-ebook-head b{flex:1;min-width:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+	.rd-ebook-open{color:#f2c46f;font-weight:700;white-space:nowrap;text-decoration:none}
+	.rd-ebook-x{width:34px;height:34px;border:1px solid #ffffff40;border-radius:50%;background:#ffffff14;color:#fff;font-size:20px;cursor:pointer;flex:none}
+	.rd-ebook-dlg iframe{flex:1;width:100%;border:0;background:#f4f1ea}
+	@media(max-width:600px){.rd-ebook-dlg{width:100vw;height:100dvh;max-width:100vw;max-height:100dvh;border-radius:0}.rd-ebook-open{display:none}}
+	</style>
+	<script>
+	(function(){var d=document.getElementById('rdEbookDlg');if(!d||!d.showModal)return;var f=d.querySelector('iframe'),t=document.getElementById('rdEbookT'),o=d.querySelector('.rd-ebook-open'),last=null;
+	document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a.rd-ebook[data-ebook]');if(!a||e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();last=a;t.textContent=a.getAttribute('data-ebook-t')||'Đọc thử sổ tay';o.href=a.href;f.src=a.getAttribute('data-ebook');d.showModal();});
+	function close(){d.close();}d.querySelector('.rd-ebook-x').addEventListener('click',close);d.addEventListener('click',function(e){if(e.target===d)close();});
+	d.addEventListener('close',function(){f.src='about:blank';if(last)last.focus();});})();
+	</script>
 	<?php
 }
 

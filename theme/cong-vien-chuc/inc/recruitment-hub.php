@@ -511,6 +511,10 @@ function cvc_rd_r2_overview( array $r2, array $lv_name, bool $cur ): void {
 			$label = (string) ( $x['label'] ?? $x['title'] );
 			$label = mb_strtoupper( mb_substr( $label, 0, 1 ) ) . mb_substr( $label, 1 );
 			echo '<div class="rd-r2all-row"><p class="rd-r2all-h"><button type="button" class="rd-r2all-go" data-rd-go="r2-' . esc_attr( (string) $id ) . '" title="Xem phạm vi, văn bản của vị trí này">' . esc_html( $label ) . '</button>';
+			// 29/12/2026: biểu tượng sách cuối tiêu đề -> hộp đọc thử sổ tay hợp vị trí.
+			if ( function_exists( 'cvc_ts_book_for' ) ) {
+				echo cvc_ts_book_btn( cvc_ts_book_for( (array) ( $GLOBALS['cvc_rd_ts_books'] ?? array() ), $label . ' ' . (string) ( $x['title'] ?? '' ), (string) $lv, 2 ) ); // phpcs:ignore WordPress.Security.EscapeOutput
+			}
 			if ( '' !== (string) $x['tp'] ) {
 				echo ' <a class="rd-r2all-tp" href="' . esc_url( (string) $x['tp'] ) . '" title="Tập giảng có bấm giờ ở Phòng tập giảng"><span aria-hidden="true">🎤</span> Tập giảng</a>';
 			}
@@ -561,7 +565,7 @@ function cvc_rd_r1_overview( array $h, array $lv_name, bool $cur ): void {
 	foreach ( $levels as $lv => $l ) {
 		$name  = (string) ( $lv_name[ $lv ] ?? ( $l['name'] ?? $lv ) );
 		$title = (string) ( $l['title'] ?? '' );
-		echo '<p class="rd-r2all-lv">' . esc_html( $name ) . ( '' !== $title && mb_strtolower( $title ) !== mb_strtolower( $name ) ? ' <small>' . esc_html( $title ) . '</small>' : '' ) . '</p>';
+		echo '<p class="rd-r2all-lv">' . esc_html( $name ) . ( '' !== $title && mb_strtolower( $title ) !== mb_strtolower( $name ) ? ' <small>' . esc_html( $title ) . '</small>' : '' ) . ( function_exists( 'cvc_ts_book_for' ) ? cvc_ts_book_btn( cvc_ts_book_for( (array) ( $GLOBALS['cvc_rd_ts_books'] ?? array() ), $name, (string) $lv, 1 ) ) : '' ) . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput
 		foreach ( $l['groups'] as $g ) {
 			$c = $chips( (array) $g['items'] );
 			if ( ! $c ) {
@@ -595,6 +599,11 @@ function cvc_rd_hub_docs( string $head, array $docs, bool $open = false ): void 
  * Mọi vòng, cấp học, vị trí đều in đủ trong HTML (không gắn hidden phía máy chủ); JS ẩn phần không chọn.
  */
 function cvc_rd_render_hub( array $h, array $phase, int $rid, array $kw = array() ): void {
+	// 29/12/2026: sổ tay của tin cho nút sách ở từng hàng vị trí (+ hộp đọc thử).
+	$GLOBALS['cvc_rd_ts_books'] = function_exists( 'cvc_ts_books' ) ? (array) ( cvc_ts_books( $rid )['books'] ?? array() ) : array();
+	if ( $GLOBALS['cvc_rd_ts_books'] && function_exists( 'cvc_ts_preview_dialog' ) ) {
+		add_action( 'wp_footer', 'cvc_ts_preview_dialog', 4 );
+	}
 	$cur    = (string) ( $phase['current'] ?? 'r1' );
 	$cur    = '' !== $cur ? $cur : 'r1';
 	$rounds = (array) ( $phase['rounds'] ?? array() );

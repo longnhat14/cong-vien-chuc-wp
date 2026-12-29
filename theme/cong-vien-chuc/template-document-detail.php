@@ -147,6 +147,30 @@ if ( ! empty( $doc['reader']['pages'] ) ) {
 if ( ! empty( $doc['content_html'] ) || ! empty( $doc['reader']['pages'] ) ) {
 	wp_enqueue_style( 'cvc-library', get_theme_file_uri( '/assets/css/library.css' ), array(), (string) filemtime( get_theme_file_path( '/assets/css/library.css' ) ) );
 }
+// 29/12/2026 (anh Nhật: biểu tượng sách cạnh từng vị trí ở trang tin -> "hiện luôn phần đọc trước"): ?doc-thu=1 = trang nhúng
+// (hộp đọc thử mở trên trang tin), chỉ in trình đọc bản gốc + nút mở trang sách. Không đổi quyền đọc (API quyết định số trang được xem).
+if ( ! empty( $_GET['doc-thu'] ) && ! empty( $doc['reader']['pages'] ) && function_exists( 'cvc_doc_reader_render' ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+	add_filter( 'cvc_ai_coach_enabled', '__return_false' );
+	if ( function_exists( 'cvc_seo_set_noindex' ) ) {
+		cvc_seo_set_noindex();
+	}
+	?>
+<!doctype html>
+<html <?php language_attributes(); ?>>
+<head><meta charset="<?php bloginfo( 'charset' ); ?>"><meta name="viewport" content="width=device-width, initial-scale=1"><?php wp_head(); ?>
+<style>html,body{margin:0;background:#f4f1ea}body.cvc-embed>:not(main):not([class*="cvc-rd"]):not(script):not(style):not(link){display:none!important}body.cvc-embed main{padding:10px}.cvc-embed-cta{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:12px 0 4px}.cvc-embed-cta a{display:inline-block;background:#123a63;color:#fff;font-weight:700;border-radius:999px;padding:8px 18px;text-decoration:none}</style>
+</head>
+<body class="cvc-embed">
+<main>
+	<?php cvc_doc_reader_render( $doc, $slug, $is_logged_in, $price_txt ); ?>
+	<p class="cvc-embed-cta"><a href="<?php echo esc_url( cvc_document_url( $slug ) ); ?>" target="_top">Mở trang sách (mục lục, mua, đọc trọn) →</a></p>
+</main>
+<?php wp_footer(); ?>
+</body>
+</html>
+	<?php
+	return;
+}
 get_header();
 ?>
 
