@@ -76,3 +76,19 @@ a.xd-doc:hover{border-color:var(--dz-accline,#8fb4da);background:var(--dz-accsof
 .xd-act.is-quick{background:#e66a24;border-color:#e66a24}
 .xd-act.is-quick:hover{background:#c65316}
 @media (max-width:900px){.xd-actions.has-quick{grid-template-columns:1fr 1fr}.xd-actions.has-quick .xd-act.is-quick{grid-column:1/-1}}
+
+/* 29/12/2026: Các đề cùng nhóm (cùng tin, cùng khối, cùng vị trí) */
+.xd-sib h2{margin:0;font-size:18px;font-weight:bold;color:var(--dz-ink,#111);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.xd-sib h2 span{font-size:13px;font-weight:bold;padding:1px 9px;border-radius:99px;background:var(--dz-accsoft,#eaf3fc);color:var(--dz-acc,#123a63)}
+.xd-sib-sub{margin:4px 0 10px;font-size:14px;color:#4a5563;line-height:1.4}
+.xd-sib-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
+.xd-sib-it{display:flex;flex-direction:column;gap:1px;min-height:48px;justify-content:center;padding:8px 10px;border:1px solid var(--dz-line,#d4d4d4);border-radius:10px;background:#fff;color:var(--dz-acc,#123a63);text-decoration:none;line-height:1.25}
+.xd-sib-it b{font-size:15px}
+.xd-sib-it small{font-size:12.5px;color:#5a5a5a}
+a.xd-sib-it:hover{border-color:var(--dz-accline,#8fb4da);background:var(--dz-accsoft,#eaf3fc)}
+a.xd-sib-it:focus-visible{outline:2px solid #c9a05a;outline-offset:2px}
+.xd-sib-it.is-cur{border-color:var(--dz-acc,#123a63);background:var(--dz-acc,#123a63);color:#fff}
+.xd-sib-it.is-cur small{color:#dbe7f3}
+.xd-sib-foot{margin:10px 0 0;font-size:14px}
+.xd-sib-foot a{color:var(--dz-acc2-ink,#145b97);font-weight:bold}
+@media(max-width:480px){.xd-sib-list{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.xd-sib-it{padding:7px 8px}.xd-sib-it b{font-size:14.5px}.xd-sib-it small{font-size:12px}}

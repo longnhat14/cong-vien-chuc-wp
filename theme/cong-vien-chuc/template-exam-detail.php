@@ -308,6 +308,36 @@ get_header();
 								: '<span class="xd-doc" title="' . esc_attr( (string) $d['title'] ) . '">' . $inner . '</span>';
 						};
 						?>
+						<?php
+						// 29/12/2026 (anh Nhật): các đề cùng nhóm (cùng tin, cùng khối, cùng vị trí) – VD đủ 10 đề Phần II Tiếng Anh của tin.
+						$sib = is_array( $exam['siblings'] ?? null ) ? $exam['siblings'] : null;
+						$sib_items = $sib ? array_values( array_filter( (array) ( $sib['items'] ?? array() ), static fn ( $i ) => is_array( $i ) && ! empty( $i['slug'] ) ) ) : array();
+						?>
+						<?php if ( count( $sib_items ) > 1 ) : ?>
+							<section class="dz-panel xd-sib" id="de-cung-nhom" aria-labelledby="xd-sib-h">
+								<h2 id="xd-sib-h">Các đề cùng nhóm <span><?php echo (int) count( $sib_items ); ?> đề</span></h2>
+								<?php if ( ! empty( $sib['label'] ) ) : ?><p class="xd-sib-sub"><?php echo esc_html( (string) $sib['label'] ); ?></p><?php endif; ?>
+								<ol class="xd-sib-list">
+									<?php foreach ( $sib_items as $it ) : ?>
+										<?php
+										$it_name = 'Đề ' . (int) $it['n'] . ( ! empty( $it['short'] ) ? ' (rút gọn)' : '' );
+										$it_meta = (int) ( $it['questions'] ?? 0 ) . ' câu' . ( (int) ( $it['minutes'] ?? 0 ) > 0 ? ' · ' . (int) $it['minutes'] . ' phút' : '' );
+										?>
+										<li>
+											<?php if ( ! empty( $it['current'] ) ) : ?>
+												<span class="xd-sib-it is-cur" aria-current="page"><b><?php echo esc_html( $it_name ); ?></b><small>Đang xem</small></span>
+											<?php else : ?>
+												<a class="xd-sib-it" href="<?php echo esc_url( cvc_exam_url( (string) $it['slug'] ) ); ?>" title="<?php echo esc_attr( (string) ( $it['title'] ?? '' ) ); ?>"><b><?php echo esc_html( $it_name ); ?></b><small><?php echo esc_html( $it_meta ); ?></small></a>
+											<?php endif; ?>
+										</li>
+									<?php endforeach; ?>
+								</ol>
+								<?php if ( ! empty( $sib['recruitment']['slug'] ) ) : ?>
+									<p class="xd-sib-foot"><a href="<?php echo esc_url( cvc_recruitment_url( (string) $sib['recruitment']['slug'] ) ); ?>">Mọi đề và tài liệu của tin: <?php echo esc_html( wp_trim_words( (string) ( $sib['recruitment']['title'] ?? '' ), 14 ) ); ?> →</a></p>
+								<?php endif; ?>
+							</section>
+						<?php endif; ?>
+
 						<?php if ( $docs ) : ?>
 							<section class="dz-panel xd-scope" aria-labelledby="xd-scope-h">
 								<h2 id="xd-scope-h">Phạm vi kiến thức</h2>
