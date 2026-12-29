@@ -434,20 +434,21 @@ function cvc_rd_cnt( ?int $n, string $tone = 'off', string $prefix = '' ): strin
 
 /** Một nhóm đề. */
 function cvc_rd_hub_group( array $g, string $tone, string $extra_class = '' ): void {
-	// 27/12/2026 (Claude, anh Nhật chọn "Kiểu Mỹ Đức"): đề in bằng thẻ chung cvc_rd_exam_tile(); nhóm "Đề phủ N/M" in ô số xanh như "Ôn phủ toàn bộ luật vòng 1".
+	// 29/12/2026 (anh Nhật: "phải đồng nhất", mọi tin): mọi nhóm đề in ô số chung cvc_rd_exam_chips() như "Ôn phủ toàn bộ luật vòng 1";
+	// tên đề + số câu/phút ở title của ô. Đề trong phòng thi viết (cần Vé) -> ô viền vàng is-lock.
 	$items = array_values( (array) $g['items'] );
 	echo '<div class="rd-hg' . esc_attr( '' !== $extra_class ? ' ' . $extra_class : '' ) . '"><p class="rd-hg-h">' . esc_html( (string) $g['h'] ) . ' ' . cvc_rd_cnt( count( $items ), $tone ) . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput
-	$phu = $items && count( $items ) === count( array_filter( $items, static fn ( $it ) => (bool) preg_match( '/^Đề phủ\s*\d+\s*\/\s*\d+$/u', trim( (string) $it['t'] ) ) ) );
-	if ( $phu ) {
-		echo cvc_rd_exam_chips( array_map( static fn ( $it ) => array( 'u' => (string) $it['u'], 't' => (string) $it['t'] . ( '' !== (string) $it['m'] ? ' · ' . (string) $it['m'] : '' ), 'n' => preg_match( '/(\d+)\s*\//u', (string) $it['t'], $m ) ? (int) $m[1] : 0 ), $items ) ); // phpcs:ignore WordPress.Security.EscapeOutput
-	} else {
-		echo '<div class="rd-linkgrid">';
-		foreach ( $items as $i => $it ) {
-			$u = (string) $it['u'];
-			echo cvc_rd_exam_tile( $u, (string) $it['t'], (string) $it['m'], $i, false !== strpos( $u, '/phong-thi-viet/' ) ? 'room' : 'exam' ); // phpcs:ignore WordPress.Security.EscapeOutput
-		}
-		echo '</div>';
-	}
+	echo cvc_rd_exam_chips( // phpcs:ignore WordPress.Security.EscapeOutput
+		array_map(
+			static fn ( $it ) => array(
+				'u'    => (string) $it['u'],
+				't'    => (string) $it['t'] . ( '' !== (string) $it['m'] ? ' · ' . (string) $it['m'] : '' ),
+				'n'    => cvc_rd_exam_no( (string) $it['t'] ),
+				'attr' => false !== strpos( (string) $it['u'], '/phong-thi-viet/' ) ? 'class="is-lock"' : '',
+			),
+			$items
+		)
+	);
 	echo '</div>';
 }
 
