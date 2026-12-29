@@ -236,6 +236,15 @@ get_header();
 
 			<p class="text-sm text-ink-2 leading-relaxed"><?php echo esc_html( $doc['description'] ?? '' ); ?></p>
 
+			<?php if ( ! empty( $doc['content_html'] ) && ! $is_preview ) : // 29/12/2026 (anh Nhật): bản đọc trên web - chữ tự co theo màn hình điện thoại, đọc từng chương. ?>
+				<p class="doc-webread">
+					<a href="<?php echo esc_url( cvc_document_read_url( $slug ) ); ?>" class="inline-flex items-center gap-2 px-5 py-2.5 font-black text-sm rounded-xl border-2 border-acc text-acc bg-white hover:bg-acc-soft">
+						<i class="fa-solid fa-book-open-reader" aria-hidden="true"></i> <?php echo esc_html( ! empty( $doc['reading_locked'] ) ? 'Đọc thử trên web' : 'Đọc trên web' ); ?>
+					</a>
+					<span>Chữ tự co theo màn hình điện thoại, đọc theo từng chương.</span>
+				</p>
+			<?php endif; ?>
+
 			<div class="pt-2">
 				<?php if ( $can_download ) : ?>
 					<?php $dls = (array) ( $doc['downloads'] ?? array() ); ?>

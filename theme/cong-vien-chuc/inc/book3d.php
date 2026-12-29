@@ -227,13 +227,13 @@ const CVC_DOCUMENT_SLUG_MOVES = array(
 add_action( 'template_redirect', 'cvc_document_slug_moves', 2 );
 function cvc_document_slug_moves(): void {
 	$page = (string) get_query_var( 'cvc_page' );
-	if ( ! in_array( $page, array( 'document-detail', 'document-download' ), true ) ) {
+	if ( ! in_array( $page, array( 'document-detail', 'document-download', 'document-read' ), true ) ) {
 		return;
 	}
 	$slug = (string) get_query_var( 'cvc_document_slug' );
 	if ( isset( CVC_DOCUMENT_SLUG_MOVES[ $slug ] ) ) {
 		$to = cvc_document_url( CVC_DOCUMENT_SLUG_MOVES[ $slug ] );
-		wp_safe_redirect( 'document-download' === $page ? trailingslashit( $to ) . 'tai-xuong/' : $to, 301 );
+		wp_safe_redirect( 'document-download' === $page ? trailingslashit( $to ) . 'tai-xuong/' : ( 'document-read' === $page ? trailingslashit( $to ) . 'doc/' : $to ), 301 );
 		exit;
 	}
 }

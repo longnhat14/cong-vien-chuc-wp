@@ -383,3 +383,9 @@ html.cvc-rd-lock,html.cvc-rd-lock body{overflow:hidden}
 	.cvc-rd-prog{border-radius:0}
 	.cvc-reading .cvc-fb-tab{opacity:0!important;pointer-events:none}
 }
+/* 29/12/2026: nút / liên kết mở trang đọc sách trên web (/tai-lieu/{slug}/doc/) */
+.doc-webread{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0}
+.doc-webread span{font-size:13px;color:#5b6470}
+.cvc-rd-own{margin:-4px 0 12px;font-size:14px}
+.cvc-rd-own a{color:#17334f;font-weight:700;text-decoration:underline}
+.cvc-gen h4{font-size:1em;color:#17334f;font-weight:800;margin:14px 0 6px}

@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // Tăng số này khi thêm/sửa rewrite rule để buộc flush lại đúng 1 lần.
-const CVC_REWRITE_VERSION = '63'; // 27/12/2026: /tuyen-dung/cong-tac-vien-cong-vien-chuc/chuyen-gia-quan-ly-du-an/. 26/12/2026: /phong-phong-van/. 23/12/2026: /de-thi-thu-tu-luan/ (danh sách đề); /ung-vien-tieu-bieu/; /tuyen-dung/cong-tac-vien-cong-vien-chuc/; /dang-ky-giao-vien-gop-y/. /dang-ky-giao-vien-gop-y/. 22/12/2026: /phong-tap-giang/, /the-on-yeu-cau-can-dat/, /bai-mau-cham/, /lo-trinh-on-thi-viet/, /nang-luc-so/, /tinh-huong-su-pham/..., /khung-tra-loi-nghiep-vu/{slug}/, /yeu-cau-can-dat/
+const CVC_REWRITE_VERSION = '64'; // 29/12/2026: /tai-lieu/{slug}/doc/ (trang đọc sách trên web). 27/12/2026: /tuyen-dung/cong-tac-vien-cong-vien-chuc/chuyen-gia-quan-ly-du-an/. 26/12/2026: /phong-phong-van/. 23/12/2026: /de-thi-thu-tu-luan/ (danh sách đề); /ung-vien-tieu-bieu/; /tuyen-dung/cong-tac-vien-cong-vien-chuc/; /dang-ky-giao-vien-gop-y/. /dang-ky-giao-vien-gop-y/. 22/12/2026: /phong-tap-giang/, /the-on-yeu-cau-can-dat/, /bai-mau-cham/, /lo-trinh-on-thi-viet/, /nang-luc-so/, /tinh-huong-su-pham/..., /khung-tra-loi-nghiep-vu/{slug}/, /yeu-cau-can-dat/
 
 /**
  * Section hợp lệ của /tai-khoan/{section}/ (Phase 10) - map slug tiếng
@@ -364,6 +364,12 @@ function cvc_register_rewrite_rules(): void {
 		'index.php?cvc_page=documents&cvc_paged=$matches[1]',
 		'top'
 	);
+	// 29/12/2026: trang đọc sách trên web (điện thoại) - template-document-read.php.
+	add_rewrite_rule(
+		'^tai-lieu/([^/]+)/doc/?$',
+		'index.php?cvc_page=document-read&cvc_document_slug=$matches[1]',
+		'top'
+	);
 	add_rewrite_rule(
 		'^tai-lieu/([^/]+)/tai-xuong/?$',
 		'index.php?cvc_page=document-download&cvc_document_slug=$matches[1]',
@@ -605,6 +611,7 @@ function cvc_template_include( string $template ): string {
 		'documents'             => 'template-documents.php',
 		'library'               => 'template-library.php',
 		'document-detail'       => 'template-document-detail.php',
+		'document-read'         => 'template-document-read.php',
 		'order-result'          => 'template-order-result.php',
 		'payment'               => 'template-payment.php',
 		'employer-landing'      => 'template-employer-landing.php',
@@ -852,6 +859,11 @@ function cvc_documents_url( int $paged = 1 ): string {
 
 function cvc_document_url( string $slug ): string {
 	return home_url( '/tai-lieu/' . rawurlencode( $slug ) . '/' );
+}
+
+/** 29/12/2026: trang đọc sách trên web (chữ tự co theo màn hình, đọc từng chương). */
+function cvc_document_read_url( string $slug ): string {
+	return home_url( '/tai-lieu/' . rawurlencode( $slug ) . '/doc/' );
 }
 
 /**
