@@ -1335,6 +1335,8 @@ get_header();
 			<?php endif; ?>
 		</div>
 
+		<?php if ( $rid > 0 && function_exists( 'cvc_ts_side_card' ) ) { cvc_ts_side_card( $rid ); } // 29/12/2026 Tủ sách kỳ thi ở cột phải ?>
+
 		<div class="rd-scard rd-m-hide">
 			<h2><span class="rd-ico is-gold" aria-hidden="true">✓</span>Điểm xác minh</h2>
 			<p class="rd-vmini <?php echo esc_attr( $vv['class'] ); ?>"><b><?php echo esc_html( $vv['label'] ); ?></b></p>
