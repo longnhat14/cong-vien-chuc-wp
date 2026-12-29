@@ -303,7 +303,7 @@ function cvc_book_side_ts( array $ts, bool $sale ): void {
 	<p class="bk-sub">Sổ tay của kỳ thi này · <?php echo (int) $n; ?> cuốn</p>
 	<ul class="bk-ts">
 		<?php foreach ( array_slice( $ts, 0, 6 ) as $b ) : ?>
-			<li><a href="<?php echo esc_url( cvc_document_url( (string) $b['slug'] ) ); ?>" data-cvc-go="rd-ts-side"><?php cvc_shelf_img( (string) ( $b['thumb'] ?? '' ), 'width="38" height="54" loading="lazy" decoding="async"' ); ?><span><small><?php echo esc_html( function_exists( 'cvc_ts_scope_label' ) ? cvc_ts_scope_label( (string) ( $b['scope'] ?? '' ) ) : '' ); ?></small><?php echo esc_html( (string) $b['title'] ); ?><em><?php echo (int) ( $b['page_count'] ?? 0 ); ?> trang<?php echo ! empty( $b['owned'] ) ? ' · Đã có' : ( $sale && ! empty( $b['quote']['final'] ) ? ' · ' . esc_html( number_format( (int) $b['quote']['final'], 0, ',', '.' ) . 'đ' ) : '' ); ?></em></span></a></li>
+			<li><a href="<?php echo esc_url( cvc_document_url( (string) $b['slug'] ) ); ?>" data-cvc-go="rd-ts-side"><?php cvc_shelf_img( (string) ( $b['thumb'] ?? '' ), 'width="38" height="54" loading="lazy" decoding="async"' ); ?><span><small><?php echo esc_html( function_exists( 'cvc_ts_scope_label' ) ? cvc_ts_scope_label( (string) ( $b['scope'] ?? '' ) ) : '' ); ?></small><b class="bk-ts-t"><?php echo esc_html( (string) $b['title'] ); ?></b><em><?php echo (int) ( $b['page_count'] ?? 0 ); ?> trang<?php echo ! empty( $b['owned'] ) ? ' · Đã có' : ( $sale && ! empty( $b['quote']['final'] ) ? ' · ' . esc_html( number_format( (int) $b['quote']['final'], 0, ',', '.' ) . 'đ' ) : '' ); ?></em></span></a></li>
 		<?php endforeach; ?>
 	</ul>
 	<a class="bk-all" href="#tu-sach"><?php echo esc_html( $n > 6 ? 'Xem đủ ' . $n . ' cuốn của kỳ thi ↓' : 'Xem tủ sách của kỳ thi ↓' ); ?></a>
@@ -311,7 +311,7 @@ function cvc_book_side_ts( array $ts, bool $sale ): void {
 	.bk-side .bk-sub{margin:4px 0 0;font-size:12.5px;font-weight:800;color:#7a5a17}
 	.bk-side .bk-ts{margin:8px 0 0;padding:0;border-top:0}
 	.bk-side .bk-ts small{display:block;font-size:10.5px;font-weight:800;color:#8a6a1f;text-transform:uppercase;letter-spacing:.03em}
-	.bk-side .bk-ts span{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+	.bk-side .bk-ts .bk-ts-t{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-weight:700}
 	.bk-side .bk-ts em{display:block;font-style:normal;font-weight:400;font-size:12px;color:#5b6470}
 	.bk-side .bk-ts + .bk-all + .bk-sub{margin-top:14px;padding-top:10px;border-top:1px dashed #e6e0d2}
 	</style>
