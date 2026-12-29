@@ -78,14 +78,21 @@ function cvc_doc_reader_render( array $doc, string $slug, bool $is_logged_in, st
 			<h2 class="cvc-gen-h"><?php echo $preview ? 'Đọc thử' : 'Đọc trực tuyến'; ?></h2>
 			<p class="cvc-rd-sub">
 				<?php
-				echo esc_html(
+				echo '<span data-only="pages">' . esc_html(
 					$preview
 						? sprintf( 'Xem %d/%d trang đầu, hiển thị đúng như bản gốc.', min( $limit, $ready ), $total )
 						: sprintf( '%d trang · hiển thị đúng như bản gốc. Chạm vào trang để phóng to.', $total )
-				);
+				) . '</span><span data-only="text">' . esc_html(
+					$preview
+						? 'Đọc thử phần đầu sách, chữ tự co theo màn hình.'
+						: 'Chữ tự co theo màn hình. Chỉnh cỡ chữ và nền ở nút Aa.'
+				) . '</span>'; // phpcs:ignore WordPress.Security.EscapeOutput
 				?>
 			</p>
 			<?php if ( ! empty( $doc['reference_label'] ) ) : ?><p class="cvc-ref-label"><b><?php echo esc_html( (string) $doc['reference_label'] ); ?></b> – không dùng thay cho quy định hiện hành.</p><?php endif; ?>
+			<?php if ( ! empty( $doc['content_html'] ) && function_exists( 'cvc_document_read_url' ) ) : // 29/12/2026: trang đọc riêng trên web (từng chương) ?>
+				<p class="cvc-rd-own"><a href="<?php echo esc_url( cvc_document_read_url( $slug ) ); ?>" target="_top"><i class="fa-solid fa-book-open-reader" aria-hidden="true"></i> Mở trang đọc trên web (từng chương, toàn màn hình) →</a></p>
+			<?php endif; ?>
 			<div class="cvc-rd-hint" hidden>
 				<span class="cvc-rd-hint-p"><b>Mẹo đọc trên điện thoại:</b> chạm đúp vào trang để phóng to, hoặc chọn <button type="button" class="cvc-rd-link" data-act="mode" data-v="text">Đọc dễ</button> để chữ tự co giãn theo màn hình.</span><span class="cvc-rd-hint-t"><b>Đang ở Đọc dễ:</b> chữ tự vừa màn hình, chỉnh cỡ chữ và nền ở nút <b>Aa</b>. Muốn xem đúng trang in, chọn <span style="white-space:nowrap"><button type="button" class="cvc-rd-link" data-act="mode" data-v="pages">Bản gốc</button>.</span></span>
 				<button type="button" class="cvc-rd-x" data-act="hint-hide" aria-label="Ẩn mẹo">&times;</button>

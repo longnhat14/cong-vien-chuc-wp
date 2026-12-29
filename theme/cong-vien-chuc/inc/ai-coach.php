@@ -107,7 +107,7 @@ function cvc_aic_render(): void {
 	if ( '' === $aic_hint && 'account' === get_query_var( 'cvc_page' ) && preg_match( '#^/tai-khoan/?(\?|$)#', (string) ( $_SERVER['REQUEST_URI'] ?? '' ) ) ) {
 		$aic_hint = 'Hỏi AI lộ trình ôn của bạn';
 	}
-	$aic_phone_hide = 'document-detail' === get_query_var( 'cvc_page' ); // đang đọc sách / tài liệu: không che trang trên điện thoại
+	$aic_phone_hide = in_array( get_query_var( 'cvc_page' ), array( 'document-detail', 'document-read' ), true ); // đang đọc sách / tài liệu: không che trang trên điện thoại
 	?>
 <div class="aic<?php echo $home ? ' is-home' : ''; ?><?php echo $aic_phone_hide ? ' is-phone-hide' : ''; ?>" id="cvcAic"<?php echo '' !== $aic_hint ? ' data-hint="' . esc_attr( $aic_hint ) . '"' : ''; ?>>
 	<button class="aic-launcher" id="aiChatLauncher" type="button" aria-expanded="false" aria-controls="aiChatPanel" aria-label="AI Coach – huấn luyện viên ôn thi">
