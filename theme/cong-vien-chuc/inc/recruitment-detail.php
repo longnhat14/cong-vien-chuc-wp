@@ -454,6 +454,11 @@ function cvc_rd_render_personal_exams( array $groups, string $focus_position = '
 	}
 	$total = array_sum( array_map( static fn ( $g ) => count( (array) ( $g['exams'] ?? array() ) ), $groups ) );
 	$set_slugs = function_exists( 'cvc_pdf_set_slugs_for_recruitment' ) ? cvc_pdf_set_slugs_for_recruitment( $recruitment_id ) : array();
+	// 29/12/2026: nút sách đọc thử cạnh tên nhóm vị trí (mọi tin có Tủ sách).
+	$pe_books = function_exists( 'cvc_ts_books' ) && $recruitment_id > 0 ? (array) ( cvc_ts_books( $recruitment_id )['books'] ?? array() ) : array();
+	if ( $pe_books && function_exists( 'cvc_ts_preview_dialog' ) ) {
+		add_action( 'wp_footer', 'cvc_ts_preview_dialog', 4 );
+	}
 	?>
 	<section class="rd-card" id="de-rieng" aria-labelledby="rd-pe-h">
 		<div class="rd-card-head"><h2 id="rd-pe-h"><span class="rd-ico" aria-hidden="true">✎</span>Đề tham khảo theo tin tuyển dụng</h2></div>
@@ -476,7 +481,12 @@ function cvc_rd_render_personal_exams( array $groups, string $focus_position = '
 				?>
 				<div class="rd-block rd-pe-group">
 					<?php if ( '' !== $label || count( $groups ) > 1 ) : ?>
-						<h3><?php echo esc_html( '' !== $label ? $label : 'Đề chung của tin' ); ?><?php if ( $is_focus ) : ?> <span class="rd-tag is-ok">Phù hợp vị trí đang xem</span><?php endif; ?></h3>
+						<h3><?php echo esc_html( '' !== $label ? $label : 'Đề chung của tin' ); ?><?php
+						if ( $pe_books && function_exists( 'cvc_ts_book_for' ) ) {
+							$pe_hay = $label . ' ' . implode( ' ', $positions );
+							echo cvc_ts_book_btn( cvc_ts_book_for( $pe_books, $pe_hay, '', 2 ) ?? cvc_ts_book_for( $pe_books, $pe_hay, '', 1 ) ); // phpcs:ignore WordPress.Security.EscapeOutput
+						}
+						?><?php if ( $is_focus ) : ?> <span class="rd-tag is-ok">Phù hợp vị trí đang xem</span><?php endif; ?></h3>
 						<?php if ( $positions ) : ?>
 							<p class="rd-muted rd-pe-pos"><?php echo esc_html( 'Áp dụng cho: ' . implode( '; ', array_slice( $positions, 0, 4 ) ) . ( count( $positions ) > 4 ? ' và ' . ( count( $positions ) - 4 ) . ' vị trí khác' : '' ) ); ?></p>
 						<?php endif; ?>

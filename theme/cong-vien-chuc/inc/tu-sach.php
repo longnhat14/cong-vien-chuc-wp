@@ -157,8 +157,11 @@ function cvc_ts_book_for( array $books, string $label, string $lv, int $round ):
 		return null;
 	}
 	$lvs   = array( 'MN' => 'mam-non', 'TH' => 'tieu-hoc', 'THCS' => 'thcs', 'THPT' => 'thpt' );
-	$lslug = $lvs[ $lv ] ?? '';
 	$hay   = ' ' . mb_strtolower( $label ) . ' ';
+	if ( '' === $lv ) { // không biết cấp học: đoán từ tên vị trí / nhóm
+		$lv = preg_match( '/mầm non|mẫu giáo|nhà trẻ/u', $hay ) ? 'MN' : ( preg_match( '/trung học cơ sở|thcs/u', $hay ) ? 'THCS' : ( preg_match( '/tiểu học/u', $hay ) ? 'TH' : ( preg_match( '/trung học phổ thông|thpt/u', $hay ) ? 'THPT' : '' ) ) );
+	}
+	$lslug = $lvs[ $lv ] ?? '';
 	$by    = array();
 	foreach ( $books as $b ) {
 		$by[ (string) ( $b['scope'] ?? '' ) ] = $b;

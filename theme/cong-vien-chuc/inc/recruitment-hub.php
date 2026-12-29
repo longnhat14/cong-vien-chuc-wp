@@ -733,6 +733,9 @@ function cvc_rd_render_hub( array $h, array $phase, int $rid, array $kw = array(
 					<?php endforeach; ?>
 					<?php if ( $h['shared'] || $h['shared_docs'] ) : ?>
 						<div class="rd-hshared">
+							<?php if ( ! $h['levels'] && function_exists( 'cvc_ts_book_for' ) && ( $rd_b1 = cvc_ts_book_for( (array) ( $GLOBALS['cvc_rd_ts_books'] ?? array() ), '', '', 1 ) ) ) : // 29/12/2026: tin vòng 1 chung mọi vị trí ?>
+								<p class="rd-hlv-h">Mọi vị trí<?php echo cvc_ts_book_btn( $rd_b1 ); // phpcs:ignore WordPress.Security.EscapeOutput ?></p>
+							<?php endif; ?>
 							<?php if ( ! empty( $h['shared_groups'] ) ) { foreach ( $h['shared_groups'] as $g ) { cvc_rd_hub_group( $g, 'r1' === $cur ? 'cur' : 'off', 'is-shared' ); } } elseif ( $h['shared'] ) { cvc_rd_hub_group( array( 'h' => count( $h['levels'] ) > 1 ? 'Dùng chung cho mọi vị trí' : 'Đề phần chung', 'items' => $h['shared'] ), 'r1' === $cur ? 'cur' : 'off', 'is-shared' ); } ?>
 							<?php cvc_rd_hub_docs( 'Văn bản Phần I dùng chung cho mọi vị trí', $h['shared_docs'] ); ?>
 						</div>
