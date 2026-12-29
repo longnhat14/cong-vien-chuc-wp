@@ -1024,8 +1024,8 @@ ul.rd-fsub .rd-fh{font-weight:700;font-style:italic}
 @media (prefers-reduced-motion:reduce){.rd .rd-tabs a{transition:none}.rd .rd-tabs a:hover{transform:none}}
 
 /* ===== 27/12/2026 (Claude) – MỘT kiểu thẻ đề trên mọi trang tin (anh Nhật chọn kiểu tin Mỹ Đức) =====
-   Mọi danh sách đề in bằng cvc_rd_exam_tile() -> .rd-etile (tên đề + số câu/phút), bộ đề đánh số in bằng
-   cvc_rd_exam_chips() -> .rd-pe-chips (ô số xanh). Không thêm kiểu thẻ đề riêng ở nơi khác. */
+   29/12/2026: MỌI danh sách đề trên trang tin in ô số xanh .rd-pe-chips (cvc_rd_exam_tiles()/cvc_rd_exam_chips()),
+   tên đề ở title của ô. .rd-etile chỉ còn ở ô chọn vị trí kiểu cũ và "Đề luyện chung". Không thêm kiểu thẻ đề riêng ở nơi khác. */
 .rd-etile{display:flex!important;flex-direction:column!important;gap:3px;padding:12px 14px!important;border:1px solid var(--line,#dde5ea)!important;border-radius:11px!important;background:#fff;color:inherit;text-decoration:none!important;min-width:0}
 .rd-etile:hover,.rd-etile:focus-visible{border-color:var(--t,#168b83)!important}
 .rd-etile b{color:var(--n3-ink,#0b2238);font-size:15px;line-height:1.35}
