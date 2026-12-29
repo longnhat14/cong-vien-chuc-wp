@@ -235,8 +235,22 @@ function cvc_book_side_items( string $ctx, array $params = array(), int $limit =
  * $o['compact'] = chỉ danh sách nhỏ (cột trái trang văn bản); $o['static'] = không dính.
  */
 function cvc_book_side( array $items, string $title = 'Sách nổi bật', string $tag = 'h2', array $o = array() ): void {
+	// 29/12/2026 (anh Nhật: "gộp chung vào mục sách ôn thi nổi bật"): $o['ts'] = dữ liệu cvc_ts_books() của tin -> đầu thẻ là sổ tay của kỳ thi này.
+	$ts   = array_values( (array) ( $o['ts']['books'] ?? array() ) );
+	$tsle = ! empty( $o['ts']['paid_mode'] );
+	if ( $ts ) {
+		$own   = array_flip( array_map( static fn ( $b ) => (string) $b['slug'], $ts ) );
+		$items = array_filter( $items, static fn ( $it ) => ! isset( $own[ (string) ( $it['slug'] ?? '' ) ] ) );
+	}
 	$items = array_values( $items );
+	if ( ! $items && ! $ts ) {
+		return;
+	}
 	if ( ! $items ) {
+		cvc_book_css();
+		echo '<div class="bk-side is-static" role="complementary" aria-label="' . esc_attr( $title ) . '"><' . ( 'h3' === $tag ? 'h3' : 'h2' ) . '>' . esc_html( $title ) . '</' . ( 'h3' === $tag ? 'h3' : 'h2' ) . '>';
+		cvc_book_side_ts( $ts, $tsle );
+		echo '</div>';
 		return;
 	}
 	cvc_book_css();
@@ -259,6 +273,10 @@ function cvc_book_side( array $items, string $title = 'Sách nổi bật', strin
 	?>
 	<div class="bk-side<?php echo ! empty( $o['static'] ) ? ' is-static' : ''; ?>" role="complementary" aria-label="<?php echo esc_attr( $title ); ?>">
 		<<?php echo $tag; // phpcs:ignore ?>><?php echo esc_html( $title ); ?></<?php echo $tag; // phpcs:ignore ?>>
+		<?php if ( $ts ) : ?>
+			<?php cvc_book_side_ts( $ts, $tsle ); ?>
+			<p class="bk-sub">Sách nổi bật khác</p>
+		<?php endif; ?>
 		<a class="bk-main" href="<?php echo esc_url( cvc_document_url( (string) $top['slug'] ) ); ?>">
 			<span class="bk-art"><?php cvc_shelf_img( (string) ( ( $top['card_side'] ?? '' ) ?: ( $top['card'] ?? $top['thumb'] ?? '' ) ), 'width="600" height="800" loading="lazy" decoding="async"' ); ?></span>
 			<span class="bk-tags" style="margin-top:8px"><?php echo cvc_book_tags( $top ); // phpcs:ignore WordPress.Security.EscapeOutput ?></span>
@@ -275,6 +293,28 @@ function cvc_book_side( array $items, string $title = 'Sách nổi bật', strin
 		<?php endif; ?>
 		<a class="bk-all" href="<?php echo esc_url( cvc_book_tu_sach_url() ); ?>">Tủ sách Công Viên Chức →</a>
 	</div>
+	<?php
+}
+
+/** Phần "Sổ tay của kỳ thi này" trong thẻ Sách ôn thi nổi bật (trang tin): tối đa 6 cuốn + nút tới khối #tu-sach. */
+function cvc_book_side_ts( array $ts, bool $sale ): void {
+	$n = count( $ts );
+	?>
+	<p class="bk-sub">Sổ tay của kỳ thi này · <?php echo (int) $n; ?> cuốn</p>
+	<ul class="bk-ts">
+		<?php foreach ( array_slice( $ts, 0, 6 ) as $b ) : ?>
+			<li><a href="<?php echo esc_url( cvc_document_url( (string) $b['slug'] ) ); ?>" data-cvc-go="rd-ts-side"><?php cvc_shelf_img( (string) ( $b['thumb'] ?? '' ), 'width="38" height="54" loading="lazy" decoding="async"' ); ?><span><small><?php echo esc_html( function_exists( 'cvc_ts_scope_label' ) ? cvc_ts_scope_label( (string) ( $b['scope'] ?? '' ) ) : '' ); ?></small><?php echo esc_html( (string) $b['title'] ); ?><em><?php echo (int) ( $b['page_count'] ?? 0 ); ?> trang<?php echo ! empty( $b['owned'] ) ? ' · Đã có' : ( $sale && ! empty( $b['quote']['final'] ) ? ' · ' . esc_html( number_format( (int) $b['quote']['final'], 0, ',', '.' ) . 'đ' ) : '' ); ?></em></span></a></li>
+		<?php endforeach; ?>
+	</ul>
+	<a class="bk-all" href="#tu-sach"><?php echo esc_html( $n > 6 ? 'Xem đủ ' . $n . ' cuốn của kỳ thi ↓' : 'Xem tủ sách của kỳ thi ↓' ); ?></a>
+	<style>
+	.bk-side .bk-sub{margin:4px 0 0;font-size:12.5px;font-weight:800;color:#7a5a17}
+	.bk-side .bk-ts{margin:8px 0 0;padding:0;border-top:0}
+	.bk-side .bk-ts small{display:block;font-size:10.5px;font-weight:800;color:#8a6a1f;text-transform:uppercase;letter-spacing:.03em}
+	.bk-side .bk-ts span{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+	.bk-side .bk-ts em{display:block;font-style:normal;font-weight:400;font-size:12px;color:#5b6470}
+	.bk-side .bk-ts + .bk-all + .bk-sub{margin-top:14px;padding-top:10px;border-top:1px dashed #e6e0d2}
+	</style>
 	<?php
 }
 

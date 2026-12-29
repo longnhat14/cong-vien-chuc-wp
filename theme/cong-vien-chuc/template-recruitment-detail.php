@@ -1335,8 +1335,6 @@ get_header();
 			<?php endif; ?>
 		</div>
 
-		<?php if ( $rid > 0 && function_exists( 'cvc_ts_side_card' ) ) { cvc_ts_side_card( $rid ); } // 29/12/2026 Tủ sách kỳ thi ở cột phải ?>
-
 		<div class="rd-scard rd-m-hide">
 			<h2><span class="rd-ico is-gold" aria-hidden="true">✓</span>Điểm xác minh</h2>
 			<p class="rd-vmini <?php echo esc_attr( $vv['class'] ); ?>"><b><?php echo esc_html( $vv['label'] ); ?></b></p>
@@ -1393,7 +1391,7 @@ get_header();
 		<?php endif; ?>
 
 		<?php // 01/11/2026: sách nổi bật cho tin này (claude/ke-hoach-sach-cam-nang-noi-bat.md). ?>
-		<?php if ( function_exists( 'cvc_book_side' ) ) { cvc_book_side( cvc_book_side_items( 'recruitment', array( 'slug' => (string) ( $recruitment['slug'] ?? '' ) ) ), 'Sách ôn thi nổi bật', 'h2', array( 'static' => true ) ); } ?>
+		<?php if ( function_exists( 'cvc_book_side' ) ) { cvc_book_side( cvc_book_side_items( 'recruitment', array( 'slug' => (string) ( $recruitment['slug'] ?? '' ) ) ), 'Sách ôn thi nổi bật', 'h2', array( 'static' => true, 'ts' => $rid > 0 && function_exists( 'cvc_ts_books' ) ? cvc_ts_books( $rid ) : array() ) ); } // 29/12/2026: gộp Tủ sách kỳ thi của tin vào đầu thẻ ?>
 		<div class="rd-scard rd-m-hide">
 			<h2><span class="rd-ico is-gold" aria-hidden="true">ⓘ</span>Gợi ý nhanh</h2>
 			<p class="rd-small rd-muted">Đừng chỉ dựa vào bản tóm tắt. Hãy kiểm tra điều kiện, thời hạn và phụ lục trong văn bản gốc trước khi chuẩn bị hồ sơ; khi có điều chỉnh, cơ quan sẽ ban hành văn bản mới.</p>

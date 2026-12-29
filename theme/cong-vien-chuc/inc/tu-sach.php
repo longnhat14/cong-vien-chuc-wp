@@ -121,47 +121,6 @@ function cvc_ts_render_block( int $rid, string $back = '' ): void {
 }
 
 /**
- * 29/12/2026 (anh Nhật: "sách theo tin tuyển dụng hiện ở sidebar bên phải nữa"): thẻ Tủ sách kỳ thi ở cột phải trang tin – tối đa 6 cuốn,
- * còn lại bấm xem ở khối #tu-sach. Ẩn trên điện thoại (khối chính đã có trong tab Tài liệu và sách). Dùng chung dữ liệu cvc_ts_books (đã cache).
- */
-function cvc_ts_side_card( int $rid ): void {
-	$d     = cvc_ts_books( $rid );
-	$books = array_values( (array) ( $d['books'] ?? array() ) );
-	if ( ! $books ) {
-		return;
-	}
-	$sale  = ! empty( $d['paid_mode'] );
-	$total = count( $books );
-	?>
-	<div class="rd-scard rd-m-hide ts-side">
-		<h2><span class="rd-ico is-gold" aria-hidden="true">▥</span>Tủ sách kỳ thi <small class="rd-muted">· <?php echo (int) $total; ?> cuốn</small></h2>
-		<p class="rd-small rd-muted">Sổ tay viết riêng cho kỳ tuyển này, theo đề cương và từng vị trí.</p>
-		<ul class="ts-side-list">
-			<?php foreach ( array_slice( $books, 0, 6 ) as $b ) : ?>
-				<li><a href="<?php echo esc_url( cvc_document_url( (string) $b['slug'] ) ); ?>" data-cvc-go="rd-ts-side">
-					<?php if ( ! empty( $b['thumb'] ) ) : ?><img src="<?php echo esc_url( (string) $b['thumb'] ); ?>" alt="" loading="lazy" width="40" height="56"><?php else : ?><span class="ts-side-cover" aria-hidden="true">SỔ<br>TAY</span><?php endif; ?>
-					<span><small><?php echo esc_html( cvc_ts_scope_label( (string) ( $b['scope'] ?? '' ) ) ); ?></small><b><?php echo esc_html( (string) $b['title'] ); ?></b><em><?php echo (int) ( $b['page_count'] ?? 0 ); ?> trang<?php echo ! empty( $b['owned'] ) ? ' · Đã có' : ( $sale && ! empty( $b['quote']['final'] ) ? ' · ' . esc_html( number_format( (int) $b['quote']['final'], 0, ',', '.' ) . 'đ' ) : '' ); ?></em></span>
-				</a></li>
-			<?php endforeach; ?>
-		</ul>
-		<a class="rd-btn is-block" href="#tu-sach"><?php echo $total > 6 ? esc_html( 'Xem đủ ' . $total . ' cuốn ↓' ) : 'Xem tủ sách ↓'; ?></a>
-		<style>
-		.ts-side-list{list-style:none;margin:8px 0 10px;padding:0;display:grid;gap:8px}
-		.ts-side-list a{display:grid;grid-template-columns:40px minmax(0,1fr);gap:10px;align-items:center;color:inherit;text-decoration:none;padding:4px;border-radius:8px}
-		.ts-side-list a:hover{background:#f6f1e4}
-		.ts-side-list a:focus-visible{outline:2px solid #123a63;outline-offset:1px}
-		.ts-side-list img,.ts-side-cover{width:40px;height:56px;border-radius:4px;object-fit:cover;box-shadow:0 2px 6px #0a1d3326}
-		.ts-side-cover{display:flex;align-items:center;justify-content:center;text-align:center;background:#0b2238;color:#e2c27c;font:800 9px/1.2 "Times New Roman",serif}
-		.ts-side-list span{display:flex;flex-direction:column;gap:1px;min-width:0}
-		.ts-side-list small{font-size:11px;font-weight:700;color:#8a6a1f;text-transform:uppercase;letter-spacing:.03em}
-		.ts-side-list b{font-size:13.5px;line-height:1.3;color:#0b2238;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-		.ts-side-list em{font-style:normal;font-size:12px;color:#55657a}
-		</style>
-	</div>
-	<?php
-}
-
-/**
  * Trang tài liệu: hộp mua cho sách Tủ sách kỳ thi (thay nút mua lẻ). Trả true nếu đã in (template bỏ hộp mua mặc định).
  */
 function cvc_ts_doc_buybox( array $doc, bool $logged_in ): bool {
