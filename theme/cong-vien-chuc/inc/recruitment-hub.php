@@ -726,7 +726,7 @@ function cvc_rd_render_hub( array $h, array $phase, int $rid, array $kw = array(
 					<?php if ( '' !== $h['pass'] ) : ?><p class="rd-muted rd-small">Điểm đạt: <?php echo esc_html( $h['pass'] ); ?></p><?php endif; ?>
 					<?php foreach ( $h['levels'] as $lv => $l ) : ?>
 						<div class="rd-hlv" data-rd-lv="<?php echo esc_attr( $lv ); ?>">
-							<p class="rd-hlv-h"><?php echo esc_html( $l['title'] ); ?></p>
+							<p class="rd-hlv-h"><?php echo esc_html( $l['title'] ); ?><?php echo function_exists( 'cvc_ts_book_for' ) ? cvc_ts_book_btn( cvc_ts_book_for( (array) ( $GLOBALS['cvc_rd_ts_books'] ?? array() ), (string) $l['title'], (string) $lv, 1 ) ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput ?></p>
 							<?php foreach ( $l['groups'] as $g ) { cvc_rd_hub_group( $g, 'r1' === $cur ? 'cur' : 'off' ); } ?>
 							<?php cvc_rd_hub_docs( 'Văn bản Phần I của cấp học', $l['docs'] ); ?>
 						</div>
@@ -784,7 +784,7 @@ function cvc_rd_render_hub( array $h, array $phase, int $rid, array $kw = array(
 					<?php endif; ?>
 					<?php foreach ( $h['r2'] as $id => $x ) : ?>
 						<div class="rd-hpos" data-rd-pos="<?php echo esc_attr( (string) $id ); ?>">
-							<p class="rd-hlv-h"><?php echo esc_html( $x['title'] ); ?></p>
+							<p class="rd-hlv-h"><?php echo esc_html( $x['title'] ); ?><?php echo function_exists( 'cvc_ts_book_for' ) ? cvc_ts_book_btn( cvc_ts_book_for( (array) ( $GLOBALS['cvc_rd_ts_books'] ?? array() ), (string) ( $x['label'] ?? '' ) . ' ' . (string) $x['title'], (string) ( $x['lv'] ?? '' ), 2 ) ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput ?></p>
 							<?php foreach ( $x['groups'] as $g ) { cvc_rd_hub_group( $g, 'r2' === $cur ? 'cur' : 'off' ); } ?>
 							<?php if ( ! $x['groups'] ) : ?><p class="rd-muted rd-small">Đề luyện vòng 2 của vị trí này <?php echo cvc_rd_cnt( 0 ); // phpcs:ignore ?></p><?php endif; ?>
 							<?php if ( '' !== $x['tp'] ) : ?>

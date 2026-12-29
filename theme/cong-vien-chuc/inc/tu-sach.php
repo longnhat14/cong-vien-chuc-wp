@@ -143,7 +143,7 @@ const CVC_TS_KW = array(
 	'thcs-hoa-cong-nghe-tin'     => array( 'hóa học', 'hoá học', 'công nghệ', 'tin học' ),
 	'thcs-am-nhac-mi-thuat'      => array( 'âm nhạc', 'mĩ thuật', 'mỹ thuật' ),
 	'thcs-am-nhac-mi-thuat-gdtc' => array( 'âm nhạc', 'mĩ thuật', 'mỹ thuật', 'thể chất' ),
-	'qlda'                       => array( 'quản lý dự án', 'dự án', 'dịch vụ công ích' ),
+	'qlda'                       => array( 'quản lý dự án', 'dự án', 'dịch vụ công ích', 'thẩm kế', 'thẩm định', 'giám sát', 'kỹ thuật', 'xây dựng' ),
 	'ptqd'                       => array( 'quỹ đất' ),
 	'khdt'                       => array( 'kế hoạch', 'đầu tư' ),
 	'bttdc'                      => array( 'bồi thường', 'tái định cư', 'kiểm đếm', 'giải phóng mặt bằng' ),
@@ -176,7 +176,7 @@ function cvc_ts_book_for( array $books, string $label, string $lv, int $round ):
 		if ( preg_match( '/^(mam-non|tieu-hoc|thcs|thpt)-/', (string) $scope, $m ) && $m[1] !== $lslug ) {
 			continue;
 		}
-		foreach ( CVC_TS_KW[ $scope ] ?? array() as $kw ) {
+		foreach ( CVC_TS_KW[ $scope ] ?? cvc_ts_label_kw( (string) $scope ) as $kw ) {
 			if ( false !== mb_strpos( $hay, $kw ) && mb_strlen( $kw ) > $bl ) {
 				$best = $b;
 				$bl   = mb_strlen( $kw );
@@ -190,6 +190,20 @@ function cvc_ts_book_for( array $books, string $label, string $lv, int $round ):
 		return $by[ $lslug ];
 	}
 	return $by['vong-2'] ?? null;
+}
+
+/** Phạm vi mới chưa có trong CVC_TS_KW: lấy từ khóa từ nhãn phạm vi (vd "Âm nhạc, Mĩ thuật THCS" -> âm nhạc, mĩ thuật). */
+function cvc_ts_label_kw( string $scope ): array {
+	$l = mb_strtolower( cvc_ts_scope_label( $scope ) );
+	$l = (string) preg_replace( '/\b(thcs|thpt|tiểu học|mầm non|giáo viên|mọi vị trí|vòng \d)\b/u', ' ', $l );
+	$out = array();
+	foreach ( preg_split( '/\s*(?:,|;|\/| và |–|-)\s*/u', $l ) as $w ) {
+		$w = trim( $w );
+		if ( mb_strlen( $w ) >= 4 ) {
+			$out[] = $w;
+		}
+	}
+	return $out;
 }
 
 /** Nút sách nhỏ cuối tiêu đề hàng vị trí – mở hộp đọc thử (cvc_ts_preview_dialog). */
