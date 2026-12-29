@@ -231,7 +231,13 @@ function cvc_ts_preview_dialog(): void {
 		<iframe title="Đọc thử sổ tay" src="about:blank"></iframe>
 	</dialog>
 	<style>
-	.rd-ebook{display:inline-grid;place-items:center;width:28px;height:28px;margin-left:4px;border-radius:8px;border:1px solid #e2c27c;background:#fff7e6;color:#8a5a12;vertical-align:middle;text-decoration:none;font-size:13px}
+	.rd-ebook{display:inline-grid;place-items:center;flex:none;width:26px;height:26px;margin-left:6px;border-radius:7px;border:1px solid #e2c27c;background:#fff7e6;color:#8a5a12;vertical-align:middle;text-decoration:none;font-size:12.5px;line-height:1}
+	/* 29/12/2026 (anh Nhật): biểu tượng sách nằm ngay sau tên vị trí, không bị đẩy ra cuối hàng; nút Tập giảng vẫn ở bên phải. */
+	.rd-r2all .rd-r2all-h{justify-content:flex-start;flex-wrap:wrap}
+	.rd-r2all .rd-r2all-h .rd-ebook{margin-left:0}
+	.rd-r2all .rd-r2all-h .rd-r2all-tp{margin-left:auto}
+	.rd-eset-t{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+	.rd-eset-t .rd-ebook{margin-left:0}
 	.rd-ebook:hover{background:#f6e3bd}
 	.rd-ebook:focus-visible{outline:2px solid #123a63;outline-offset:2px}
 	.rd-ebook-dlg{width:min(980px,96vw);height:min(92vh,1100px);max-height:92vh;padding:0;border:0;border-radius:14px;overflow:hidden;box-shadow:0 24px 70px rgba(8,25,44,.35)}

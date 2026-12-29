@@ -246,7 +246,7 @@ function cvc_rd_render_essay_syllabus( array $plan, array $recruitment ): void {
 								ksort( $grp['sets'] );
 								$es_name = str_starts_with( (string) ( $es['target_title'] ?? '' ), 'Dạy các môn' ) ? 'Các môn văn hóa (cơ bản)' : (string) preg_replace( '/^Môn\s+/u', '', (string) ( $es['target_title'] ?? '' ) );
 								?>
-								<div class="rd-eset"><a href="<?php echo esc_url( cvc_essay_set_url( (string) $es['slug'] ) ); ?>"><b><?php echo esc_html( $es_name ); ?></b><small>Đề + dàn ý + biểu điểm</small></a><?php echo $es_books && function_exists( 'cvc_ts_book_for' ) ? cvc_ts_book_btn( cvc_ts_book_for( $es_books, (string) ( $es['target_title'] ?? '' ) . ' ' . (string) ( $es['position_label'] ?? '' ), (string) $lv, 2 ) ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput ?>
+								<div class="rd-eset"><div class="rd-eset-t"><a href="<?php echo esc_url( cvc_essay_set_url( (string) $es['slug'] ) ); ?>"><b><?php echo esc_html( $es_name ); ?></b><small>Đề + dàn ý + biểu điểm</small></a><?php echo $es_books && function_exists( 'cvc_ts_book_for' ) ? cvc_ts_book_btn( cvc_ts_book_for( $es_books, (string) ( $es['target_title'] ?? '' ) . ' ' . (string) ( $es['position_label'] ?? '' ), (string) $lv, 2 ) ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput ?></div>
 									<?php
 									$es_chips = array();
 									foreach ( $grp['sets'] as $v => $x ) {
