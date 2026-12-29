@@ -224,6 +224,13 @@ function cvc_rd_render_essay_syllabus( array $plan, array $recruitment ): void {
 				$es_cnt++;
 			}
 			?>
+			<?php
+			// 29/12/2026: nút sách đọc thử cạnh tên từng vị trí (tin thi viết tự luận).
+			$es_books = function_exists( 'cvc_ts_books' ) ? (array) ( cvc_ts_books( (int) ( $recruitment['id'] ?? 0 ) )['books'] ?? array() ) : array();
+			if ( $es_books && function_exists( 'cvc_ts_preview_dialog' ) ) {
+				add_action( 'wp_footer', 'cvc_ts_preview_dialog', 4 );
+			}
+			?>
 			<?php if ( $esets ) : ?>
 				<div class="rd-block rd-esets" id="de-tu-luan-mau">
 					<h3>Đề thi thử tự luận của tất cả vị trí (<?php echo (int) $es_cnt; ?> đề)</h3>
@@ -239,7 +246,7 @@ function cvc_rd_render_essay_syllabus( array $plan, array $recruitment ): void {
 								ksort( $grp['sets'] );
 								$es_name = str_starts_with( (string) ( $es['target_title'] ?? '' ), 'Dạy các môn' ) ? 'Các môn văn hóa (cơ bản)' : (string) preg_replace( '/^Môn\s+/u', '', (string) ( $es['target_title'] ?? '' ) );
 								?>
-								<div class="rd-eset"><a href="<?php echo esc_url( cvc_essay_set_url( (string) $es['slug'] ) ); ?>"><b><?php echo esc_html( $es_name ); ?></b><small>Đề + dàn ý + biểu điểm</small></a>
+								<div class="rd-eset"><a href="<?php echo esc_url( cvc_essay_set_url( (string) $es['slug'] ) ); ?>"><b><?php echo esc_html( $es_name ); ?></b><small>Đề + dàn ý + biểu điểm</small></a><?php echo $es_books && function_exists( 'cvc_ts_book_for' ) ? cvc_ts_book_btn( cvc_ts_book_for( $es_books, (string) ( $es['target_title'] ?? '' ) . ' ' . (string) ( $es['position_label'] ?? '' ), (string) $lv, 2 ) ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput ?>
 									<?php
 									$es_chips = array();
 									foreach ( $grp['sets'] as $v => $x ) {
