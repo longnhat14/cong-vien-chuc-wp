@@ -572,7 +572,7 @@ function cvc_rd_render_personal_exams( array $groups, string $focus_position = '
 			if ( ! empty( $lang['exams'] ) ) :
 				?>
 				<div class="rd-block rd-pe-group rd-pe-lang" id="phan-ii-ngoai-ngu">
-					<h3>Phần II – <?php echo esc_html( (string) ( $lang['label'] ?? 'Ngoại ngữ' ) ); ?> <small class="rd-muted"><?php echo esc_html( count( array_filter( (array) $lang['exams'], static fn ( $e ) => is_array( $e ) && ! empty( $e['slug'] ) ) ) . ' đề · ' ); ?><?php echo (int) ( $lang['count'] ?? 30 ); ?> câu · <?php echo (int) ( $lang['minutes'] ?? 30 ); ?> phút · dùng chung mọi vị trí</small></h3>
+					<h3>Phần II – <?php echo esc_html( (string) ( $lang['label'] ?? 'Ngoại ngữ' ) ); ?> <small class="rd-muted"><?php echo esc_html( count( array_filter( (array) $lang['exams'], static fn ( $e ) => is_array( $e ) && ! empty( $e['slug'] ) ) ) . ' đề · ' ); ?><?php echo (int) ( $lang['count'] ?? 30 ); ?> câu · <?php echo (int) ( $lang['minutes'] ?? 30 ); ?> phút · dùng chung mọi vị trí</small><?php echo function_exists( 'cvc_lang_book_btns' ) ? cvc_lang_book_btns( (string) ( $lang['label'] ?? '' ) . ' | ' . implode( ' | ', array_map( static fn ( $e ) => (string) ( $e['title'] ?? '' ), array_filter( (array) $lang['exams'], 'is_array' ) ) ) ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput -- 30/12/2026: sách tiếng Anh đúng bậc ?></h3>
 					<?php if ( $lang_exempt ) : ?>
 						<div class="rd-pe-exempt" data-rd-exempt>
 							<p><b>Bạn có được miễn Phần II không?</b> Tick nếu bạn có một trong các văn bằng, chứng chỉ sau (theo thông báo):</p>

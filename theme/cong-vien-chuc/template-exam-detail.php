@@ -400,6 +400,8 @@ get_header();
 							</div>
 						<?php endif; ?>
 
+						<?php if ( function_exists( 'cvc_lang_book_card' ) ) { cvc_lang_book_card( (string) ( $exam['title'] ?? '' ) . ' | ' . str_replace( '-', ' ', (string) ( $exam['slug'] ?? '' ) ) ); } // 30/12/2026 (anh Nhật): đề tiếng Anh -> sách trắc nghiệm đúng bậc ?>
+
 						<div class="dz-card xd-specs">
 							<h3 class="dz-sideh2">Thông số đề thi</h3>
 							<dl>

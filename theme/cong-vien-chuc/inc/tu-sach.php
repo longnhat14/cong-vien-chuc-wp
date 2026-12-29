@@ -218,6 +218,79 @@ function cvc_ts_book_btn( ?array $b ): string {
 	return ' <a class="rd-ebook" href="' . esc_url( $url ) . '" data-ebook="' . esc_url( add_query_arg( 'doc-thu', '1', $url ) ) . '" data-ebook-t="' . esc_attr( (string) $b['title'] ) . '" title="' . esc_attr( 'Đọc thử sổ tay: ' . (string) $b['title'] ) . '" aria-label="' . esc_attr( 'Đọc thử sổ tay của vị trí: ' . (string) $b['title'] ) . '"><i class="fa-solid fa-book-open" aria-hidden="true"></i></a>';
 }
 
+/**
+ * 30/12/2026 (anh Nhật: "biểu tượng sách gắn vào vị trí cần thiết"): sách trắc nghiệm tiếng Anh dùng chung mọi tin
+ * (không thuộc tin nào) – biểu tượng ở hàng / tiêu đề Phần II ngoại ngữ đúng bậc và thẻ bên trang đề tiếng Anh.
+ */
+const CVC_LANG_BOOKS = array(
+	'A2' => array( 'slug' => '800-cau-hoi-trac-nghiem-tieng-anh-vien-chuc-a2-nam-2027-kem-dap-an', 'title' => '800+ câu hỏi trắc nghiệm tiếng Anh viên chức A2 năm 2027 kèm đáp án', 'level' => 'A2' ),
+	'B1' => array( 'slug' => '600-cau-hoi-trac-nghiem-tieng-anh-vien-chuc-b1-nam-2027-kem-dap-an', 'title' => '600+ câu hỏi trắc nghiệm tiếng Anh viên chức B1 năm 2027 kèm đáp án', 'level' => 'B1' ),
+);
+
+/** Sách tiếng Anh hợp với nhãn ngoại ngữ ("Tiếng Anh Bậc 2 (A2)", "… hoặc Tiếng Trung Bậc 3"…): xét từng vế, chỉ vế tiếng Anh. */
+function cvc_lang_books_for( string $hay ): array {
+	$out = array();
+	$en  = false; // vế không ghi ngôn ngữ ("Tiếng Anh A2, B1") theo ngôn ngữ của vế trước
+	foreach ( preg_split( '/\s+hoặc\s+|[,;|]|\s+\/\s+/u', mb_strtolower( $hay ) ) as $seg ) {
+		if ( preg_match( '/ti[eế]ng anh|english/u', $seg ) ) { // cả slug đề không dấu (tieng anh bac 2 a2)
+			$en = true;
+		} elseif ( preg_match( '/ti[eế]ng (trung|ph[aá]p|nga|nh[aậ]t|h[aà]n|[dđ][uứ]c)|chinese|french/u', $seg ) ) {
+			$en = false;
+		}
+		if ( ! $en ) {
+			continue;
+		}
+		if ( preg_match( '/\ba2\b|b[aậ]c\s*2\b/u', $seg ) ) {
+			$out['A2'] = CVC_LANG_BOOKS['A2'];
+		}
+		if ( preg_match( '/\bb1\b|b[aậ]c\s*3\b/u', $seg ) ) {
+			$out['B1'] = CVC_LANG_BOOKS['B1'];
+		}
+	}
+	return array_values( $out );
+}
+
+/** Nhãn một nhóm đề (tiêu đề + tên từng đề + slug không dấu) để xét bậc tiếng Anh. */
+function cvc_lang_group_hay( array $g ): string {
+	$parts = array( (string) ( $g['h'] ?? '' ) );
+	foreach ( (array) ( $g['items'] ?? array() ) as $it ) {
+		if ( is_array( $it ) ) {
+			$parts[] = (string) ( $it['t'] ?? '' );
+			$parts[] = str_replace( '-', ' ', (string) ( $it['k'] ?? '' ) );
+		}
+	}
+	return implode( ' | ', $parts );
+}
+
+/** Biểu tượng sách (mở hộp đọc thử) cho mỗi sách tiếng Anh hợp nhãn; tự gắn hộp đọc thử vào chân trang. */
+function cvc_lang_book_btns( string $hay ): string {
+	$html = '';
+	foreach ( cvc_lang_books_for( $hay ) as $b ) {
+		$url   = cvc_document_url( (string) $b['slug'] );
+		$html .= ' <a class="rd-ebook is-lang" href="' . esc_url( $url ) . '" data-ebook="' . esc_url( add_query_arg( 'doc-thu', '1', $url ) ) . '" data-ebook-t="' . esc_attr( (string) $b['title'] ) . '" title="' . esc_attr( 'Đọc thử sách: ' . (string) $b['title'] ) . '" aria-label="' . esc_attr( 'Đọc thử sách trắc nghiệm tiếng Anh ' . (string) $b['level'] ) . '"><i class="fa-solid fa-book-open" aria-hidden="true"></i></a>';
+	}
+	if ( '' !== $html ) {
+		add_action( 'wp_footer', 'cvc_ts_preview_dialog', 4 );
+	}
+	return $html;
+}
+
+/** Thẻ cột bên trang đề tiếng Anh: sách trắc nghiệm đúng bậc (đọc thử + mở trang sách). */
+function cvc_lang_book_card( string $hay ): void {
+	$books = cvc_lang_books_for( $hay );
+	if ( ! $books ) {
+		return;
+	}
+	add_action( 'wp_footer', 'cvc_ts_preview_dialog', 4 );
+	echo '<div class="dz-card xd-lbook"><h3 class="dz-sideh2">Sách ôn phần tiếng Anh</h3>';
+	foreach ( $books as $b ) {
+		$url = cvc_document_url( (string) $b['slug'] );
+		echo '<p class="xd-lbook-t"><a href="' . esc_url( $url ) . '">' . esc_html( (string) $b['title'] ) . '</a></p>';
+		echo '<p class="xd-lbook-a"><a class="rd-ebook is-lang" href="' . esc_url( $url ) . '" data-ebook="' . esc_url( add_query_arg( 'doc-thu', '1', $url ) ) . '" data-ebook-t="' . esc_attr( (string) $b['title'] ) . '" aria-label="' . esc_attr( 'Đọc thử sách ' . (string) $b['level'] ) . '"><i class="fa-solid fa-book-open" aria-hidden="true"></i></a> <a href="' . esc_url( $url ) . '">Đọc thử, xem mục lục →</a></p>';
+	}
+	echo '<style>.xd-lbook-t{margin:6px 0 4px;font-weight:700;line-height:1.35}.xd-lbook-a{display:flex;align-items:center;gap:8px;margin:0 0 6px;font-size:14px}.xd-lbook-a .rd-ebook{margin-left:0}</style></div>';
+}
+
 /** Hộp đọc thử (1 lần / trang): iframe trang sách ở chế độ nhúng ?doc-thu=1. */
 function cvc_ts_preview_dialog(): void {
 	static $done = false;

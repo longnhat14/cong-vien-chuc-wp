@@ -437,7 +437,9 @@ function cvc_rd_hub_group( array $g, string $tone, string $extra_class = '' ): v
 	// 29/12/2026 (anh Nhật: "phải đồng nhất", mọi tin): mọi nhóm đề in ô số chung cvc_rd_exam_chips() như "Ôn phủ toàn bộ luật vòng 1";
 	// tên đề + số câu/phút ở title của ô. Đề trong phòng thi viết (cần Vé) -> ô viền vàng is-lock.
 	$items = array_values( (array) $g['items'] );
-	echo '<div class="rd-hg' . esc_attr( '' !== $extra_class ? ' ' . $extra_class : '' ) . '"><p class="rd-hg-h">' . esc_html( (string) $g['h'] ) . ' ' . cvc_rd_cnt( count( $items ), $tone ) . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput
+	// 30/12/2026 (anh Nhật): hàng Phần II tiếng Anh -> biểu tượng sách trắc nghiệm tiếng Anh đúng bậc (A2 / B1).
+	$lbk = 0 === mb_strpos( (string) $g['h'], 'Phần II' ) && function_exists( 'cvc_lang_book_btns' ) ? cvc_lang_book_btns( cvc_lang_group_hay( $g ) ) : '';
+	echo '<div class="rd-hg' . esc_attr( '' !== $extra_class ? ' ' . $extra_class : '' ) . '"><p class="rd-hg-h">' . esc_html( (string) $g['h'] ) . ' ' . cvc_rd_cnt( count( $items ), $tone ) . $lbk . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput
 	echo cvc_rd_exam_chips( // phpcs:ignore WordPress.Security.EscapeOutput
 		array_map(
 			static fn ( $it ) => array(
@@ -572,7 +574,8 @@ function cvc_rd_r1_overview( array $h, array $lv_name, bool $cur ): void {
 			if ( ! $c ) {
 				continue;
 			}
-			echo '<div class="rd-r2all-row"><p class="rd-r2all-h"><span class="rd-r1all-t">' . esc_html( (string) $g['h'] ) . ' <small>' . count( $c ) . ' đề</small></span></p>' . cvc_rd_exam_chips( $c ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput
+			$lbk = 0 === mb_strpos( (string) $g['h'], 'Phần II' ) && function_exists( 'cvc_lang_book_btns' ) ? cvc_lang_book_btns( cvc_lang_group_hay( $g ) ) : ''; // 30/12/2026: sách tiếng Anh đúng bậc
+			echo '<div class="rd-r2all-row"><p class="rd-r2all-h"><span class="rd-r1all-t">' . esc_html( (string) $g['h'] ) . ' <small>' . count( $c ) . ' đề</small></span>' . $lbk . '</p>' . cvc_rd_exam_chips( $c ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput
 		}
 	}
 	$shared = $chips( (array) ( $h['shared'] ?? array() ) );

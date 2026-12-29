@@ -558,7 +558,7 @@ function cvc_rd_render_official_syllabus( array $plan, array $recruitment ): voi
 						<p class="rd-small rd-muted"><?php echo esc_html( 'Theo danh mục: ' . trim( (string) ( $lang['name'] ?? '' ) . ' ' . (string) ( $lang['level'] ?? '' ) ) . ( $alts ? '; ' . implode( '; ', array_map( static fn ( $a ) => trim( (string) $a['name'] . ' ' . (string) $a['level'] ), $alts ) ) : '' ) . '.' ); ?></p>
 						<?php foreach ( $banks as $bk ) : ?>
 							<div class="rd-syl-bank">
-								<h4><?php echo esc_html( (string) ( $bk['label'] ?? '' ) ); ?><?php if ( ! empty( $bk['scope'] ) ) : ?> <small class="rd-muted"><?php echo esc_html( '– cấp ' . implode( ', ', (array) $bk['scope'] ) ); ?></small><?php endif; ?></h4>
+								<h4><?php echo esc_html( (string) ( $bk['label'] ?? '' ) ); ?><?php if ( ! empty( $bk['scope'] ) ) : ?> <small class="rd-muted"><?php echo esc_html( '– cấp ' . implode( ', ', (array) $bk['scope'] ) ); ?></small><?php endif; ?><?php echo function_exists( 'cvc_lang_book_btns' ) ? cvc_lang_book_btns( (string) ( $bk['label'] ?? '' ) ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput -- 30/12/2026: sách tiếng Anh đúng bậc ?></h4>
 								<?php if ( ! empty( $bk['exams'] ) ) : ?>
 									<p class="rd-pe-sub"><small><?php echo esc_html( cvc_rd_exam_count_line( (array) $bk['exams'] ) ); ?></small></p>
 									<?php echo cvc_rd_exam_tiles( (array) $bk['exams'], '', static fn ( $e ) => (string) preg_replace( '/^Đề thi thử Phần II – |\s·\s[^·]*$/u', '', (string) ( $e['title'] ?? '' ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
@@ -568,7 +568,7 @@ function cvc_rd_render_official_syllabus( array $plan, array $recruitment ): voi
 							</div>
 						<?php endforeach; ?>
 					<?php else : ?>
-					<h3>Phần II – <?php echo esc_html( (string) ( $lang['name'] ?? 'Ngoại ngữ' ) ); ?> <?php if ( preg_match( '/A2|Bậc 2/u', (string) ( $lang['level'] ?? '' ) ) ) : ?><span class="rd-tag is-ok">Bậc 2 (A2)</span><?php endif; ?></h3>
+					<h3>Phần II – <?php echo esc_html( (string) ( $lang['name'] ?? 'Ngoại ngữ' ) ); ?> <?php if ( preg_match( '/A2|Bậc 2/u', (string) ( $lang['level'] ?? '' ) ) ) : ?><span class="rd-tag is-ok">Bậc 2 (A2)</span><?php endif; ?><?php echo function_exists( 'cvc_lang_book_btns' ) ? cvc_lang_book_btns( (string) ( $lang['name'] ?? '' ) . ' ' . (string) ( $lang['level'] ?? '' ) . ' | ' . implode( ' | ', array_map( static fn ( $e ) => (string) ( $e['title'] ?? '' ), array_filter( (array) $exams2, 'is_array' ) ) ) ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput -- 30/12/2026 ?></h3>
 						<?php if ( $exams2 ) : ?>
 							<p class="rd-pe-sub"><small><?php echo esc_html( cvc_rd_exam_count_line( (array) $exams2 ) ); ?></small></p>
 							<?php echo cvc_rd_exam_tiles( (array) $exams2, '', static fn ( $e ) => (string) preg_replace( '/\s·\s[^·]*$/u', '', (string) ( $e['title'] ?? '' ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput -- 27/12/2026: ô đề chung ?>
