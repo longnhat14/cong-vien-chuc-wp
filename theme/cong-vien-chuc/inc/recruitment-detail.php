@@ -367,12 +367,15 @@ function cvc_rd_exam_tiles( array $exams, string $extra_class = '', ?callable $l
 
 /**
  * Ô số đề: $items = [ ['u' => url, 't' => tên đầy đủ (title + aria-label), 'n' => số, 'attr' => thuộc tính thêm] ].
- * Số thiếu (0) hoặc trùng trong cùng hàng -> đánh lại 1, 2, 3… theo thứ tự.
+ * Số thiếu (0) hoặc trùng trong cùng hàng -> đánh lại 1, 2, 3… theo thứ tự; đủ số thì xếp tăng dần theo số đề.
  */
 function cvc_rd_exam_chips( array $items, string $extra_class = '' ): string {
 	$items = array_values( $items );
 	$nums  = array_map( static fn ( $it ) => (int) ( $it['n'] ?? 0 ), $items );
 	$renum = in_array( 0, $nums, true ) || count( array_unique( $nums ) ) !== count( $nums );
+	if ( ! $renum ) { // API có thể trả 1, 10, 2, 3… (xếp theo chữ) -> xếp lại theo số đề.
+		array_multisort( $nums, SORT_NUMERIC, $items );
+	}
 	$out   = '';
 	foreach ( $items as $i => $it ) {
 		$n    = $renum ? $i + 1 : $nums[ $i ];
