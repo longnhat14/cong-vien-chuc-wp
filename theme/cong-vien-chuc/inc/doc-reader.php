@@ -87,7 +87,7 @@ function cvc_doc_reader_render( array $doc, string $slug, bool $is_logged_in, st
 			</p>
 			<?php if ( ! empty( $doc['reference_label'] ) ) : ?><p class="cvc-ref-label"><b><?php echo esc_html( (string) $doc['reference_label'] ); ?></b> – không dùng thay cho quy định hiện hành.</p><?php endif; ?>
 			<div class="cvc-rd-hint" hidden>
-				<span><b>Mẹo đọc trên điện thoại:</b> chạm đúp vào trang để phóng to, hoặc chọn <button type="button" class="cvc-rd-link" data-act="mode" data-v="text">Đọc dễ</button> để chữ tự co giãn theo màn hình.</span>
+				<span class="cvc-rd-hint-p"><b>Mẹo đọc trên điện thoại:</b> chạm đúp vào trang để phóng to, hoặc chọn <button type="button" class="cvc-rd-link" data-act="mode" data-v="text">Đọc dễ</button> để chữ tự co giãn theo màn hình.</span><span class="cvc-rd-hint-t"><b>Đang ở Đọc dễ:</b> chữ tự vừa màn hình, chỉnh cỡ chữ và nền ở nút <b>Aa</b>. Muốn xem đúng trang in, chọn <button type="button" class="cvc-rd-link" data-act="mode" data-v="pages">Bản gốc</button>.</span>
 				<button type="button" class="cvc-rd-x" data-act="hint-hide" aria-label="Ẩn mẹo">&times;</button>
 			</div>
 			<div class="cvc-rd-resume" hidden>
@@ -108,6 +108,7 @@ function cvc_doc_reader_render( array $doc, string $slug, bool $is_logged_in, st
 				<label class="cvc-rd-num"><span class="sr-only">Trang</span><input type="number" min="1" max="<?php echo (int) $total; ?>" value="1" inputmode="numeric" id="cvc-rd-page" aria-label="Đi tới trang"><span>/ <?php echo (int) $total; ?></span></label>
 				<button type="button" class="cvc-rd-ic" data-act="next" aria-label="Trang sau"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
 			</div>
+			<button type="button" class="cvc-rd-ic cvc-rd-aa" data-act="panel" data-v="type" data-only="text" aria-expanded="false" aria-label="Cỡ chữ, nền, kiểu chữ" title="Cỡ chữ, nền">Aa</button>
 			<button type="button" class="cvc-rd-ic cvc-rd-more" data-act="more" aria-expanded="false" aria-label="Công cụ đọc khác" title="Công cụ"><i class="fa-solid fa-ellipsis" aria-hidden="true"></i></button>
 			<div class="cvc-rd-tools">
 				<?php if ( count( $toc ) >= 2 ) : ?><button type="button" class="cvc-rd-ic" data-act="panel" data-v="toc" aria-expanded="false" title="Mục lục" aria-label="Mục lục"><i class="fa-solid fa-list-ul" aria-hidden="true"></i><span>Mục lục</span></button><?php endif; ?>
@@ -120,6 +121,7 @@ function cvc_doc_reader_render( array $doc, string $slug, bool $is_logged_in, st
 			</div>
 			<input type="range" class="cvc-rd-range" data-only="pages" min="1" max="<?php echo (int) max( 1, $ready ); ?>" value="1" aria-label="Kéo để chuyển trang" id="cvc-rd-range">
 		</div>
+		<div class="cvc-rd-prog" aria-hidden="true"><i></i></div>
 
 		<?php if ( count( $toc ) >= 2 ) : ?>
 			<nav class="cvc-rd-panel cvc-rd-toc" data-panel="toc" aria-label="Mục lục tài liệu" hidden>

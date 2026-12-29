@@ -105,20 +105,24 @@
 			if (found) { setCur(found); }
 		}
 	}
-	// Điện thoại: cuộn xuống thì thu thanh công cụ, cuộn lên thì hiện lại (dành chỗ cho trang sách).
-	var lastY = window.pageYOffset;
-	function tuck() {
-		var y = isFull() ? root.scrollTop : window.pageYOffset;
-		var narrow = window.innerWidth <= 700;
-		var busy = bar.classList.contains('is-more') || qa('.cvc-rd-panel').some(function (p) { return !p.hidden; });
-		if (!narrow || busy) {
-			bar.classList.remove('is-tucked');
-		} else if (y > lastY + 6 && root.getBoundingClientRect().top < 0) {
-			bar.classList.add('is-tucked');
-		} else if (y < lastY - 6) {
-			bar.classList.remove('is-tucked');
+	// 29/12/2026 (anh Nhật): thanh "Bản gốc / Đọc dễ" luôn hiện trên điện thoại - không thu khi cuộn nữa.
+	var prog = q('.cvc-rd-prog i');
+	function progress() {
+		if (!prog) { return; }
+		var pct = 0;
+		if (mode() === 'text') {
+			var r = textView.getBoundingClientRect();
+			var top = isFull() ? root.getBoundingClientRect().top + bar.offsetHeight : topOffset();
+			var span = r.height - (window.innerHeight - top);
+			pct = span > 0 ? (top - r.top) / span : (r.top < top ? 1 : 0);
+		} else {
+			pct = (cur - 1) / Math.max(1, (cfg.preview ? Math.min(ready, cfg.limit || ready) : total) - 1);
 		}
-		lastY = y;
+		prog.style.width = (Math.max(0, Math.min(1, pct)) * 100).toFixed(1) + '%';
+	}
+	function tuck() {
+		bar.classList.remove('is-tucked');
+		progress();
 	}
 	function onScroll() { if (!ticking) { ticking = true; window.requestAnimationFrame(function () { detect(); tuck(); }); } }
 	window.addEventListener('scroll', onScroll, { passive: true });
@@ -157,13 +161,15 @@
 	})();
 
 	/* ---------- Chế độ ---------- */
-	function setMode(m, quiet) {
+	function setMode(m, quiet, auto) {
 		if (m === mode()) { return; }
 		var keep = cur;
 		root.setAttribute('data-mode', m);
 		qa('[data-act="mode"]', q('.cvc-rd-seg')).forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-v') === m ? 'true' : 'false'); });
-		prefs.mode = m;
-		store.set('cvc-rd-prefs', prefs);
+		if (!auto) { // auto = mặc định theo màn hình (điện thoại), không ghi đè lựa chọn của người đọc
+			prefs.mode = m;
+			store.set('cvc-rd-prefs', prefs);
+		}
 		closePanels(true);
 		if (!quiet) {
 			if (m === 'text') {
@@ -467,6 +473,13 @@
 	setDim.ready = true;
 	if (prefs.dim || prefs.bg === 'dark') { setDim(true); }
 	if (prefs.spread && wide()) { pagesView.classList.add('is-spread'); q('[data-act="spread"]').setAttribute('aria-pressed', 'true'); }
-	if (prefs.mode === 'text') { setMode('text', true); }
+	// 29/12/2026 (anh Nhật): điện thoại mặc định "Đọc dễ" (chữ tự vừa màn hình) khi sách có bản chữ; người đọc đã chọn thì giữ lựa chọn.
+	var hasText = textView && textView.textContent.replace(/\s+/g, '').length > 300;
+	if (prefs.mode === 'text' && hasText) { setMode('text', true); } else if (!prefs.mode && hasText && window.innerWidth <= 700) { setMode('text', true, true); }
+	// Điện thoại: đang đọc thì ẩn nút "Góp ý" nổi (che chữ); ra khỏi vùng đọc thì hiện lại.
+	if ('IntersectionObserver' in window) {
+		new IntersectionObserver(function (es) { document.documentElement.classList.toggle('cvc-reading', es[0].isIntersecting); }, { rootMargin: '-30% 0px -30% 0px' }).observe(root);
+	}
 	detect();
+	progress();
 })();

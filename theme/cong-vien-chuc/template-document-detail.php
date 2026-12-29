@@ -157,7 +157,7 @@ if ( ! empty( $_GET['doc-thu'] ) && ! empty( $doc['reader']['pages'] ) && functi
 	?>
 <!doctype html>
 <html <?php language_attributes(); ?>>
-<head><meta charset="<?php bloginfo( 'charset' ); ?>"><meta name="viewport" content="width=device-width, initial-scale=1"><?php wp_head(); ?>
+<head><meta charset="<?php bloginfo( 'charset' ); ?>"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"><?php wp_head(); ?>
 <style>html,body{margin:0;background:#f4f1ea}body.cvc-embed>:not(main):not([class*="cvc-rd"]):not(script):not(style):not(link){display:none!important}body.cvc-embed main{padding:10px}.cvc-embed-cta{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:12px 0 4px}.cvc-embed-cta a{display:inline-block;background:#123a63;color:#fff;font-weight:700;border-radius:999px;padding:8px 18px;text-decoration:none}</style>
 </head>
 <body class="cvc-embed">

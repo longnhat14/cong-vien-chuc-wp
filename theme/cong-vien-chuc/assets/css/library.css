@@ -369,3 +369,17 @@ html.cvc-rd-lock,html.cvc-rd-lock body{overflow:hidden}
 .lb-nav-item.is-books .lb-nav-ic{background:linear-gradient(150deg,#163a60,#0b2039);color:#f0cf91}
 .lb-nav-item.is-books.is-on{background:var(--lb-navy);border-color:var(--lb-navy)}
 .lb-nav.is-cards .lb-nav-item.is-books{border-width:2px;background:linear-gradient(180deg,#fffaf0,#fbf1dc)}
+/* 29/12/2026 (anh Nhật): đọc thử trên điện thoại - thanh Bản gốc / Đọc dễ luôn hiện, mặc định Đọc dễ, nút Aa, vạch tiến độ đọc */
+.cvc-rd-sticky{position:sticky}
+.cvc-rd-prog{height:3px;background:rgba(15,42,74,.08);border-radius:0 0 3px 3px;overflow:hidden}
+.cvc-rd-prog i{display:block;height:100%;width:0;background:#c9a052;transition:width .15s linear}
+.cvc-rd-aa{display:none;order:4;font-weight:800;font-size:15px;letter-spacing:.02em}
+.cvc-rd[data-mode="pages"] .cvc-rd-hint-t,.cvc-rd[data-mode="text"] .cvc-rd-hint-p{display:none}
+@media (max-width:700px){
+	.cvc-rd[data-mode="text"] .cvc-rd-aa{display:inline-flex;align-items:center;justify-content:center;width:40px;height:34px;padding:0;flex:none;margin-left:auto;border-radius:8px;background:#eef1f5;color:var(--rd-ink)}
+	.cvc-rd[data-mode="text"] .cvc-rd-aa[aria-expanded="true"]{background:var(--rd-ink);color:#fff}
+	.cvc-rd[data-mode="text"] .cvc-rd-more{margin-left:4px}
+	.cvc-rd-seg button{padding:6px 12px;font-size:14px}
+	.cvc-rd-prog{border-radius:0}
+	.cvc-reading .cvc-fb-tab{opacity:0!important;pointer-events:none}
+}
