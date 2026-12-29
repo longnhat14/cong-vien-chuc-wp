@@ -87,7 +87,7 @@ function cvc_doc_reader_render( array $doc, string $slug, bool $is_logged_in, st
 			</p>
 			<?php if ( ! empty( $doc['reference_label'] ) ) : ?><p class="cvc-ref-label"><b><?php echo esc_html( (string) $doc['reference_label'] ); ?></b> – không dùng thay cho quy định hiện hành.</p><?php endif; ?>
 			<div class="cvc-rd-hint" hidden>
-				<span class="cvc-rd-hint-p"><b>Mẹo đọc trên điện thoại:</b> chạm đúp vào trang để phóng to, hoặc chọn <button type="button" class="cvc-rd-link" data-act="mode" data-v="text">Đọc dễ</button> để chữ tự co giãn theo màn hình.</span><span class="cvc-rd-hint-t"><b>Đang ở Đọc dễ:</b> chữ tự vừa màn hình, chỉnh cỡ chữ và nền ở nút <b>Aa</b>. Muốn xem đúng trang in, chọn <button type="button" class="cvc-rd-link" data-act="mode" data-v="pages">Bản gốc</button>.</span>
+				<span class="cvc-rd-hint-p"><b>Mẹo đọc trên điện thoại:</b> chạm đúp vào trang để phóng to, hoặc chọn <button type="button" class="cvc-rd-link" data-act="mode" data-v="text">Đọc dễ</button> để chữ tự co giãn theo màn hình.</span><span class="cvc-rd-hint-t"><b>Đang ở Đọc dễ:</b> chữ tự vừa màn hình, chỉnh cỡ chữ và nền ở nút <b>Aa</b>. Muốn xem đúng trang in, chọn <span style="white-space:nowrap"><button type="button" class="cvc-rd-link" data-act="mode" data-v="pages">Bản gốc</button>.</span></span>
 				<button type="button" class="cvc-rd-x" data-act="hint-hide" aria-label="Ẩn mẹo">&times;</button>
 			</div>
 			<div class="cvc-rd-resume" hidden>
