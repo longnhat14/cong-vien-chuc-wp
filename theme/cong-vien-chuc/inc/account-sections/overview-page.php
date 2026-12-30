@@ -111,6 +111,7 @@ get_header();
 
 		<div class="ad-content">
 			<?php cvc_render_notice(); ?>
+			<?php if ( function_exists( 'cvc_partner_overview_card' ) ) { cvc_partner_overview_card(); } // 30/12/2026: giáo viên / cộng tác viên / chuyên gia ?>
 			<?php if ( function_exists( 'cvc_study_card' ) ) { cvc_study_card(); } // 02/11/2026: Ôn hôm nay ?>
 			<section class="ad-hero">
 				<div class="ad-hero-row">

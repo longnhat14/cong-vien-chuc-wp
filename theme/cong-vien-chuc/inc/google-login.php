@@ -78,6 +78,8 @@ function cvc_handle_google(): void {
 	cvc_set_auth_cookie( $token, true );
 	if ( empty( $_POST['redirect_to'] ) && ! empty( $result['data']['user']['employer'] ) ) {
 		$redirect = home_url( '/don-vi/' );
+	} elseif ( function_exists( 'cvc_partner_login_target' ) ) { // 30/12/2026: giáo viên / cộng tác viên / chuyên gia -> trang làm việc của mình
+		$redirect = cvc_partner_login_target( $redirect, is_array( $result['data']['user'] ?? null ) ? $result['data']['user'] : null );
 	}
 	wp_safe_redirect( $redirect );
 	exit;

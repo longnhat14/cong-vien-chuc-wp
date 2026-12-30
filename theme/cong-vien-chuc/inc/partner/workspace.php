@@ -16,24 +16,112 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 require_once __DIR__ . '/guide.php';
 
-/** Người dùng có hồ sơ cộng tác viên (lưu 10 phút để thanh danh mục tài khoản không gọi API mỗi trang). */
+/**
+ * 30/12/2026 (anh Nhật: đăng ký "giáo viên" xong vào chỉ thấy tổng quan của người dùng thường).
+ * Vai trò hợp tác của tài khoản, lấy từ GET /api/auth/me (khóa partner):
+ *  - mentor: hồ sơ giáo viên góp ý / thủ khoa / chuyên gia QLDA (mọi trạng thái) -> Không gian cộng tác viên;
+ *  - instructor: hồ sơ chuyên gia xác minh đáp án;
+ *  - intent: vai trò người dùng chọn ở /dang-ky/ khi CHƯA nộp hồ sơ (giao_vien | thu_khoa | chuyen_gia_qlda | chuyen_gia).
+ */
+function cvc_partner_info( ?array $user = null ): array {
+	if ( null === $user ) {
+		$user = function_exists( 'cvc_current_user' ) ? (array) ( cvc_current_user() ?? array() ) : array();
+	}
+	$p = is_array( $user['partner'] ?? null ) ? (array) $user['partner'] : array();
+	return array(
+		'intent'     => sanitize_key( (string) ( $p['intent'] ?? '' ) ),
+		'mentor'     => is_array( $p['mentor'] ?? null ) ? (array) $p['mentor'] : null,
+		'instructor' => is_array( $p['instructor'] ?? null ) ? (array) $p['instructor'] : null,
+	);
+}
+
+function cvc_partner_role_label( string $role ): string {
+	$l = array(
+		'giao_vien'       => 'Giáo viên góp ý giảng dạy',
+		'thu_khoa'        => 'Thủ khoa hướng dẫn ôn thi',
+		'chuyen_gia_qlda' => 'Chuyên gia Quản lý dự án',
+		'chuyen_gia'      => 'Chuyên gia xác minh đáp án',
+	);
+	return $l[ $role ] ?? 'Cộng tác viên';
+}
+
+/** Đường dẫn biểu mẫu hồ sơ của vai trò (tương đối). */
+function cvc_partner_form_path( string $role ): string {
+	$p = array(
+		'giao_vien'       => '/dang-ky-giao-vien-gop-y/?vai-tro=giao-vien#dang-ky',
+		'thu_khoa'        => '/dang-ky-giao-vien-gop-y/?vai-tro=thu-khoa#dang-ky',
+		'chuyen_gia_qlda' => '/dang-ky-giao-vien-gop-y/?vai-tro=chuyen-gia-qlda#dang-ky',
+		'chuyen_gia'      => '/dang-ky-chuyen-gia/#dang-ky',
+	);
+	return $p[ $role ] ?? '';
+}
+
+/** Trang làm việc chính của người hợp tác (URL đầy đủ, '' nếu tài khoản không có vai trò hợp tác). */
+function cvc_partner_home( array $p ): string {
+	if ( $p['mentor'] ) {
+		return cvc_account_url( 'partner' );
+	}
+	if ( $p['instructor'] ) {
+		return 'approved' === ( $p['instructor']['status'] ?? '' ) ? home_url( '/chuyen-gia/xac-minh/' ) : home_url( '/hop-tac-cung-cong-vien-chuc/' );
+	}
+	if ( '' !== $p['intent'] && '' !== cvc_partner_form_path( $p['intent'] ) ) {
+		return home_url( cvc_partner_form_path( $p['intent'] ) );
+	}
+	return '';
+}
+
+/**
+ * Sau đăng nhập: trang đích mặc định (tài khoản / trang chủ) -> trang làm việc của người hợp tác.
+ * Trang cụ thể khác (đang làm đề, đang đọc tin…) giữ nguyên.
+ */
+function cvc_partner_login_target( string $redirect, ?array $user ): string {
+	$path = (string) wp_parse_url( $redirect, PHP_URL_PATH );
+	$path = '/' . trim( $path, '/' ) . '/';
+	if ( ! in_array( $path, array( '//', '/tai-khoan/', '/tai-khoan/tong-quan/', '/dang-nhap/' ), true ) || ! is_array( $user ) ) {
+		return $redirect;
+	}
+	$home = cvc_partner_home( cvc_partner_info( $user ) );
+	return '' !== $home ? $home : $redirect;
+}
+
+/** Thẻ đầu trang Tổng quan tài khoản cho người hợp tác: vai trò, trạng thái hồ sơ, nút vào trang làm việc. */
+function cvc_partner_overview_card(): void {
+	$p = cvc_partner_info();
+	$rows = array();
+	$st_mt  = array( 'pending' => 'hồ sơ đang chờ duyệt', 'active' => 'đang nhận lượt', 'paused' => 'tạm dừng nhận lượt', 'rejected' => 'hồ sơ chưa được duyệt' );
+	$st_ins = array( 'pending' => 'hồ sơ đang chờ duyệt', 'approved' => 'đã duyệt', 'rejected' => 'hồ sơ chưa được duyệt' );
+	if ( $p['mentor'] ) {
+		$r      = (string) ( $p['mentor']['role'] ?? 'giao_vien' );
+		$rows[] = array( cvc_partner_role_label( $r ), $st_mt[ $p['mentor']['status'] ?? '' ] ?? (string) ( $p['mentor']['status'] ?? '' ), cvc_account_url( 'partner' ), 'Vào Không gian cộng tác viên' );
+	} elseif ( '' !== $p['intent'] && 'chuyen_gia' !== $p['intent'] ) {
+		$rows[] = array( cvc_partner_role_label( $p['intent'] ), 'chưa gửi hồ sơ – còn 1 bước', home_url( cvc_partner_form_path( $p['intent'] ) ), 'Điền hồ sơ ngay' );
+	}
+	if ( $p['instructor'] ) {
+		$ok     = 'approved' === ( $p['instructor']['status'] ?? '' );
+		$rows[] = array( cvc_partner_role_label( 'chuyen_gia' ), $st_ins[ $p['instructor']['status'] ?? '' ] ?? (string) ( $p['instructor']['status'] ?? '' ), $ok ? home_url( '/chuyen-gia/xac-minh/' ) : home_url( '/hop-tac-cung-cong-vien-chuc/' ), $ok ? 'Vào trang xác minh đáp án' : 'Xem hồ sơ' );
+	} elseif ( 'chuyen_gia' === $p['intent'] ) {
+		$rows[] = array( cvc_partner_role_label( 'chuyen_gia' ), 'chưa gửi hồ sơ – còn 1 bước', home_url( cvc_partner_form_path( 'chuyen_gia' ) ), 'Điền hồ sơ ngay' );
+	}
+	if ( ! $rows ) {
+		return;
+	}
+	?>
+	<section class="ad-partner" aria-label="Vai trò hợp tác của bạn" style="display:grid;gap:10px;margin:0 0 16px;padding:14px 16px;border-radius:16px;background:#fbf6ea;border:1px solid #e6d3a3">
+		<p style="margin:0;font-weight:800;letter-spacing:.06em;font-size:12px;color:#7a5a1e"><i class="fa-solid fa-feather-pointed" aria-hidden="true"></i> HỢP TÁC CÙNG CÔNG VIÊN CHỨC</p>
+		<?php foreach ( $rows as $r ) : ?>
+			<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between">
+				<span><b><?php echo esc_html( $r[0] ); ?></b> · <?php echo esc_html( $r[1] ); ?></span>
+				<a href="<?php echo esc_url( $r[2] ); ?>" style="display:inline-flex;padding:9px 16px;border-radius:10px;background:#b8862b;color:#fff;font-weight:800;text-decoration:none"><?php echo esc_html( $r[3] ); ?> →</a>
+			</div>
+		<?php endforeach; ?>
+	</section>
+	<?php
+}
+
+/** Người dùng có hồ sơ cộng tác viên (giáo viên góp ý / thủ khoa / chuyên gia QLDA) hoặc đã chọn vai trò đó khi đăng ký. */
 function cvc_pw_is_partner(): bool {
-	static $memo = null;
-	if ( null !== $memo ) {
-		return $memo;
-	}
-	$user = function_exists( 'cvc_current_user' ) ? (array) ( cvc_current_user() ?? array() ) : array();
-	$uid  = (int) ( $user['id'] ?? 0 );
-	if ( $uid <= 0 ) {
-		return $memo = false;
-	}
-	$k = 'cvc_pw_is_' . $uid;
-	$v = get_transient( $k );
-	if ( false === $v ) {
-		$v = function_exists( 'cvc_mt_me' ) && cvc_mt_me() ? 1 : 0;
-		set_transient( $k, $v, 10 * MINUTE_IN_SECONDS );
-	}
-	return $memo = (bool) (int) $v;
+	$p = cvc_partner_info();
+	return null !== $p['mentor'] || in_array( $p['intent'], array( 'giao_vien', 'thu_khoa', 'chuyen_gia_qlda' ), true );
 }
 
 function cvc_pw_url( string $tab = '' ): string {
@@ -197,6 +285,17 @@ function cvc_pw_review_html( array $r, array $rubric = array(), string $who = ''
 function cvc_pw_render(): void {
 	$token  = cvc_auth_token();
 	$me     = function_exists( 'cvc_mt_me' ) ? cvc_mt_me() : null;
+	$pi     = cvc_partner_info();
+	if ( ! $me && '' !== $pi['intent'] && 'chuyen_gia' !== $pi['intent'] ) { // 30/12/2026: đã chọn vai trò khi đăng ký nhưng chưa nộp hồ sơ
+		?>
+		<section class="pw-empty-hero">
+			<h2>Còn 1 bước: điền hồ sơ <?php echo esc_html( mb_strtolower( cvc_partner_role_label( $pi['intent'] ) ) ); ?></h2>
+			<p>Bạn đã chọn vai trò <b><?php echo esc_html( cvc_partner_role_label( $pi['intent'] ) ); ?></b> khi đăng ký nhưng chưa gửi hồ sơ. Điền hồ sơ (khoảng 3 phút) – Công Viên Chức kiểm minh chứng rồi kích hoạt; từ lúc gửi, trang này hiện trạng thái hồ sơ, việc được giao, hướng dẫn chấm và thu nhập của bạn.</p>
+			<a class="pw-btn is-gold" href="<?php echo esc_url( home_url( cvc_partner_form_path( $pi['intent'] ) ) ); ?>">Điền hồ sơ ngay</a>
+		</section>
+		<?php
+		return;
+	}
 	if ( ! $me ) {
 		?>
 		<section class="pw-empty-hero">

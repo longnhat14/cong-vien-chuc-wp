@@ -57,8 +57,20 @@ function cvc_account_nav(): array {
 		),
 	);
 	// 26/12/2026: giáo viên góp ý / thủ khoa có mục riêng.
+	// 30/12/2026: chuyên gia xác minh đáp án (và người vừa chọn vai trò đó khi đăng ký) cũng có mục riêng.
+	$hz = array();
 	if ( function_exists( 'cvc_pw_is_partner' ) && cvc_pw_is_partner() ) {
-		$nav = array( 'Hợp tác' => array( array( 'partner', 'Không gian cộng tác viên', 'fa-feather-pointed', $u( 'partner' ), 0 ) ) ) + $nav;
+		$hz[] = array( 'partner', 'Không gian cộng tác viên', 'fa-feather-pointed', $u( 'partner' ), 0 );
+	}
+	if ( function_exists( 'cvc_partner_info' ) ) {
+		$pi = cvc_partner_info();
+		if ( $pi['instructor'] || 'chuyen_gia' === $pi['intent'] ) {
+			$ok   = 'approved' === ( $pi['instructor']['status'] ?? '' );
+			$hz[] = array( 'expert', $ok ? 'Xác minh đáp án (chuyên gia)' : 'Hồ sơ chuyên gia', 'fa-scale-balanced', $ok ? home_url( '/chuyen-gia/xac-minh/' ) : ( $pi['instructor'] ? home_url( '/hop-tac-cung-cong-vien-chuc/' ) : home_url( cvc_partner_form_path( 'chuyen_gia' ) ) ), 0 );
+		}
+	}
+	if ( $hz ) {
+		$nav = array( 'Hợp tác' => $hz ) + $nav;
 	}
 
 	return $nav;

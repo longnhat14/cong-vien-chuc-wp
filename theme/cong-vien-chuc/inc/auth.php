@@ -221,6 +221,8 @@ function cvc_handle_login(): void {
 	cvc_set_auth_cookie( (string) $token, ! empty( $_POST['remember'] ) );
 	if ( empty( $_POST['redirect_to'] ) && ! empty( $result['data']['user']['employer'] ) ) {
 		$redirect = home_url( '/don-vi/' );
+	} elseif ( function_exists( 'cvc_partner_login_target' ) ) { // 30/12/2026: giáo viên / cộng tác viên / chuyên gia -> trang làm việc của mình
+		$redirect = cvc_partner_login_target( $redirect, is_array( $result['data']['user'] ?? null ) ? $result['data']['user'] : null );
 	}
 	cvc_intent_forget(); // đã quay lại đúng việc đang dở
 	wp_safe_redirect( $redirect );
@@ -326,6 +328,9 @@ function cvc_handle_register(): void {
 
 	if ( function_exists( 'cvc_track_signup_fields' ) ) {
 		$body += cvc_track_signup_fields(); // 28/10/2026: nguồn đến lần đầu.
+	}
+	if ( '' !== $role ) { // 30/12/2026: lưu vai trò đã chọn (users.signup_intent) để lần đăng nhập sau vẫn đưa về đúng trang hồ sơ
+		$body['signup_intent'] = $roles[ $role ]['path'];
 	}
 	$result = ( new CVC_Api_Client() )->post( '/api/auth/register', $body );
 
