@@ -242,7 +242,7 @@ function cvc_register_roles(): array {
 			'label' => 'Giáo viên',
 			'desc'  => 'Góp ý tập giảng, chấm video, gọi 1-1 – nhận thu nhập theo từng lượt.',
 			'icon'  => 'book',
-			'path'  => '/dang-ky-giao-vien-gop-y/?vai-tro=giao-vien#dang-ky',
+			'path'  => '/ban-lam-viec/ho-so-dang-ky/?vai-tro=giao-vien', // 30/12/2026 hồ sơ 4 bước trong Bàn làm việc
 			'next'  => 'hồ sơ giáo viên góp ý giảng dạy',
 		),
 		'cong_tac_vien' => array(
@@ -250,7 +250,7 @@ function cvc_register_roles(): array {
 			'label' => 'Cộng tác viên',
 			'desc'  => 'Thủ khoa, điểm cao vòng 1, chuyên gia nghiệp vụ: hướng dẫn ôn, chấm bài, phỏng vấn thử.',
 			'icon'  => 'people',
-			'path'  => '/dang-ky-giao-vien-gop-y/?vai-tro=thu-khoa#dang-ky',
+			'path'  => '/ban-lam-viec/ho-so-dang-ky/?vai-tro=thu-khoa',
 			'next'  => 'hồ sơ cộng tác viên (chọn đúng vai trò của bạn trong hồ sơ)',
 		),
 		'chuyen_gia'    => array(
@@ -593,6 +593,7 @@ function cvc_intent_forget(): void {
 function cvc_intent_label( string $path ): string {
 	$map = array(
 		'#^/dang-ky-giao-vien-gop-y#'          => 'hồ sơ cộng tác viên (giáo viên góp ý / thủ khoa hướng dẫn)',
+		'#^/ban-lam-viec/ho-so-dang-ky#'      => 'hồ sơ cộng tác viên (giáo viên góp ý / thủ khoa / chuyên gia)', // 30/12/2026
 		'#^/tuyen-dung/cong-tac-vien#'         => 'đăng ký cộng tác viên Công Viên Chức',
 		'#^/dang-ky-chuyen-gia#'               => 'hồ sơ chuyên gia xác minh đáp án',
 		'#^/goi-on-thi#'                       => 'chọn gói ôn thi',

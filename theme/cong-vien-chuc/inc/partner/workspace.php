@@ -15,6 +15,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 require_once __DIR__ . '/guide.php';
+require_once __DIR__ . '/apply-form.php'; // 30/12/2026 biểu mẫu hồ sơ dùng chung
+require_once __DIR__ . '/shell.php'; // 30/12/2026 Bàn làm việc /ban-lam-viec/
+require_once __DIR__ . '/frame.php'; // 30/12/2026 Khung chấm một màn hình
 
 /**
  * 30/12/2026 (anh Nhật: đăng ký "giáo viên" xong vào chỉ thấy tổng quan của người dùng thường).
@@ -48,9 +51,9 @@ function cvc_partner_role_label( string $role ): string {
 /** Đường dẫn biểu mẫu hồ sơ của vai trò (tương đối). */
 function cvc_partner_form_path( string $role ): string {
 	$p = array(
-		'giao_vien'       => '/dang-ky-giao-vien-gop-y/?vai-tro=giao-vien#dang-ky',
-		'thu_khoa'        => '/dang-ky-giao-vien-gop-y/?vai-tro=thu-khoa#dang-ky',
-		'chuyen_gia_qlda' => '/dang-ky-giao-vien-gop-y/?vai-tro=chuyen-gia-qlda#dang-ky',
+		'giao_vien'       => '/ban-lam-viec/ho-so-dang-ky/?vai-tro=giao-vien', // 30/12/2026: hồ sơ 4 bước trong Bàn làm việc
+		'thu_khoa'        => '/ban-lam-viec/ho-so-dang-ky/?vai-tro=thu-khoa',
+		'chuyen_gia_qlda' => '/ban-lam-viec/ho-so-dang-ky/?vai-tro=chuyen-gia-qlda',
 		'chuyen_gia'      => '/dang-ky-chuyen-gia/#dang-ky',
 	);
 	return $p[ $role ] ?? '';
@@ -58,14 +61,11 @@ function cvc_partner_form_path( string $role ): string {
 
 /** Trang làm việc chính của người hợp tác (URL đầy đủ, '' nếu tài khoản không có vai trò hợp tác). */
 function cvc_partner_home( array $p ): string {
-	if ( $p['mentor'] ) {
-		return cvc_account_url( 'partner' );
-	}
-	if ( $p['instructor'] ) {
-		return 'approved' === ( $p['instructor']['status'] ?? '' ) ? home_url( '/chuyen-gia/xac-minh/' ) : home_url( '/hop-tac-cung-cong-vien-chuc/' );
+	if ( $p['mentor'] || $p['instructor'] ) { // 30/12/2026: mọi vai trò hợp tác vào Bàn làm việc riêng
+		return home_url( '/ban-lam-viec/' );
 	}
 	if ( '' !== $p['intent'] && '' !== cvc_partner_form_path( $p['intent'] ) ) {
-		return home_url( cvc_partner_form_path( $p['intent'] ) );
+		return 'chuyen_gia' === $p['intent'] ? home_url( cvc_partner_form_path( $p['intent'] ) ) : home_url( '/ban-lam-viec/' );
 	}
 	return '';
 }
@@ -125,11 +125,12 @@ function cvc_pw_is_partner(): bool {
 }
 
 function cvc_pw_url( string $tab = '' ): string {
-	return cvc_account_url( 'partner' ) . ( '' !== $tab ? '#' . $tab : '' );
+	$map = array( 'viec' => 'viec', 'lich' => 'lich', 'huong-dan' => 'so-tay', 'tieu-chi' => 'so-tay', 'viet' => 'so-tay', 'quy-tac' => 'so-tay', 'thu-nhap' => 'thu-nhap', 'ho-so' => 'ho-so' ); // 30/12/2026 Bàn làm việc
+	return function_exists( 'cvc_ws_url' ) ? cvc_ws_url( $map[ $tab ] ?? '' ) : cvc_account_url( 'partner' );
 }
 
 function cvc_pw_rubric(): array {
-	$raw = cvc_ci_api( '/api/mentoring/rubric', array(), null, 10, 3600 );
+	$raw = cvc_ci_api( '/api/mentoring/rubric', array( 'v' => 2 ), null, 10, 3600 ); // v=2 (30/12/2026): có gợi ý từng ý + câu nhận xét
 	return ! empty( $raw['ok'] ) && is_array( $raw['data']['data'] ?? null ) ? (array) $raw['data']['data'] : array();
 }
 
@@ -488,7 +489,7 @@ function cvc_pw_render_jobs( array $jobs, array $rubric, bool $is_tk ): void {
 			<div class="pw-job-act">
 				<?php if ( ! empty( $j['video_url'] ) && $open ) : ?><a class="pw-btn is-soft" href="<?php echo esc_url( (string) $j['video_url'] ); ?>" target="_blank" rel="noopener nofollow"><i class="fa-solid fa-play" aria-hidden="true"></i> Mở video tập giảng</a><?php endif; ?>
 				<?php if ( ! empty( $j['meeting_url'] ) && $open ) : ?><a class="pw-btn is-soft" href="<?php echo esc_url( (string) $j['meeting_url'] ); ?>" target="_blank" rel="noopener"><i class="fa-solid fa-video" aria-hidden="true"></i> Vào phòng họp</a><?php endif; ?>
-				<?php if ( $can ) : ?><button type="button" class="pw-btn is-gold" data-pw-open="<?php echo (int) $j['id']; ?>"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> Mở phiếu chấm</button><?php endif; ?>
+				<?php if ( $can ) : ?><a class="pw-btn is-gold" href="<?php echo esc_url( cvc_ws_url( 'cham/' . (int) $j['id'] ) ); ?>"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> <?php echo ! empty( $j['my_draft'] ) ? 'Chấm tiếp phiếu đang dở' : 'Mở Khung chấm'; ?></a><?php endif; // 30/12/2026: Khung chấm một màn hình ?>
 				<?php if ( ! empty( $j['my_review'] ) ) : ?><button type="button" class="pw-btn is-soft" data-pw-toggle="pwv-<?php echo (int) $j['id']; ?>"><i class="fa-regular fa-eye" aria-hidden="true"></i> Xem phiếu đã gửi</button><?php endif; ?>
 			</div>
 			<?php if ( ! empty( $j['video_url'] ) && $open ) : ?><p class="pw-privacy"><i class="fa-solid fa-lock" aria-hidden="true"></i> Chỉ xem trên trình duyệt – không tải về, không quay màn hình, không chia sẻ lại. Video không mở được thì báo quản trị ngay để không trễ hạn.</p><?php endif; ?>

@@ -8,6 +8,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/partner-workspace-admin.php'; // 30/12/2026: tab Bàn làm việc
+
 function cvc_amt_url( string $status = 'pending' ): string {
 	$args = array( 'xem' => 'giao-vien-gop-y' );
 	if ( 'pending' !== $status ) {
@@ -71,6 +73,7 @@ function cvc_admin_render_mentors(): void {
 		<a href="#ho-so" data-amx-tab="ho-so"><i class="fa-solid fa-id-card" aria-hidden="true"></i> Hồ sơ cộng tác viên<?php echo ! empty( $counts['pending'] ) ? '<em>' . (int) $counts['pending'] . '</em>' : ''; ?></a>
 		<a href="#luot" data-amx-tab="luot"><i class="fa-solid fa-calendar-check" aria-hidden="true"></i> Lượt dịch vụ<?php echo $k_open ? '<em>' . (int) $k_open . '</em>' : ''; ?></a>
 		<a href="#chat-luong" data-amx-tab="chat-luong"><i class="fa-solid fa-award" aria-hidden="true"></i> Chất lượng nhận xét</a>
+		<?php if ( cvc_admin_can( 'recruitment.publish' ) ) : ?><a href="#ban-lam-viec" data-amx-tab="ban-lam-viec"><i class="fa-solid fa-briefcase" aria-hidden="true"></i> Bàn làm việc &amp; chấm thử</a><?php endif; ?>
 		<a href="#chi-tra" data-amx-tab="chi-tra"><i class="fa-solid fa-wallet" aria-hidden="true"></i> Chi trả thù lao</a>
 		<a href="#cau-hinh" data-amx-tab="cau-hinh"><i class="fa-solid fa-sliders" aria-hidden="true"></i> Công tắc &amp; giá</a>
 		<i class="amx-ink" aria-hidden="true"></i>
@@ -104,6 +107,7 @@ function cvc_admin_render_mentors(): void {
 			<?php if ( ! empty( $m['bio'] ) ) : ?><p class="text-ink-2">Giới thiệu: <?php echo esc_html( (string) $m['bio'] ); ?></p><?php endif; ?>
 			<p class="bg-amber-50 rounded-lg p-2">Minh chứng: <?php echo esc_html( (string) $m['evidence'] ); ?></p>
 			<?php if ( ! empty( $m['review_note'] ) ) : ?><p class="text-ink-muted">Ghi chú: <?php echo esc_html( (string) $m['review_note'] ); ?></p><?php endif; ?>
+			<?php if ( cvc_admin_can( 'recruitment.publish' ) ) { cvc_apw_person_line( (array) $m ); } ?>
 			<?php if ( cvc_admin_can( 'recruitment.publish' ) ) : ?>
 				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="flex flex-wrap gap-2 items-center">
 					<?php wp_nonce_field( 'cvc_admin_mt' ); ?><input type="hidden" name="action" value="cvc_admin_mt"><input type="hidden" name="id" value="<?php echo (int) $m['id']; ?>"><input type="hidden" name="tt" value="<?php echo esc_attr( $status ); ?>">
@@ -131,6 +135,11 @@ function cvc_admin_render_mentors(): void {
 	<section class="amx-pane" data-amx-pane="chat-luong" hidden>
 		<?php cvc_amx_quality( $k_done ); ?>
 	</section>
+	<?php if ( cvc_admin_can( 'recruitment.publish' ) ) : ?>
+	<section class="amx-pane" data-amx-pane="ban-lam-viec" hidden>
+		<?php cvc_apw_render(); ?>
+	</section>
+	<?php endif; ?>
 	<section class="amx-pane" data-amx-pane="chi-tra" hidden>
 		<?php cvc_admin_render_mentor_payouts(); // 24/12/2026 M5 ?>
 	</section>
@@ -172,6 +181,7 @@ function cvc_admin_render_mentors(): void {
 	</div>
 	<?php
 	cvc_amx_script();
+	cvc_apw_script();
 }
 
 /** 24/12/2026 (M2): lượt đặt dịch vụ chuyên gia đã thanh toán + xếp lại khi thiếu người. */
