@@ -531,7 +531,7 @@ function cvc_rd_render_official_syllabus( array $plan, array $recruitment ): voi
 								<?php echo cvc_rd_exam_tiles( (array) $pos['exams'], '', static fn ( $e ) => (string) preg_replace( '/\s·\s[^·]*$/u', '', (string) ( $e['title'] ?? '' ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 								<?php foreach ( array_values( array_unique( array_map( static fn ( $e ) => (string) ( $e['bank'] ?? '' ), array_filter( (array) ( $pos['full_exams'] ?? array() ), 'is_array' ) ) ) ) as $fb ) : ?>
 									<?php $fx = array_values( array_filter( (array) $pos['full_exams'], static fn ( $e ) => is_array( $e ) && (string) ( $e['bank'] ?? '' ) === $fb ) ); ?>
-									<p class="rd-pe-sub is-full"><b><?php echo esc_html( 'Thi thử 2 phần · ' . (string) ( $bl[ $fb ] ?? 'Ngoại ngữ' ) ); ?></b> <small><?php echo esc_html( cvc_rd_exam_count_line( $fx, 'như thi thật' ) ); ?></small></p>
+									<p class="rd-pe-sub is-full"><b><?php echo esc_html( 'Thi thử 2 phần · ' . (string) ( $bl[ $fb ] ?? 'Ngoại ngữ' ) ); ?></b> <small><?php echo esc_html( cvc_rd_exam_count_line( $fx, 'như thi thật' ) ); ?></small><?php echo function_exists( 'cvc_lang_book_btns' ) ? cvc_lang_book_btns( (string) ( $bl[ $fb ] ?? '' ) ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput -- 30/12/2026: sách tiếng Anh đúng bậc ?></p>
 									<?php echo cvc_rd_exam_tiles( $fx, 'rd-pe-full', static fn ( $e ) => (string) preg_replace( '/\s·\s[^·]*$/u', '', (string) ( $e['title'] ?? '' ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 								<?php endforeach; ?>
 							<?php endif; ?>
