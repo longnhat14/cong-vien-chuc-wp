@@ -136,10 +136,14 @@ add_action(
 						<label for="mb-video">Đường dẫn video tập giảng <input id="mb-video" type="url" name="video_url" required placeholder="https://drive.google.com/…" maxlength="500"></label>
 						<p class="mb-hint">Để chế độ chia sẻ "Bất kỳ ai có đường liên kết" hoặc video YouTube không công khai. Chỉ giáo viên nhận lượt thấy đường dẫn này; bạn có thể tắt chia sẻ sau khi nhận nhận xét.</p>
 					<?php else : ?>
-						<fieldset class="mb-slots"><legend>2–3 khung giờ bạn rảnh (giờ Việt Nam)</legend>
-							<?php for ( $i = 0; $i < 3; $i++ ) : ?><input type="datetime-local" name="slots[]" min="<?php echo esc_attr( $tomorrow ); ?>" step="1800" <?php echo $i < 2 ? 'required' : ''; ?> aria-label="Khung giờ <?php echo (int) ( $i + 1 ); ?>"><?php endfor; ?>
+						<div class="mb-open" data-mb-open data-kind="<?php echo esc_attr( $kind ); ?>" data-url="<?php echo esc_url( admin_url( 'admin-ajax.php' ) ); ?>" hidden>
+							<p class="mb-open-h"><b>Giờ <?php echo 'coach' === $kind ? 'thủ khoa' : 'giáo viên'; ?> đang mở</b> – chọn 1 giờ là đủ (giờ Việt Nam, 14 ngày tới)</p>
+							<div class="mb-open-list" data-mb-open-list role="group" aria-label="Giờ đang mở"></div>
+						</div>
+						<fieldset class="mb-slots" data-mb-own><legend data-mb-own-l>2–3 khung giờ bạn rảnh (giờ Việt Nam)</legend>
+							<?php for ( $i = 0; $i < 3; $i++ ) : ?><input type="datetime-local" name="slots[]" min="<?php echo esc_attr( $tomorrow ); ?>" step="1800" <?php echo $i < 2 ? 'required data-mb-req' : ''; ?> aria-label="Khung giờ <?php echo (int) ( $i + 1 ); ?>"><?php endfor; ?>
 						</fieldset>
-						<p class="mb-hint">Cách hiện tại ít nhất 1 ngày, trong vòng 30 ngày. Người nhận chốt 1 khung và gửi đường dẫn phòng họp qua email.</p>
+						<p class="mb-hint">Tự nhập giờ: cách hiện tại ít nhất 1 ngày, trong vòng 30 ngày, ít nhất 2 khung. Người nhận chốt 1 khung và gửi đường dẫn phòng họp qua email.</p>
 					<?php endif; ?>
 					<label for="mb-note">Bạn cần góp ý điều gì? <textarea id="mb-note" name="note" rows="4" required minlength="15" maxlength="2000" placeholder="VD: Bài 'Phép cộng phân số' lớp 6, thi vòng 2 ở Quảng Ngãi tháng 3; muốn được sửa phần mở bài và cách đặt câu hỏi."></textarea></label>
 					<button type="submit" class="gp-btn is-gold">Tiếp tục thanh toán bằng mã QR <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
@@ -164,14 +168,70 @@ add_action(
 		.mb-tier input:focus-visible+span{outline:3px solid #c99c4399}
 		.mb-slots{grid-template-columns:repeat(3,minmax(0,1fr))}.mb-slots legend{grid-column:1/-1}
 		.mb-hint{margin:-6px 0 0;font-size:13.5px;color:#5a6c79}.mb-price{font-size:16px}
+		.mb-open{display:grid;gap:8px;padding:12px;border-radius:14px;background:#f4f8fb;border:1px solid #d6e3ee}.mb-open[hidden]{display:none}.mb-open-h{margin:0;font-size:14.5px}
+		.mb-open-list{display:flex;flex-wrap:wrap;gap:8px}.mb-open-list label{position:relative;cursor:pointer}.mb-open-list input{position:absolute;opacity:0}
+		.mb-open-list span{display:grid;padding:7px 11px;border-radius:11px;border:1.5px solid #cdd6df;background:#fff;text-align:center;font-size:13px;line-height:1.3}.mb-open-list span b{font-size:15px;color:#0b2238}
+		.mb-open-list input:checked+span{border-color:#c99c43;background:#fffaf0;box-shadow:0 4px 12px #c99c4326}.mb-open-list input:focus-visible+span{outline:3px solid #c99c4399}
 		@media (max-width:640px){.mb-row,.mb-tiers,.mb-slots{grid-template-columns:1fr}.mb-form{padding:16px}}
 		</style>
+		<script>
+		(function(){
+			var box=document.querySelector('[data-mb-open]');if(!box){return;}
+			var form=box.closest('form'),list=box.querySelector('[data-mb-open-list]'),own=form.querySelector('[data-mb-own]'),ownL=form.querySelector('[data-mb-own-l]');
+			var val=function(n){var el=form.querySelector('[name="'+n+'"]:checked')||form.querySelector('[name="'+n+'"]');return el?el.value:'';};
+			function sync(){
+				var picked=list.querySelectorAll('input:checked').length;
+				form.querySelectorAll('[data-mb-req]').forEach(function(i){i.required=picked===0;});
+				if(ownL){ownL.textContent=picked?'Hoặc thêm giờ khác bạn rảnh (không bắt buộc)':'2–3 khung giờ bạn rảnh (giờ Việt Nam)';}
+			}
+			function load(){
+				var q=new URLSearchParams({action:'cvc_mb_open',kind:box.getAttribute('data-kind'),tier:val('tier'),subject:val('subject'),grade:val('grade')});
+				fetch(box.getAttribute('data-url')+'?'+q.toString(),{credentials:'same-origin'}).then(function(r){return r.json();}).then(function(j){
+					var t=(j&&j.data&&j.data.times)||[];list.innerHTML='';
+					t.forEach(function(x){var l=document.createElement('label');l.innerHTML='<input type="checkbox" name="slots[]" value=""><span><b></b><em style="font-style:normal"></em></span>';l.querySelector('input').value=x.v;l.querySelector('b').textContent=x.hm;l.querySelector('em').textContent=x.day;list.appendChild(l);});
+					box.hidden=t.length===0;sync();
+				}).catch(function(){box.hidden=true;sync();});
+			}
+			list.addEventListener('change',function(e){if(list.querySelectorAll('input:checked').length>3&&e.target.checked){e.target.checked=false;}sync();});
+			form.addEventListener('change',function(e){if(e.target.name==='tier'||e.target.name==='subject'||e.target.name==='grade'){load();}});
+			load();
+		})();
+		</script>
 		<?php
 		get_footer();
 		exit;
 	},
 	2
 );
+
+/** 30/12/2026: giờ giáo viên đang mở (14 ngày tới) cho trang đặt lượt – gọi lại khi đổi môn / lớp / hạng. */
+foreach ( array( 'wp_ajax_cvc_mb_open', 'wp_ajax_nopriv_cvc_mb_open' ) as $cvc_hook ) { // đăng nhập site là token riêng, không phải tài khoản WP
+	add_action( $cvc_hook, static function (): void {
+		nocache_headers();
+		$kind = sanitize_key( (string) ( $_GET['kind'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification
+		if ( ! in_array( $kind, array( 'live', 'panel', 'coach' ), true ) ) {
+			wp_send_json_success( array( 'times' => array() ) );
+		}
+		$q   = array_filter(
+			array(
+				'kind'    => $kind,
+				'tier'    => sanitize_key( (string) ( $_GET['tier'] ?? '' ) ), // phpcs:ignore WordPress.Security.NonceVerification
+				'subject' => sanitize_key( (string) ( $_GET['subject'] ?? '' ) ), // phpcs:ignore WordPress.Security.NonceVerification
+				'grade'   => absint( $_GET['grade'] ?? 0 ) ?: null, // phpcs:ignore WordPress.Security.NonceVerification
+			)
+		);
+		$res = ( new CVC_Api_Client( null, 10 ) )->get( '/api/mentoring/open-times', $q, cvc_auth_token() );
+		$t   = ! empty( $res['ok'] ) ? (array) ( $res['data']['data']['times'] ?? array() ) : array();
+		$out = array();
+		foreach ( array_slice( $t, 0, 40 ) as $vn ) {
+			$ts = strtotime( (string) $vn . ' +07:00' );
+			if ( $ts ) {
+				$out[] = array( 'v' => (string) $vn, 'day' => array( 'CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7' )[ (int) wp_date( 'w', $ts ) ] . ' ' . wp_date( 'd/m', $ts ), 'hm' => wp_date( 'H:i', $ts ) );
+			}
+		}
+		wp_send_json_success( array( 'times' => $out ) );
+	} );
+}
 
 add_action( 'admin_post_cvc_mb_book', 'cvc_mb_handle_book' );
 add_action( 'admin_post_nopriv_cvc_mb_book', 'cvc_mb_handle_book' );

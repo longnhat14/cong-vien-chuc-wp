@@ -217,6 +217,31 @@ foreach ( array( 'admin_post_cvc_pw_schedule', 'admin_post_nopriv_cvc_pw_schedul
 	} );
 }
 
+/* ------------------------------------------------------------------ 30/12/2026: khung giờ trống + tài khoản nhận thù lao (kế hoạch 22/12) */
+foreach ( array( 'admin_post_cvc_pw_slots', 'admin_post_nopriv_cvc_pw_slots' ) as $cvc_hook ) {
+	add_action( $cvc_hook, static function (): void {
+		check_admin_referer( 'cvc_pw_slots' );
+		$token = cvc_auth_token();
+		$slots = array_values( array_filter( array_map( static fn ( $v ) => preg_match( '/^[1-7]-\d{2}:\d{2}$/', (string) $v ) ? (string) $v : '', (array) ( $_POST['slots'] ?? array() ) ) ) ); // phpcs:ignore
+		$res   = $token ? ( new CVC_Api_Client( null, 15 ) )->put( '/api/me/mentor/availability', array( 'slots' => $slots ), $token ) : array( 'ok' => false );
+		cvc_redirect_with_notice( cvc_pw_url( 'lich' ), $res['ok'] ? 'success' : 'error', $res['ok'] ? ( $slots ? 'Đã lưu ' . count( $slots ) . ' khung giờ trống mỗi tuần.' : 'Đã xóa hết khung giờ trống.' ) : cvc_api_error_message( $res ), null );
+	} );
+}
+foreach ( array( 'admin_post_cvc_pw_payout', 'admin_post_nopriv_cvc_pw_payout' ) as $cvc_hook ) {
+	add_action( $cvc_hook, static function (): void {
+		check_admin_referer( 'cvc_pw_payout' );
+		$token = cvc_auth_token();
+		$body  = array(
+			'bank'    => mb_substr( sanitize_text_field( wp_unslash( (string) ( $_POST['bank'] ?? '' ) ) ), 0, 120 ),
+			'account' => preg_replace( '/\D+/', '', (string) ( $_POST['account'] ?? '' ) ),
+			'holder'  => mb_substr( sanitize_text_field( wp_unslash( (string) ( $_POST['holder'] ?? '' ) ) ), 0, 120 ),
+			'branch'  => mb_substr( sanitize_text_field( wp_unslash( (string) ( $_POST['branch'] ?? '' ) ) ), 0, 120 ),
+		);
+		$res = $token ? ( new CVC_Api_Client( null, 15 ) )->put( '/api/me/mentor/payout', $body, $token ) : array( 'ok' => false );
+		cvc_redirect_with_notice( cvc_pw_url( 'thu-nhap' ), $res['ok'] ? 'success' : 'error', $res['ok'] ? 'Đã lưu tài khoản nhận thù lao.' : cvc_api_error_message( $res ), null );
+	} );
+}
+
 /* ------------------------------------------------------------------ 26/12/2026: cách hiện đơn vị công tác + cam kết xung đột lợi ích */
 foreach ( array( 'admin_post_cvc_pw_public', 'admin_post_nopriv_cvc_pw_public' ) as $cvc_hook ) {
 	add_action( $cvc_hook, static function (): void {
@@ -344,6 +369,7 @@ function cvc_pw_render(): void {
 	$role_lab   = $is_ex ? 'Chuyên gia Quản lý dự án · Gói chuyên sâu' : ( $is_tk ? ( (string) ( $me['title_label'] ?? 'Thủ khoa' ) . ' · hướng dẫn ôn vòng 1' ) : ( 'Giáo viên góp ý · ' . (string) ( $me['tier_label'] ?? 'chờ duyệt hạng' ) ) );
 	$tabs       = array(
 		'viec'     => array( 'Việc được giao', 'fa-briefcase', count( $open ) ),
+		'lich'     => array( 'Giờ trống', 'fa-calendar-days', 0 ), // 30/12/2026
 		'huong-dan' => array( 'Hướng dẫn chấm', 'fa-route', 0 ),
 		'tieu-chi' => array( $is_tk ? 'Khung hướng dẫn' : 'Bộ tiêu chí', 'fa-list-check', 0 ),
 		'viet'     => array( 'Viết nhận xét', 'fa-pen-nib', 0 ),
@@ -352,7 +378,7 @@ function cvc_pw_render(): void {
 		'ho-so'    => array( 'Hồ sơ', 'fa-id-badge', 0 ),
 	);
 	if ( $is_ex ) { // chuyên gia: không dùng bộ tiêu chí / mẫu nhận xét tập giảng của giáo viên
-		unset( $tabs['tieu-chi'], $tabs['viet'] );
+		unset( $tabs['tieu-chi'], $tabs['viet'], $tabs['lich'] );
 		$tabs['huong-dan'][0] = 'Sổ tay chuyên gia';
 	}
 	?>
@@ -369,6 +395,7 @@ function cvc_pw_render(): void {
 						<?php if ( ! empty( $me['agreement_signed_at'] ) ) : ?><span class="pw-chip"><i class="fa-solid fa-file-signature" aria-hidden="true"></i>Đã ký thỏa thuận bản <?php echo esc_html( (string) $me['agreement_version'] ); ?></span><?php else : ?><span class="pw-chip is-warn"><i class="fa-solid fa-file-signature" aria-hidden="true"></i>Chưa ký thỏa thuận</span><?php endif; ?>
 					</p>
 				</div>
+				<?php if ( 'paused' === $st && ! empty( $me['review_note'] ) ) : ?><p class="pw-chips" style="max-width:640px;line-height:1.55"><span class="pw-chip is-warn" style="white-space:normal"><i class="fa-solid fa-circle-pause" aria-hidden="true"></i><?php echo esc_html( (string) $me['review_note'] ); ?></span></p><?php endif; // 30/12/2026 ?>
 				<a class="pw-btn is-ghost" href="#huong-dan" data-pw-go="huong-dan"><i class="fa-solid fa-book-open" aria-hidden="true"></i> Đọc hướng dẫn chấm</a>
 			</div>
 			<div class="pw-kpis">
@@ -390,6 +417,11 @@ function cvc_pw_render(): void {
 		<section class="pw-pane" id="pw-viec" role="tabpanel" data-pw-pane="viec">
 			<?php $is_ex && function_exists( 'cvc_pw_render_deep_jobs' ) ? cvc_pw_render_deep_jobs() : cvc_pw_render_jobs( $jobs, $rubric, $is_tk ); ?>
 		</section>
+		<?php if ( isset( $tabs['lich'] ) ) : ?>
+		<section class="pw-pane" id="pw-lich" role="tabpanel" data-pw-pane="lich" hidden>
+			<?php cvc_pw_render_slots( $me ); ?>
+		</section>
+		<?php endif; ?>
 		<section class="pw-pane" id="pw-huong-dan" role="tabpanel" data-pw-pane="huong-dan" hidden>
 			<?php cvc_pw_guide_steps( $me, $terms ); ?>
 		</section>
@@ -467,7 +499,7 @@ function cvc_pw_render_jobs( array $jobs, array $rubric, bool $is_tk ): void {
 					<b><i class="fa-regular fa-calendar" aria-hidden="true"></i> Chốt một khung giờ người tập đề xuất</b>
 					<div class="pw-slots">
 						<?php foreach ( (array) $j['slots'] as $si => $s ) : $ts = strtotime( $s . ' +07:00' ); ?>
-							<label><input type="radio" name="slot" value="<?php echo (int) $si; ?>"<?php checked( 0 === $si ); ?>><span><b><?php echo esc_html( wp_date( 'H:i', $ts ) ); ?></b><?php echo esc_html( array( 'CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7' )[ (int) wp_date( 'w', $ts ) ] . ' ' . wp_date( 'd/m', $ts ) ); ?></span></label>
+							<label><input type="radio" name="slot" value="<?php echo (int) $si; ?>"<?php checked( 0 === $si ); ?>><span><b><?php echo esc_html( wp_date( 'H:i', $ts ) ); ?></b><?php echo esc_html( array( 'CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7' )[ (int) wp_date( 'w', $ts ) ] . ' ' . wp_date( 'd/m', $ts ) ); ?><?php if ( ! empty( $j['slots_open'][ $si ] ) ) : ?><small style="display:block;color:#1d5c3a;font-weight:700">giờ bạn mở</small><?php endif; ?></span></label>
 						<?php endforeach; ?>
 					</div>
 					<button class="pw-btn is-gold" type="submit">Chốt lịch và báo người đặt</button>
@@ -541,6 +573,75 @@ function cvc_pw_render_income( array $earn, array $terms, array $me ): void {
 			<p class="pw-muted">Giá ghi vào đơn lúc người tập mua; đổi giá sau đó không ảnh hưởng lượt đã nhận. Nếu tổng thù lao một tháng từ 5.000.000 ₫ trở lên, Công Viên Chức liên hệ bạn trước khi chi để xử lý thuế thu nhập cá nhân theo quy định. Xem <a href="<?php echo esc_url( home_url( '/dieu-khoan-su-dung/' ) ); ?>">Điều khoản, mục 8a</a>.</p>
 		</div>
 	</div>
+	<?php cvc_pw_render_payout( $me ); ?>
+	<?php
+}
+
+/** 30/12/2026: tài khoản nhận thù lao – lưu mã hóa ở máy chủ; trang chỉ hiện số đã che. */
+function cvc_pw_render_payout( array $me ): void {
+	$p = is_array( $me['payout'] ?? null ) ? $me['payout'] : null;
+	?>
+	<div class="pw-card" id="pw-tai-khoan" style="margin-top:16px">
+		<h3><i class="fa-solid fa-building-columns" aria-hidden="true"></i> Tài khoản nhận thù lao</h3>
+		<?php if ( $p ) : ?>
+			<p>Đang dùng: <b><?php echo esc_html( (string) $p['bank'] ); ?></b> · số tài khoản <b><?php echo esc_html( (string) $p['account_masked'] ); ?></b> · <?php echo esc_html( (string) $p['holder'] ); ?><?php echo '' !== (string) ( $p['branch'] ?? '' ) ? ' · ' . esc_html( (string) $p['branch'] ) : ''; ?>.</p>
+		<?php else : ?>
+			<p class="pw-note">Bạn chưa khai tài khoản nhận thù lao. Công Viên Chức chi ngày 15 hằng tháng bằng chuyển khoản – hãy khai trước để không bị lỡ kỳ chi.</p>
+		<?php endif; ?>
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="pw-form-grid" style="display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-top:10px" autocomplete="off">
+			<?php wp_nonce_field( 'cvc_pw_payout' ); ?>
+			<input type="hidden" name="action" value="cvc_pw_payout">
+			<label style="display:grid;gap:4px">Ngân hàng <input type="text" name="bank" required maxlength="120" placeholder="VD: Vietcombank" value="<?php echo esc_attr( (string) ( $p['bank'] ?? '' ) ); ?>"></label>
+			<label style="display:grid;gap:4px">Số tài khoản <input type="text" name="account" required inputmode="numeric" pattern="[0-9 ]{6,24}" maxlength="24" placeholder="<?php echo $p ? 'Nhập lại đủ số khi đổi' : 'Chỉ chữ số'; ?>"></label>
+			<label style="display:grid;gap:4px">Chủ tài khoản <input type="text" name="holder" required maxlength="120" placeholder="Đúng họ tên trên hồ sơ" value="<?php echo esc_attr( (string) ( $p['holder'] ?? '' ) ); ?>"></label>
+			<label style="display:grid;gap:4px">Chi nhánh (nếu có) <input type="text" name="branch" maxlength="120" value="<?php echo esc_attr( (string) ( $p['branch'] ?? '' ) ); ?>"></label>
+			<p style="grid-column:1/-1;margin:0"><button type="submit" class="pw-btn is-gold is-sm"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> <?php echo $p ? 'Đổi tài khoản' : 'Lưu tài khoản'; ?></button></p>
+		</form>
+		<p class="pw-muted">Số tài khoản được mã hóa khi lưu; chỉ quản trị xem đủ để chuyển khoản, trang này chỉ hiện 4 số cuối. Chủ tài khoản nên trùng họ tên trên hồ sơ cộng tác viên – khác tên thì quản trị liên hệ trước khi chi. Mỗi lần đổi, quản trị nhận email báo.</p>
+	</div>
+	<?php
+}
+
+/** 30/12/2026: khung giờ trống hằng tuần – người tập đặt gọi 1-1 / hội đồng / buổi thủ khoa chọn được ngay giờ bạn mở. */
+function cvc_pw_render_slots( array $me ): void {
+	$have  = array_flip( (array) ( $me['availability'] ?? array() ) );
+	$days  = array( 1 => 'T2', 2 => 'T3', 3 => 'T4', 4 => 'T5', 5 => 'T6', 6 => 'T7', 7 => 'CN' );
+	$hours = array();
+	for ( $h = 6; $h <= 21; $h++ ) {
+		$hours[] = sprintf( '%02d:00', $h );
+		$hours[] = sprintf( '%02d:30', $h );
+	}
+	$is_tk = 'thu_khoa' === ( $me['role'] ?? '' );
+	$need  = $is_tk ? ! empty( $me['accepts_coach'] ) : ! empty( $me['accepts_live'] );
+	?>
+	<div class="pw-sec-head"><div><h2>Giờ trống mỗi tuần</h2><p>Chọn những giờ bạn sẵn sàng bắt đầu một buổi 60 phút (giờ Việt Nam). Người tập đặt <?php echo $is_tk ? 'buổi hướng dẫn' : 'gọi 1-1 hoặc hội đồng thi thử'; ?> thấy ngay các giờ này trong 14 ngày tới; lượt đặt đúng giờ bạn mở được ưu tiên giao cho bạn. Giờ đã có buổi chốt tự ẩn.</p></div></div>
+	<?php if ( ! $need ) : ?><p class="pw-note"><?php echo $is_tk ? 'Hồ sơ của bạn chưa bật nhận buổi hướng dẫn 1-1.' : 'Hồ sơ của bạn chưa bật nhận gọi 1-1.'; ?> Giờ trống chỉ dùng khi bạn nhận lượt trực tuyến – cập nhật ở tab Hồ sơ.</p><?php endif; ?>
+	<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="pw-card" data-pw-slots>
+		<?php wp_nonce_field( 'cvc_pw_slots' ); ?>
+		<input type="hidden" name="action" value="cvc_pw_slots">
+		<div class="pw-wk" role="group" aria-label="Giờ trống theo ngày trong tuần" style="overflow-x:auto">
+			<table class="pw-table pw-wk-t" style="min-width:560px;text-align:center">
+				<thead><tr><th scope="col">Giờ</th><?php foreach ( $days as $dk => $dl ) : ?><th scope="col"><?php echo esc_html( $dl ); ?></th><?php endforeach; ?></tr></thead>
+				<tbody>
+				<?php foreach ( $hours as $hm ) : ?>
+					<tr<?php echo str_ends_with( $hm, ':30' ) ? ' class="is-half"' : ''; ?>><th scope="row" style="font-weight:600;white-space:nowrap"><?php echo esc_html( $hm ); ?></th>
+					<?php foreach ( $days as $dk => $dl ) : $v = $dk . '-' . $hm; ?>
+						<td><input type="checkbox" name="slots[]" value="<?php echo esc_attr( $v ); ?>"<?php checked( isset( $have[ $v ] ) ); ?> aria-label="<?php echo esc_attr( $dl . ' ' . $hm ); ?>" style="width:20px;height:20px;cursor:pointer"></td>
+					<?php endforeach; ?>
+					</tr>
+				<?php endforeach; ?>
+				</tbody>
+			</table>
+		</div>
+		<p style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px">
+			<button type="submit" class="pw-btn is-gold"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Lưu giờ trống</button>
+			<span class="pw-muted" style="margin:0!important" data-pw-slots-n><?php echo count( $have ); ?> / <?php echo 42; ?> khung đã chọn</span>
+		</p>
+		<p class="pw-muted">Tối đa 42 khung mỗi tuần. Hai khung cách nhau dưới 60 phút vẫn chỉ nhận 1 buổi. Giờ người tập tự đề xuất (ngoài giờ bạn mở) vẫn có thể được giao – trong tab Việc được giao, giờ nằm trong khung của bạn có nhãn "giờ bạn mở".</p>
+	</form>
+	<script>
+	(function(){var f=document.querySelector('[data-pw-slots]');if(!f){return;}var n=f.querySelector('[data-pw-slots-n]');f.addEventListener('change',function(e){var c=f.querySelectorAll('input[name="slots[]"]:checked').length;if(c>42&&e.target.checked){e.target.checked=false;c--;}if(n){n.textContent=c+' / 42 khung đã chọn';}});})();
+	</script>
 	<?php
 }
 
