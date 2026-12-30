@@ -538,7 +538,8 @@ function cvc_rd_render_personal_exams( array $groups, string $focus_position = '
 					<?php endif; ?>
 					<?php echo cvc_rd_exam_tiles( $exams ); // phpcs:ignore WordPress.Security.EscapeOutput -- ô số đề ?>
 					<?php if ( $full ) : // 26/12/2026: đề 2 phần liền nhau (Phần I + Phần II ngoại ngữ) – như cấu trúc vòng 1 trong thông báo ?>
-						<p class="rd-pe-sub is-full"><b>Thi thử vòng 1 như thi thật – 2 phần liền nhau</b> <small><?php echo esc_html( cvc_rd_exam_count_line( $full, 'Phần I + Phần II tiếng Anh trong một lượt, chấm riêng từng phần, mỗi phần cần đúng từ 50%' ) ); ?></small></p>
+						<?php $pe_lang_lbl = (string) ( $groups[0]['language']['label'] ?? '' ); // 30/12/2026 (anh Nhật duyệt phương án 1): sách tiếng Anh đúng bậc ở hàng 2 phần ?>
+						<p class="rd-pe-sub is-full"><b>Thi thử vòng 1 như thi thật – 2 phần liền nhau</b> <small><?php echo esc_html( cvc_rd_exam_count_line( $full, 'Phần I + Phần II ' . ( '' !== $pe_lang_lbl ? $pe_lang_lbl : 'tiếng Anh' ) . ' trong một lượt, chấm riêng từng phần, mỗi phần cần đúng từ 50%' ) ); ?></small><?php echo function_exists( 'cvc_lang_book_btns' ) ? cvc_lang_book_btns( $pe_lang_lbl ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput ?></p>
 						<?php echo cvc_rd_exam_tiles( $full, 'rd-pe-full' ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 					<?php endif; ?>
 					<?php $cov = (array) ( $g['coverage'] ?? $g['round2']['coverage'] ?? array() ); ?>
