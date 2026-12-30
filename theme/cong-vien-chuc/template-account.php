@@ -36,6 +36,11 @@ if ( null === $section ) {
 	$section      = 'overview';
 }
 
+// 30/12/2026: giáo viên / cộng tác viên / chuyên gia vào Bàn làm việc riêng (trừ khi đang ở chế độ học viên).
+if ( function_exists( 'cvc_ws_account_gate' ) ) {
+	cvc_ws_account_gate( (string) $section );
+}
+
 cvc_seo_set_noindex();
 
 $section_titles = array(

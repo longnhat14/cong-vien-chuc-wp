@@ -201,6 +201,10 @@ final class CVC_Api_Client {
 
 		if ( null !== $token && '' !== $token ) {
 			$headers['Authorization'] = 'Bearer ' . $token;
+			// 30/12/2026: quản trị "xem như" cộng tác viên (Bàn làm việc, chỉ GET; backend kiểm quyền + ghi audit).
+			if ( ! empty( $GLOBALS['cvc_view_as'] ) ) {
+				$headers['X-CVC-View-As'] = (string) (int) $GLOBALS['cvc_view_as'];
+			}
 		}
 
 		/*

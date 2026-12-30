@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // Tăng số này khi thêm/sửa rewrite rule để buộc flush lại đúng 1 lần.
-const CVC_REWRITE_VERSION = '64'; // 29/12/2026: /tai-lieu/{slug}/doc/ (trang đọc sách trên web). 27/12/2026: /tuyen-dung/cong-tac-vien-cong-vien-chuc/chuyen-gia-quan-ly-du-an/. 26/12/2026: /phong-phong-van/. 23/12/2026: /de-thi-thu-tu-luan/ (danh sách đề); /ung-vien-tieu-bieu/; /tuyen-dung/cong-tac-vien-cong-vien-chuc/; /dang-ky-giao-vien-gop-y/. /dang-ky-giao-vien-gop-y/. 22/12/2026: /phong-tap-giang/, /the-on-yeu-cau-can-dat/, /bai-mau-cham/, /lo-trinh-on-thi-viet/, /nang-luc-so/, /tinh-huong-su-pham/..., /khung-tra-loi-nghiep-vu/{slug}/, /yeu-cau-can-dat/
+const CVC_REWRITE_VERSION = '65'; // 30/12/2026: /ban-lam-viec/{trang}/, /ban-lam-viec/cham/{id}/, /ban-lam-viec/cham-thu/{id}/ (Bàn làm việc cộng tác viên). 29/12/2026: /tai-lieu/{slug}/doc/ (trang đọc sách trên web). 27/12/2026: /tuyen-dung/cong-tac-vien-cong-vien-chuc/chuyen-gia-quan-ly-du-an/. 26/12/2026: /phong-phong-van/. 23/12/2026: /de-thi-thu-tu-luan/ (danh sách đề); /ung-vien-tieu-bieu/; /tuyen-dung/cong-tac-vien-cong-vien-chuc/; /dang-ky-giao-vien-gop-y/. /dang-ky-giao-vien-gop-y/. 22/12/2026: /phong-tap-giang/, /the-on-yeu-cau-can-dat/, /bai-mau-cham/, /lo-trinh-on-thi-viet/, /nang-luc-so/, /tinh-huong-su-pham/..., /khung-tra-loi-nghiep-vu/{slug}/, /yeu-cau-can-dat/
 
 /**
  * Section hợp lệ của /tai-khoan/{section}/ (Phase 10) - map slug tiếng
@@ -409,6 +409,10 @@ function cvc_register_rewrite_rules(): void {
 	add_rewrite_rule( '^kinh-nghiem-thi/?$', 'index.php?cvc_page=exam-experience', 'top' ); // 14/12/2026 kinh nghiệm kỳ thi
 	add_rewrite_rule( '^dang-ky-chuyen-gia/?$', 'index.php?cvc_page=instructor-apply', 'top' ); // 14/12/2026 PR5
 	add_rewrite_rule( '^chuyen-gia/xac-minh/?$', 'index.php?cvc_page=instructor-queue', 'top' ); // 14/12/2026 PR5
+	// 30/12/2026: Bàn làm việc của cộng tác viên (khu riêng, khác tài khoản học viên).
+	add_rewrite_rule( '^ban-lam-viec/(cham|cham-thu)/([0-9]+)/?$', 'index.php?cvc_page=workspace&cvc_ws_view=$matches[1]&cvc_ws_id=$matches[2]', 'top' );
+	add_rewrite_rule( '^ban-lam-viec/([a-z-]+)/?$', 'index.php?cvc_page=workspace&cvc_ws_view=$matches[1]', 'top' );
+	add_rewrite_rule( '^ban-lam-viec/?$', 'index.php?cvc_page=workspace&cvc_ws_view=hom-nay', 'top' );
 	add_rewrite_rule( '^nguoi-dong-gop/([0-9]+)/?$', 'index.php?cvc_page=contributor&cvc_contributor_id=$matches[1]', 'top' ); // 14/12/2026 PR3 hồ sơ người đóng góp
 	add_rewrite_rule( '^thach/([A-Za-z0-9]{6,16})/?$', 'index.php?cvc_page=challenge&cvc_thach_code=$matches[1]', 'top' ); // 12/11/2026 thách bạn làm cùng đề
 	add_rewrite_rule( '^nhom-on-thi/([A-Za-z0-9]{6,16})/?$', 'index.php?cvc_page=groups&cvc_group_code=$matches[1]', 'top' ); // 12/11/2026 nhóm ôn thi
@@ -496,6 +500,8 @@ function cvc_register_query_vars( array $vars ): array {
 	$vars[] = 'cvc_exam_slug';
 	$vars[] = 'cvc_order_code';
 	$vars[] = 'cvc_employer_view';
+	$vars[] = 'cvc_ws_view'; // 30/12/2026 Bàn làm việc
+	$vars[] = 'cvc_ws_id';
 	$vars[] = 'cvc_employer_id';
 	$vars[] = 'cvc_legal_document_slug';
 	$vars[] = 'cvc_paged';
@@ -628,6 +634,7 @@ function cvc_template_include( string $template ): string {
 		'contributor'           => 'template-contributor.php',
 		'instructor-apply'      => 'template-instructor-apply.php',
 		'instructor-queue'      => 'template-instructor-queue.php',
+		'workspace'             => 'template-workspace.php', // 30/12/2026 Bàn làm việc cộng tác viên
 		'challenge'             => 'template-challenge.php',
 		'groups'                => 'template-groups.php',
 		'employer'              => 'template-employer.php',
@@ -831,6 +838,9 @@ function cvc_exams_mode_url( string $mode, int $page = 1 ): string {
 }
 
 function cvc_account_url( string $section = 'overview' ): string {
+	if ( 'partner' === $section ) { // 30/12/2026: Không gian cộng tác viên chuyển sang Bàn làm việc riêng
+		return home_url( '/ban-lam-viec/' );
+	}
 	$slug = array_search( $section, cvc_account_sections(), true );
 
 	return home_url( '/tai-khoan/' . ( false !== $slug ? $slug : 'tong-quan' ) . '/' );
