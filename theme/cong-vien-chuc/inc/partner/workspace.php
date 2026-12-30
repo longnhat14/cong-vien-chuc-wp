@@ -603,45 +603,164 @@ function cvc_pw_render_payout( array $me ): void {
 	<?php
 }
 
-/** 30/12/2026: khung giờ trống hằng tuần – người tập đặt gọi 1-1 / hội đồng / buổi thủ khoa chọn được ngay giờ bạn mở. */
+/**
+ * 30/12/2026: khung giờ trống hằng tuần – người tập đặt gọi 1-1 / hội đồng / buổi thủ khoa chọn được ngay giờ bạn mở.
+ * Bản cho điện thoại (anh Nhật: lưới 7 cột bị tràn): chọn từng ngày bằng thẻ T2…CN, giờ chia 3 buổi có màu riêng
+ * (sáng vàng, chiều xanh, tối tím), ô bấm lớn, chọn nhanh cả buổi, mẫu sẵn, chép giờ sang ngày khác, thanh lưu dính đáy.
+ * Không có JavaScript: mọi ngày hiện xếp chồng, vẫn tích và lưu được.
+ */
 function cvc_pw_render_slots( array $me ): void {
 	$have  = array_flip( (array) ( $me['availability'] ?? array() ) );
-	$days  = array( 1 => 'T2', 2 => 'T3', 3 => 'T4', 4 => 'T5', 5 => 'T6', 6 => 'T7', 7 => 'CN' );
-	$hours = array();
-	for ( $h = 6; $h <= 21; $h++ ) {
-		$hours[] = sprintf( '%02d:00', $h );
-		$hours[] = sprintf( '%02d:30', $h );
-	}
+	$days  = array( 1 => array( 'T2', 'Thứ Hai' ), 2 => array( 'T3', 'Thứ Ba' ), 3 => array( 'T4', 'Thứ Tư' ), 4 => array( 'T5', 'Thứ Năm' ), 5 => array( 'T6', 'Thứ Sáu' ), 6 => array( 'T7', 'Thứ Bảy' ), 7 => array( 'CN', 'Chủ nhật' ) );
+	$bands = array(
+		'sang'  => array( 'Buổi sáng', 'fa-sun', 6, 11 ),
+		'chieu' => array( 'Buổi chiều', 'fa-cloud-sun', 12, 17 ),
+		'toi'   => array( 'Buổi tối', 'fa-moon', 18, 21 ),
+	);
 	$is_tk = 'thu_khoa' === ( $me['role'] ?? '' );
 	$need  = $is_tk ? ! empty( $me['accepts_coach'] ) : ! empty( $me['accepts_live'] );
+	$cnt   = array();
+	foreach ( array_keys( $have ) as $v ) {
+		$d         = (int) substr( (string) $v, 0, 1 );
+		$cnt[ $d ] = ( $cnt[ $d ] ?? 0 ) + 1;
+	}
+	$first = 1;
+	for ( $d = 1; $d <= 7; $d++ ) {
+		if ( ! empty( $cnt[ $d ] ) ) {
+			$first = $d;
+			break;
+		}
+	}
 	?>
-	<div class="pw-sec-head"><div><h2>Giờ trống mỗi tuần</h2><p>Chọn những giờ bạn sẵn sàng bắt đầu một buổi 60 phút (giờ Việt Nam). Người tập đặt <?php echo $is_tk ? 'buổi hướng dẫn' : 'gọi 1-1 hoặc hội đồng thi thử'; ?> thấy ngay các giờ này trong 14 ngày tới; lượt đặt đúng giờ bạn mở được ưu tiên giao cho bạn. Giờ đã có buổi chốt tự ẩn.</p></div></div>
-	<?php if ( ! $need ) : ?><p class="pw-note"><?php echo $is_tk ? 'Hồ sơ của bạn chưa bật nhận buổi hướng dẫn 1-1.' : 'Hồ sơ của bạn chưa bật nhận gọi 1-1.'; ?> Giờ trống chỉ dùng khi bạn nhận lượt trực tuyến – cập nhật ở tab Hồ sơ.</p><?php endif; ?>
-	<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="pw-card" data-pw-slots>
+	<style>
+	.gt{--gt-ink:#13283d;--gt-mute:#5c6672;--gt-ln:#dfe5ec;display:grid;gap:14px;max-width:760px}
+	.gt *{box-sizing:border-box}
+	.gt-intro{margin:0;color:var(--gt-mute);font-size:14.5px;line-height:1.55}
+	.gt-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;position:sticky;top:0;z-index:3;background:#fff;padding:6px 0}
+	.gt-day{position:relative;display:grid;place-items:center;gap:1px;min-height:52px;border:1.5px solid var(--gt-ln);border-radius:14px;background:#fff;font:inherit;font-weight:800;font-size:15px;color:var(--gt-ink);cursor:pointer;padding:4px 0}
+	.gt-day small{font-weight:600;font-size:11px;color:var(--gt-mute)}
+	.gt-day[aria-selected="true"]{border-color:#b8862b;background:#fffaf0;box-shadow:0 4px 12px #b8862b26}
+	.gt-day.has small{color:#1d5c3a;font-weight:800}
+	.gt-day:focus-visible,.gt-chip:focus-within,.gt-act:focus-visible{outline:3px solid #c99c4399;outline-offset:2px}
+	.gt-panel{display:grid;gap:12px}
+	.gt.is-js .gt-panel:not(.is-on){display:none}
+	.gt-ph{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0}
+	.gt-ph h3{margin:0;font-size:17px;color:var(--gt-ink)}
+	.gt-band{border-radius:16px;padding:12px;display:grid;gap:10px;border:1px solid}
+	.gt-band.is-sang{background:#fff7e3;border-color:#f0d58a;--gt-on:#b8862b}
+	.gt-band.is-chieu{background:#e9f4fb;border-color:#a9cfe6;--gt-on:#1f6f9e}
+	.gt-band.is-toi{background:#f1ecfb;border-color:#c9bcee;--gt-on:#5b3a9c}
+	.gt-bh{display:flex;align-items:center;justify-content:space-between;gap:8px}
+	.gt-bh b{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--gt-ink)}
+	.gt-bh b i{color:var(--gt-on)}
+	.gt-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+	.gt-chip{position:relative;display:block;cursor:pointer;margin:0}
+	.gt-chip input{position:absolute;opacity:0;width:1px;height:1px}
+	.gt-chip span{display:flex;align-items:center;justify-content:center;gap:5px;min-height:44px;border-radius:12px;background:#fff;border:1.5px solid #ffffffaa;font-weight:700;font-size:15px;color:var(--gt-ink);font-variant-numeric:tabular-nums;transition:background .15s,color .15s}
+	.gt-chip input:checked+span{background:var(--gt-on);border-color:var(--gt-on);color:#fff}
+	.gt-chip input:checked+span::before{content:"✓";font-size:13px}
+	.gt-act{border:1px solid var(--gt-ln);background:#fff;border-radius:10px;padding:7px 11px;font:inherit;font-size:13.5px;font-weight:700;color:var(--gt-ink);cursor:pointer}
+	.gt-act.is-soft{background:transparent;border-color:transparent;text-decoration:underline;padding:4px 6px}
+	.gt-box{border:1px solid var(--gt-ln);border-radius:16px;padding:12px;display:grid;gap:10px;background:#fbfcfd}
+	.gt-box h4{margin:0;font-size:14.5px;color:var(--gt-ink)}
+	.gt-row{display:flex;flex-wrap:wrap;gap:8px}
+	.gt-sum{margin:0;font-size:13.5px;color:var(--gt-mute);line-height:1.6}
+	.gt-sum b{color:var(--gt-ink)}
+	.gt-bar{position:sticky;bottom:12px;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:16px;background:#13283d;color:#fff;box-shadow:0 10px 26px #13283d40}
+	.gt-bar span{font-size:14px}
+	.gt-bar button{border:0;border-radius:12px;padding:11px 16px;font:inherit;font-weight:800;background:linear-gradient(135deg,#d8ad55,#b8862b);color:#fff;cursor:pointer;white-space:nowrap}
+	.gt-bar.is-dirty span::after{content:" · chưa lưu";color:#f3d28c;font-weight:700}
+	@media (max-width:900px){.gt-bar{bottom:76px}}
+	@media (max-width:420px){.gt-grid{gap:6px}.gt-chip span{font-size:14px;min-height:42px}.gt-days{gap:4px}.gt-day{font-size:14px;border-radius:12px}}
+	@media (max-width:340px){.gt-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+	</style>
+	<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="gt" data-gt>
 		<?php wp_nonce_field( 'cvc_pw_slots' ); ?>
 		<input type="hidden" name="action" value="cvc_pw_slots">
-		<div class="pw-wk" role="group" aria-label="Giờ trống theo ngày trong tuần" style="overflow-x:auto">
-			<table class="pw-table pw-wk-t" style="min-width:560px;text-align:center">
-				<thead><tr><th scope="col">Giờ</th><?php foreach ( $days as $dk => $dl ) : ?><th scope="col"><?php echo esc_html( $dl ); ?></th><?php endforeach; ?></tr></thead>
-				<tbody>
-				<?php foreach ( $hours as $hm ) : ?>
-					<tr<?php echo str_ends_with( $hm, ':30' ) ? ' class="is-half"' : ''; ?>><th scope="row" style="font-weight:600;white-space:nowrap"><?php echo esc_html( $hm ); ?></th>
-					<?php foreach ( $days as $dk => $dl ) : $v = $dk . '-' . $hm; ?>
-						<td><input type="checkbox" name="slots[]" value="<?php echo esc_attr( $v ); ?>"<?php checked( isset( $have[ $v ] ) ); ?> aria-label="<?php echo esc_attr( $dl . ' ' . $hm ); ?>" style="width:20px;height:20px;cursor:pointer"></td>
-					<?php endforeach; ?>
-					</tr>
-				<?php endforeach; ?>
-				</tbody>
-			</table>
+		<p class="gt-intro">Chọn giờ bạn sẵn sàng <b>bắt đầu</b> một buổi 60 phút (giờ Việt Nam). Người tập đặt <?php echo $is_tk ? 'buổi hướng dẫn' : 'gọi 1-1 hoặc hội đồng thi thử'; ?> thấy ngay các giờ này trong 14 ngày tới, và lượt đặt đúng giờ bạn mở được ưu tiên giao cho bạn. Giờ đã có buổi chốt tự ẩn.</p>
+		<?php if ( ! $need ) : ?><p class="pw-note" style="margin:0"><?php echo $is_tk ? 'Hồ sơ của bạn chưa bật nhận buổi hướng dẫn 1-1.' : 'Hồ sơ của bạn chưa bật nhận gọi 1-1.'; ?> Giờ trống chỉ dùng khi bạn nhận lượt trực tuyến – cập nhật ở mục Hồ sơ.</p><?php endif; ?>
+
+		<div class="gt-days" role="tablist" aria-label="Chọn ngày trong tuần" data-gt-days hidden>
+			<?php foreach ( $days as $dk => $dl ) : ?>
+				<button type="button" class="gt-day<?php echo ! empty( $cnt[ $dk ] ) ? ' has' : ''; ?>" role="tab" id="gt-tab-<?php echo (int) $dk; ?>" aria-controls="gt-p-<?php echo (int) $dk; ?>" aria-selected="<?php echo $dk === $first ? 'true' : 'false'; ?>" data-gt-day="<?php echo (int) $dk; ?>"><?php echo esc_html( $dl[0] ); ?><small data-gt-n="<?php echo (int) $dk; ?>"><?php echo ! empty( $cnt[ $dk ] ) ? (int) $cnt[ $dk ] . ' giờ' : '–'; ?></small></button>
+			<?php endforeach; ?>
 		</div>
-		<p style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px">
-			<button type="submit" class="pw-btn is-gold"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Lưu giờ trống</button>
-			<span class="pw-muted" style="margin:0!important" data-pw-slots-n><?php echo count( $have ); ?> / <?php echo 42; ?> khung đã chọn</span>
-		</p>
-		<p class="pw-muted">Tối đa 42 khung mỗi tuần. Hai khung cách nhau dưới 60 phút vẫn chỉ nhận 1 buổi. Giờ người tập tự đề xuất (ngoài giờ bạn mở) vẫn có thể được giao – trong tab Việc được giao, giờ nằm trong khung của bạn có nhãn "giờ bạn mở".</p>
+
+		<?php foreach ( $days as $dk => $dl ) : ?>
+			<section class="gt-panel<?php echo $dk === $first ? ' is-on' : ''; ?>" id="gt-p-<?php echo (int) $dk; ?>" role="tabpanel" aria-labelledby="gt-tab-<?php echo (int) $dk; ?>" data-gt-panel="<?php echo (int) $dk; ?>">
+				<div class="gt-ph"><h3><?php echo esc_html( $dl[1] ); ?></h3><button type="button" class="gt-act is-soft" data-gt-clear-day>Bỏ hết ngày này</button></div>
+				<?php foreach ( $bands as $bk => $b ) : ?>
+					<div class="gt-band is-<?php echo esc_attr( $bk ); ?>" data-gt-band>
+						<div class="gt-bh"><b><i class="fa-solid <?php echo esc_attr( $b[1] ); ?>" aria-hidden="true"></i> <?php echo esc_html( $b[0] ); ?></b><button type="button" class="gt-act" data-gt-all>Chọn cả buổi</button></div>
+						<div class="gt-grid">
+							<?php for ( $h = $b[2]; $h <= $b[3]; $h++ ) : foreach ( array( '00', '30' ) as $mm ) : $hm = sprintf( '%02d:%s', $h, $mm ); $v = $dk . '-' . $hm; ?>
+								<label class="gt-chip"><input type="checkbox" name="slots[]" value="<?php echo esc_attr( $v ); ?>"<?php checked( isset( $have[ $v ] ) ); ?> aria-label="<?php echo esc_attr( $dl[1] . ' ' . $hm ); ?>"><span><?php echo esc_html( $hm ); ?></span></label>
+							<?php endforeach; endfor; ?>
+						</div>
+					</div>
+				<?php endforeach; ?>
+			</section>
+		<?php endforeach; ?>
+
+		<div class="gt-box" data-gt-tools hidden>
+			<h4><i class="fa-regular fa-copy" aria-hidden="true"></i> Chép giờ của <span data-gt-cur>ngày đang xem</span> sang</h4>
+			<div class="gt-row">
+				<button type="button" class="gt-act" data-gt-copy="1,2,3,4,5">Các ngày thường (T2–T6)</button>
+				<button type="button" class="gt-act" data-gt-copy="6,7">Cuối tuần</button>
+				<button type="button" class="gt-act" data-gt-copy="1,2,3,4,5,6,7">Cả tuần</button>
+			</div>
+			<h4><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Chọn nhanh theo mẫu</h4>
+			<div class="gt-row">
+				<button type="button" class="gt-act" data-gt-preset="1,2,3,4,5|19:00,19:30,20:00">Tối ngày thường 19:00–20:00</button>
+				<button type="button" class="gt-act" data-gt-preset="6,7|08:00,08:30,09:00,09:30,10:00">Sáng cuối tuần 8:00–10:00</button>
+				<button type="button" class="gt-act" data-gt-preset="6,7|14:00,14:30,15:00,15:30,16:00">Chiều cuối tuần 14:00–16:00</button>
+				<button type="button" class="gt-act is-soft" data-gt-clear-all>Xóa hết cả tuần</button>
+			</div>
+			<p class="gt-sum" data-gt-sum></p>
+		</div>
+
+		<div class="gt-bar" data-gt-bar>
+			<span><b data-gt-total><?php echo count( $have ); ?></b> / 42 khung mỗi tuần</span>
+			<button type="submit"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Lưu giờ trống</button>
+		</div>
+		<p class="pw-muted" style="margin:0!important">Hai khung cách nhau dưới 60 phút vẫn chỉ nhận 1 buổi. Giờ người tập tự đề xuất ngoài giờ bạn mở vẫn có thể được giao – ở Việc được giao, giờ nằm trong khung của bạn có nhãn "giờ bạn mở".</p>
 	</form>
 	<script>
-	(function(){var f=document.querySelector('[data-pw-slots]');if(!f){return;}var n=f.querySelector('[data-pw-slots-n]');f.addEventListener('change',function(e){var c=f.querySelectorAll('input[name="slots[]"]:checked').length;if(c>42&&e.target.checked){e.target.checked=false;c--;}if(n){n.textContent=c+' / 42 khung đã chọn';}});})();
+	(function(){
+		var f=document.querySelector('[data-gt]');if(!f){return;}
+		var MAX=42,DN={1:'T2',2:'T3',3:'T4',4:'T5',5:'T6',6:'T7',7:'CN'},FULL={1:'Thứ Hai',2:'Thứ Ba',3:'Thứ Tư',4:'Thứ Năm',5:'Thứ Sáu',6:'Thứ Bảy',7:'Chủ nhật'};
+		f.classList.add('is-js');f.querySelector('[data-gt-days]').hidden=false;f.querySelector('[data-gt-tools]').hidden=false;
+		var $$=function(s,el){return Array.prototype.slice.call((el||f).querySelectorAll(s));};
+		var bar=f.querySelector('[data-gt-bar]'),total=f.querySelector('[data-gt-total]'),sum=f.querySelector('[data-gt-sum]'),cur=f.querySelector('[data-gt-cur]');
+		var day=+(f.querySelector('.gt-day[aria-selected="true"]')||{}).getAttribute('data-gt-day')||1;
+		function box(d,hm){return f.querySelector('input[value="'+d+'-'+hm+'"]');}
+		function checked(){return $$('input[name="slots[]"]:checked');}
+		function refresh(dirty){
+			var c=checked(),by={};
+			c.forEach(function(i){var p=i.value.split('-');(by[p[0]]=by[p[0]]||[]).push(p[1]);});
+			total.textContent=c.length;
+			for(var d=1;d<=7;d++){var n=f.querySelector('[data-gt-n="'+d+'"]'),k=(by[d]||[]).length;n.textContent=k?k+' giờ':'–';n.parentNode.classList.toggle('has',k>0);}
+			var parts=[];for(var e=1;e<=7;e++){if(by[e]){parts.push('<b>'+DN[e]+'</b> '+by[e].join(', '));}}
+			sum.innerHTML=parts.length?'Đã chọn: '+parts.join(' · '):'Chưa chọn giờ nào.';
+			if(dirty){bar.classList.add('is-dirty');}
+		}
+		function show(d){day=d;$$('.gt-day').forEach(function(b){b.setAttribute('aria-selected',+b.getAttribute('data-gt-day')===d?'true':'false');});$$('[data-gt-panel]').forEach(function(p){p.classList.toggle('is-on',+p.getAttribute('data-gt-panel')===d);});cur.textContent=FULL[d];}
+		function setMany(list,on){var room=MAX-checked().length,skip=0;list.forEach(function(i){if(on&&!i.checked){if(room>0){i.checked=true;room--;}else{skip++;}}else if(!on){i.checked=false;}});if(skip){alert('Tối đa '+MAX+' khung mỗi tuần – bỏ bớt giờ ở ngày khác rồi chọn tiếp.');}refresh(true);}
+		$$('.gt-day').forEach(function(b){b.addEventListener('click',function(){show(+b.getAttribute('data-gt-day'));});});
+		f.querySelector('[data-gt-days]').addEventListener('keydown',function(e){if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft'){return;}var d=day+(e.key==='ArrowRight'?1:-1);d=d<1?7:(d>7?1:d);show(d);f.querySelector('[data-gt-day="'+d+'"]').focus();});
+		f.addEventListener('change',function(e){if(e.target.name==='slots[]'&&e.target.checked&&checked().length>MAX){e.target.checked=false;alert('Tối đa '+MAX+' khung mỗi tuần.');}refresh(true);});
+		$$('[data-gt-all]').forEach(function(b){b.addEventListener('click',function(){var ins=$$('input',b.closest('[data-gt-band]'));setMany(ins,ins.some(function(i){return !i.checked;}));});});
+		$$('[data-gt-clear-day]').forEach(function(b){b.addEventListener('click',function(){setMany($$('input',b.closest('[data-gt-panel]')),false);});});
+		f.querySelector('[data-gt-clear-all]').addEventListener('click',function(){if(confirm('Xóa hết giờ trống của cả tuần?')){setMany($$('input[name="slots[]"]'),false);}});
+		$$('[data-gt-copy]').forEach(function(b){b.addEventListener('click',function(){
+			var src=$$('input:checked',f.querySelector('[data-gt-panel="'+day+'"]')).map(function(i){return i.value.split('-')[1];});
+			b.getAttribute('data-gt-copy').split(',').map(Number).filter(function(d){return d!==day;}).forEach(function(d){setMany($$('input',f.querySelector('[data-gt-panel="'+d+'"]')),false);setMany(src.map(function(hm){return box(d,hm);}).filter(Boolean),true);});
+		});});
+		$$('[data-gt-preset]').forEach(function(b){b.addEventListener('click',function(){var p=b.getAttribute('data-gt-preset').split('|'),ds=p[0].split(','),hs=p[1].split(','),l=[];ds.forEach(function(d){hs.forEach(function(hm){var i=box(d,hm);if(i){l.push(i);}});});setMany(l,true);show(+ds[0]);});});
+		window.addEventListener('beforeunload',function(e){if(bar.classList.contains('is-dirty')&&!f.dataset.sending){e.preventDefault();e.returnValue='';}});
+		f.addEventListener('submit',function(){f.dataset.sending='1';});
+		show(day);refresh(false);
+	})();
 	</script>
 	<?php
 }
