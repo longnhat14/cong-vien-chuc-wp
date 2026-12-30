@@ -552,7 +552,7 @@ function cvc_pw_render_profile( array $me ): void {
 		array(
 			'Họ tên hiển thị'    => (string) ( $me['full_name'] ?? '' ),
 			'Đơn vị công tác'    => (string) ( $me['organization'] ?? '' ),
-			'Vai trò'            => $is_tk ? 'Thủ khoa / điểm cao vòng 1 – hướng dẫn ôn' : 'Giáo viên góp ý giảng dạy',
+			'Vai trò'            => $is_tk ? 'Thủ khoa / điểm cao vòng 1 – hướng dẫn ôn' : cvc_partner_role_label( (string) ( $me['role'] ?? 'giao_vien' ) ), // 30/12/2026: chuyên gia QLDA không còn hiện là giáo viên
 			'Hạng được duyệt'    => $is_tk ? (string) ( $me['title_label'] ?? '' ) : (string) ( $me['tier_label'] ?? 'Chờ duyệt' ),
 			'Danh hiệu'          => $is_tk && $ach ? trim( ( $ach['exam'] ?? '' ) . ( ! empty( $ach['year'] ) ? ' (' . $ach['year'] . ')' : '' ) . ( ! empty( $ach['position'] ) ? ' · vị trí ' . $ach['position'] : '' ) ) : '',
 			'Môn'                => $is_tk ? '' : implode( ', ', (array) ( $me['subject_labels'] ?? array() ) ),
@@ -566,7 +566,7 @@ function cvc_pw_render_profile( array $me ): void {
 		)
 	);
 	?>
-	<div class="pw-sec-head"><div><h2>Hồ sơ cộng tác viên</h2><p>Thông tin người tập thấy là họ tên hiển thị, hạng / danh hiệu và môn. Email, minh chứng, phòng họp chỉ quản trị và người đã đặt lịch thấy.</p></div><a class="pw-btn is-gold" href="<?php echo esc_url( home_url( '/dang-ky-giao-vien-gop-y/' . ( $is_tk ? '?vai-tro=thu-khoa' : '' ) ) ); ?>"><i class="fa-solid fa-pen" aria-hidden="true"></i> Cập nhật hồ sơ</a></div>
+	<div class="pw-sec-head"><div><h2>Hồ sơ cộng tác viên</h2><p>Thông tin người tập thấy là họ tên hiển thị, hạng / danh hiệu và môn. Email, minh chứng, phòng họp chỉ quản trị và người đã đặt lịch thấy.</p></div><a class="pw-btn is-gold" href="<?php echo esc_url( home_url( strtok( cvc_partner_form_path( (string) ( $me['role'] ?? 'giao_vien' ) ), '#' ) ) ); ?>"><i class="fa-solid fa-pen" aria-hidden="true"></i> Cập nhật hồ sơ</a></div>
 	<div class="pw-card">
 		<dl class="pw-dl">
 			<?php foreach ( $rows as $k => $v ) : ?><div><dt><?php echo esc_html( $k ); ?></dt><dd><?php echo esc_html( $v ); ?></dd></div><?php endforeach; ?>
