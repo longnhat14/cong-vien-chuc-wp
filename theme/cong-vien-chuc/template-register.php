@@ -3,6 +3,8 @@
  * Đăng ký - /dang-ky/ (giao diện 28/10/2026, inc/auth-ui.php; chọn loại tài khoản từ 21/10/2026).
  *
  * Hai loại: "Thí sinh / học viên" và "Đơn vị tuyển dụng" (?loai=don-vi chọn sẵn).
+ * 30/12/2026: thêm 3 lựa chọn hợp tác chuyên môn – Giáo viên / Cộng tác viên / Chuyên gia (?loai=giao-vien|cong-tac-vien|chuyen-gia).
+ * Vẫn tạo tài khoản thường; đăng ký xong đưa thẳng tới trang hồ sơ của vai trò (cvc_register_roles() trong inc/auth.php).
  * Tài khoản đơn vị = tài khoản thường + đơn vị, tạo trong 1 lần gọi POST /api/auth/register
  * (account_type=employer, employer[...]). Email công vụ (.gov.vn/.edu.vn) → backend gửi ngay mã 6 số để xác minh đơn vị.
  * Bắt buộc đồng ý Chính sách bảo mật + Điều khoản sử dụng (terms). Validation thật ở Laravel.
@@ -29,16 +31,25 @@ $set      = function_exists( 'cvc_employer_public_settings' ) ? cvc_employer_pub
 $emp_open = ! isset( $set['enabled'] ) || ! empty( $set['enabled'] );
 $priv_ok  = ! empty( $set['private_enabled'] );
 $provs    = (array) ( $set['provinces'] ?? array() );
-$type     = (string) ( $old['account_type'] ?? ( ( isset( $_GET['loai'] ) && 'don-vi' === $_GET['loai'] ) ? 'employer' : 'learner' ) );
-if ( ! $emp_open ) {
+$roles    = function_exists( 'cvc_register_roles' ) ? cvc_register_roles() : array();
+$loai     = isset( $_GET['loai'] ) ? sanitize_key( wp_unslash( $_GET['loai'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
+$type     = 'don-vi' === $loai ? 'employer' : 'learner';
+foreach ( $roles as $rk => $rv ) {
+	if ( $rv['slug'] === $loai ) {
+		$type = $rk;
+	}
+}
+$type = (string) ( $old['account_type'] ?? $type );
+if ( ( ! $emp_open && 'employer' === $type ) || ( 'employer' !== $type && 'learner' !== $type && ! isset( $roles[ $type ] ) ) ) {
 	$type = 'learner';
 }
+$group = isset( $roles[ $type ] ) ? 'pro' : $type; // nhóm hiển thị: learner | employer | pro
 $oe     = (array) ( $old['employer'] ?? array() );
 $sector = ( $priv_ok && 'private' === ( $oe['sector'] ?? '' ) ) ? 'private' : 'public';
 $ov     = static function ( string $k ) use ( $oe ): string {
 	return (string) ( $oe[ $k ] ?? '' );
 };
-$hid    = static fn ( string $for ): string => $for !== $type ? ' hidden' : '';
+$hid    = static fn ( string $for ): string => in_array( $group, explode( ' ', $for ), true ) ? '' : ' hidden';
 
 cvc_seo_set_title( 'employer' === $type ? 'Đăng ký tài khoản đơn vị tuyển dụng' : 'Đăng ký' );
 cvc_seo_set_noindex();
@@ -70,7 +81,7 @@ cvc_auth_start(
 			<p class="au-intent" style="margin:0 0 12px;padding:10px 12px;border-radius:10px;background:#eef7f1;border:1px solid #bfe0cc;font-size:14px">Đăng ký xong, bạn quay lại ngay <b><?php echo esc_html( cvc_intent_label( $cvc_rt ) ); ?></b> để làm tiếp.</p>
 		<?php endif; ?>
 
-		<?php if ( $emp_open ) : ?>
+		<?php if ( $emp_open || $roles ) : ?>
 			<fieldset class="au-types">
 				<legend>Bạn đăng ký với tư cách</legend>
 				<div class="au-types__grid">
@@ -79,12 +90,27 @@ cvc_auth_start(
 						<span class="au-type__ico"><?php echo cvc_auth_icon( 'cap' ); // phpcs:ignore WordPress.Security.EscapeOutput ?></span>
 						<span><b>Thí sinh / học viên</b><small>Ôn thi, làm đề, theo dõi tin tuyển dụng, nhận học liệu.</small></span>
 					</label>
+					<?php if ( $emp_open ) : ?>
 					<label class="au-type au-type--emp">
 						<input type="radio" name="account_type" value="employer" <?php checked( 'employer', $type ); ?>>
 						<span class="au-type__ico"><?php echo cvc_auth_icon( 'bank' ); // phpcs:ignore WordPress.Security.EscapeOutput ?></span>
 						<span><b>Đơn vị tuyển dụng</b><small>Đăng thông tin tuyển dụng miễn phí, cập nhật đợt tuyển, đính chính.</small></span>
 					</label>
+					<?php endif; ?>
 				</div>
+				<?php if ( $roles ) : ?>
+					<p class="au-types__sub">Hoặc hợp tác chuyên môn với Công Viên Chức <a href="<?php echo esc_url( home_url( '/hop-tac-cung-cong-vien-chuc/' ) ); ?>" target="_blank" rel="noopener">So sánh các vai trò ›</a></p>
+					<div class="au-types__grid au-types__grid--pro">
+						<?php foreach ( $roles as $rk => $rv ) : ?>
+							<label class="au-type au-type--pro">
+								<input type="radio" name="account_type" value="<?php echo esc_attr( $rk ); ?>" data-next="<?php echo esc_attr( $rv['next'] ); ?>" data-path="<?php echo esc_attr( $rv['path'] ); ?>" <?php checked( $rk, $type ); ?>>
+								<span class="au-type__ico"><?php echo cvc_auth_icon( $rv['icon'] ); // phpcs:ignore WordPress.Security.EscapeOutput ?></span>
+								<span><b><?php echo esc_html( $rv['label'] ); ?></b><small><?php echo esc_html( $rv['desc'] ); ?></small></span>
+							</label>
+						<?php endforeach; ?>
+					</div>
+					<p class="au-role-note" id="cvc-role-note" aria-live="polite"<?php echo 'pro' === $group ? '' : ' hidden'; ?>>Tạo tài khoản xong, bạn sang ngay trang điền <b id="cvc-role-next"><?php echo esc_html( isset( $roles[ $type ] ) ? $roles[ $type ]['next'] : '' ); ?></b> (khoảng 3 phút). Công Viên Chức kiểm minh chứng rồi mới kích hoạt vai trò; trong lúc chờ, tài khoản vẫn dùng ôn thi bình thường.</p>
+				<?php endif; ?>
 			</fieldset>
 		<?php endif; ?>
 
@@ -95,7 +121,7 @@ cvc_auth_start(
 				'name'       => 'name',
 				'icon'       => 'user',
 				'row'        => true,
-				'label_html' => '<span data-for="learner"' . $hid( 'learner' ) . '>Họ và tên</span><span data-for="employer"' . $hid( 'employer' ) . '>Họ tên người phụ trách</span>',
+				'label_html' => '<span data-for="learner pro"' . $hid( 'learner pro' ) . '>Họ và tên</span><span data-for="employer"' . $hid( 'employer' ) . '>Họ tên người phụ trách</span>',
 				'attrs'      => array( 'required' => true, 'autocomplete' => 'name', 'placeholder' => 'Nhập họ và tên của bạn', 'value' => (string) ( $old['name'] ?? '' ) ),
 			)
 		);
@@ -207,7 +233,7 @@ cvc_auth_start(
 
 		<label class="au-check"><input type="checkbox" name="agree_terms" value="1" required <?php checked( ! empty( $old['agree_terms'] ) ); ?>> <span>Tôi đồng ý với <a href="<?php echo esc_url( home_url( '/chinh-sach-bao-mat/' ) ); ?>" target="_blank" rel="noopener">Chính sách bảo mật</a> và <a href="<?php echo esc_url( home_url( '/dieu-khoan-su-dung/' ) ); ?>" target="_blank" rel="noopener">Điều khoản sử dụng</a> của Công Viên Chức.</span></label>
 
-		<button type="submit" class="au-submit"><span data-for="learner"<?php echo $hid( 'learner' ); // phpcs:ignore WordPress.Security.EscapeOutput ?>>Đăng ký</span><span data-for="employer"<?php echo $hid( 'employer' ); // phpcs:ignore WordPress.Security.EscapeOutput ?>>Đăng ký đơn vị</span> <?php echo cvc_auth_icon( 'arrow' ); // phpcs:ignore WordPress.Security.EscapeOutput ?></button>
+		<button type="submit" class="au-submit"><span data-for="learner"<?php echo $hid( 'learner' ); // phpcs:ignore WordPress.Security.EscapeOutput ?>>Đăng ký</span><span data-for="employer"<?php echo $hid( 'employer' ); // phpcs:ignore WordPress.Security.EscapeOutput ?>>Đăng ký đơn vị</span><span data-for="pro"<?php echo $hid( 'pro' ); // phpcs:ignore WordPress.Security.EscapeOutput ?>>Tạo tài khoản và điền hồ sơ</span> <?php echo cvc_auth_icon( 'arrow' ); // phpcs:ignore WordPress.Security.EscapeOutput ?></button>
 	</form>
 
 	<p class="au-switch">
@@ -217,7 +243,7 @@ cvc_auth_start(
 </div>
 <?php cvc_auth_end( false ); ?>
 
-<?php if ( $emp_open ) : ?>
+<?php if ( $emp_open || $roles ) : ?>
 <script>
 (function () {
 	var form = document.getElementById('cvc-register-form');
@@ -230,26 +256,39 @@ cvc_auth_start(
 	var google = document.querySelector('.au-google');
 	var gor = google ? google.nextElementSibling : null;
 	var official = /@([a-z0-9-]+\.)*(gov|edu)\.vn$/i;
+	var note = document.getElementById('cvc-role-note');
+	var noteNext = document.getElementById('cvc-role-next');
+	var gform = google ? google.querySelector('form') : null;
+	var gInit = gform && gform.querySelector('input[name="redirect_to"]') ? gform.querySelector('input[name="redirect_to"]').value : '';
 
 	function type() { var r = form.querySelector('input[name="account_type"]:checked'); return r ? r.value : 'learner'; }
 	function sector() { var r = form.querySelector('input[name="employer[sector]"]:checked'); return r ? r.value : 'public'; }
 
 	function render() {
 		var t = type(), s = sector();
-		box.disabled = t !== 'employer';
-		box.hidden = t !== 'employer';
-		// Google chỉ tạo tài khoản thí sinh / học viên.
+		var picked = form.querySelector('input[name="account_type"]:checked');
+		var g = t === 'employer' ? 'employer' : (t === 'learner' ? 'learner' : 'pro');
+		if (box) { box.disabled = t !== 'employer'; box.hidden = t !== 'employer'; }
+		// Google chỉ tạo tài khoản thường (thí sinh / vai trò hợp tác); vai trò hợp tác -> quay về trang hồ sơ của vai trò.
 		if (google) { google.hidden = t === 'employer'; if (gor) { gor.hidden = t === 'employer'; } }
-		document.querySelectorAll('#cvc-register-form [data-for], .au-card [data-for]').forEach(function (el) { el.hidden = el.getAttribute('data-for') !== t; });
+		if (gform) {
+			var path = g === 'pro' && picked ? picked.getAttribute('data-path') : gInit;
+			var ri = gform.querySelector('input[name="redirect_to"]');
+			if (path) { if (!ri) { ri = document.createElement('input'); ri.type = 'hidden'; ri.name = 'redirect_to'; gform.appendChild(ri); } ri.value = path; }
+			else if (ri) { ri.parentNode.removeChild(ri); }
+		}
+		if (note) { note.hidden = g !== 'pro'; if (g === 'pro' && picked && noteNext) { noteNext.textContent = picked.getAttribute('data-next') || ''; } }
+		document.querySelectorAll('#cvc-register-form [data-for], .au-card [data-for]').forEach(function (el) { el.hidden = el.getAttribute('data-for').split(' ').indexOf(g) < 0; });
+		if (!email || !hint) { return; }
 		if (taxWrap) { taxWrap.hidden = s !== 'private'; tax.disabled = s !== 'private'; tax.required = s === 'private'; }
 
 		var v = (email.value || '').trim(), isOff = official.test(v);
 		hint.innerHTML = '';
-		if (t === 'learner' && isOff) {
+		if (t === 'learner' && isOff && box) {
 			hint.innerHTML = 'Đây là email công vụ. Bạn đăng ký cho đơn vị tuyển dụng? <button type="button" class="au-linkbtn" id="cvc-to-emp">Chuyển sang tài khoản đơn vị</button>';
 			document.getElementById('cvc-to-emp').addEventListener('click', function () {
-				form.querySelector('input[name="account_type"][value="employer"]').checked = true; render();
-				document.getElementById('cvc-emp-name').focus();
+				var er = form.querySelector('input[name="account_type"][value="employer"]');
+				if (er) { er.checked = true; render(); document.getElementById('cvc-emp-name').focus(); }
 			});
 		} else if (t === 'employer' && s === 'public' && v) {
 			hint.textContent = isOff
@@ -260,7 +299,7 @@ cvc_auth_start(
 		}
 	}
 	form.addEventListener('change', render);
-	email.addEventListener('input', render);
+	if (email) { email.addEventListener('input', render); }
 	render();
 })();
 </script>

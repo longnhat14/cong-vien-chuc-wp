@@ -227,6 +227,41 @@ function cvc_handle_login(): void {
 	exit;
 }
 
+/**
+ * 30/12/2026 (anh Nhật): màn hình đăng ký có thêm 3 lựa chọn hợp tác chuyên môn.
+ * Tài khoản tạo ra vẫn là tài khoản thường (account_type=learner ở backend) – vai trò chỉ quyết định trang hồ sơ
+ * người dùng được đưa tới ngay sau khi đăng ký; quản trị kiểm minh chứng rồi mới kích hoạt (luồng duyệt có sẵn).
+ * slug = giá trị ?loai= trên /dang-ky/.
+ */
+function cvc_register_roles(): array {
+	return array(
+		'giao_vien'     => array(
+			'slug'  => 'giao-vien',
+			'label' => 'Giáo viên',
+			'desc'  => 'Góp ý tập giảng, chấm video, gọi 1-1 – nhận thu nhập theo từng lượt.',
+			'icon'  => 'book',
+			'path'  => '/dang-ky-giao-vien-gop-y/?vai-tro=giao-vien#dang-ky',
+			'next'  => 'hồ sơ giáo viên góp ý giảng dạy',
+		),
+		'cong_tac_vien' => array(
+			'slug'  => 'cong-tac-vien',
+			'label' => 'Cộng tác viên',
+			'desc'  => 'Thủ khoa, điểm cao vòng 1, chuyên gia nghiệp vụ: hướng dẫn ôn, chấm bài, phỏng vấn thử.',
+			'icon'  => 'people',
+			'path'  => '/dang-ky-giao-vien-gop-y/?vai-tro=thu-khoa#dang-ky',
+			'next'  => 'hồ sơ cộng tác viên (chọn đúng vai trò của bạn trong hồ sơ)',
+		),
+		'chuyen_gia'    => array(
+			'slug'  => 'chuyen-gia',
+			'label' => 'Chuyên gia',
+			'desc'  => 'Xác minh đáp án theo văn bản pháp luật, nhận huy hiệu chuyên gia.',
+			'icon'  => 'shield',
+			'path'  => '/dang-ky-chuyen-gia/#dang-ky',
+			'next'  => 'hồ sơ chuyên gia xác minh đáp án',
+		),
+	);
+}
+
 add_action( 'admin_post_nopriv_cvc_register', 'cvc_handle_register' );
 add_action( 'admin_post_cvc_register', 'cvc_handle_register' );
 
@@ -238,6 +273,9 @@ function cvc_handle_register(): void {
 	$password              = (string) ( $_POST['password'] ?? '' );
 	$password_confirmation = (string) ( $_POST['password_confirmation'] ?? '' );
 	$type                  = 'employer' === ( $_POST['account_type'] ?? '' ) ? 'employer' : 'learner';
+	$roles                 = cvc_register_roles(); // 30/12/2026: giáo viên / cộng tác viên / chuyên gia = tài khoản thường + đưa tới trang hồ sơ.
+	$role                  = sanitize_key( (string) ( $_POST['account_type'] ?? '' ) );
+	$role                  = isset( $roles[ $role ] ) ? $role : '';
 	$agree                 = ! empty( $_POST['agree_terms'] );
 
 	$body = array(
@@ -248,13 +286,19 @@ function cvc_handle_register(): void {
 		'account_type'          => $type,
 		'terms'                 => $agree ? '1' : '0',
 	);
-	$old  = array( 'name' => $name, 'email' => $email, 'account_type' => $type, 'agree_terms' => $agree );
+	$old  = array( 'name' => $name, 'email' => $email, 'account_type' => '' !== $role ? $role : $type, 'agree_terms' => $agree );
 	// 25/12/2026: trang cần quay lại sau khi đăng ký (ô ẩn, hoặc cookie việc đang dở).
 	$intent = cvc_intent_clean( isset( $_POST['redirect_to'] ) ? wp_unslash( $_POST['redirect_to'] ) : '' );
 	if ( '' === $intent ) {
 		$intent = cvc_intent_get();
 	}
-	$reg_back = static function () use ( $type, $intent ): string {
+	if ( '' !== $role ) {
+		$intent = cvc_intent_clean( $roles[ $role ]['path'] ); // vai trò người dùng vừa chọn thắng trang đang dở
+	}
+	$reg_back = static function () use ( $type, $intent, $role, $roles ): string {
+		if ( '' !== $role ) {
+			return add_query_arg( 'loai', $roles[ $role ]['slug'], cvc_register_url() );
+		}
 		$u = cvc_register_url( '' !== $intent ? $intent : null );
 		return 'employer' === $type ? add_query_arg( 'loai', 'don-vi', $u ) : $u;
 	};
@@ -312,6 +356,11 @@ function cvc_handle_register(): void {
 		return;
 	}
 
+	if ( '' !== $role ) {
+		cvc_intent_forget();
+		cvc_redirect_with_notice( home_url( $intent ), 'success', 'Đã tạo tài khoản. Bước tiếp theo: điền ' . $roles[ $role ]['next'] . ' (khoảng 3 phút). Công Viên Chức kiểm minh chứng rồi mới kích hoạt vai trò – trong lúc chờ, bạn vẫn dùng tài khoản này để ôn thi như mọi thí sinh.', null );
+		return;
+	}
 	if ( '' !== $intent ) {
 		cvc_intent_forget();
 		cvc_redirect_with_notice( home_url( $intent ), 'success', 'Đã tạo tài khoản. Bạn tiếp tục ngay tại đây – không cần làm lại từ đầu.', null );

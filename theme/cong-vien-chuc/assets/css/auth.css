@@ -161,3 +161,17 @@
 	.au-secure__ico{width:42px;height:42px}
 }
 @media (prefers-reduced-motion:reduce){.au *{transition:none!important}}
+/* 30/12/2026: 3 lựa chọn hợp tác chuyên môn trên /dang-ky/ (giáo viên, cộng tác viên, chuyên gia) – thẻ gọn hơn 2 thẻ chính. */
+.au-types__sub{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px;margin:16px 0 8px;font-size:15px;font-weight:700;color:var(--au-navy)}
+.au-types__sub a{font-size:13.5px;font-weight:600;color:var(--au-blue);text-decoration:none}
+.au-types__sub a:hover{text-decoration:underline}
+.au-types__grid--pro{grid-template-columns:repeat(3,1fr);gap:10px}
+.au-type--pro{grid-template-columns:28px 1fr;gap:8px;padding:11px 30px 11px 11px}
+.au-type--pro input{top:10px;right:10px;width:16px;height:16px}
+.au-type--pro .au-type__ico{width:28px;height:28px;background:#eef6f1;color:#1d5c3a}
+.au-type--pro .au-type__ico .au-ico{width:18px;height:18px}
+.au-type--pro b{font-size:15px}
+.au-type--pro small{font-size:13px;line-height:1.4}
+.au-type--pro:has(input:checked){padding:10px 29px 10px 10px;border-color:#2f7a52;background:#f2f9f5;box-shadow:0 4px 12px rgba(29,92,58,.1)}
+.au-role-note{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:#f2f9f5;border:1px solid #bfe0cc;font-size:14px;line-height:1.5;color:#1f3b2c}
+@media (max-width:900px){.au-types__grid--pro{grid-template-columns:1fr}}
