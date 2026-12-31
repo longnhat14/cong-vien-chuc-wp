@@ -505,7 +505,9 @@ function cvc_rd_render_personal_exams( array $groups, string $focus_position = '
 			<?php if ( $predicted ) : ?>
 				<p class="rd-callout is-plain"><span aria-hidden="true">ⓘ</span><span>Các đề này được dựng từ căn cứ của thông báo, trước khi Hội đồng công bố danh mục ôn tập<?php echo isset( $predicted['pct'] ) && null !== $predicted['pct'] ? esc_html( ' (khớp ' . (int) $predicted['pct'] . '% danh mục)' ) : ''; ?>. Nên ưu tiên <a href="#danh-muc-on-tap">đề bám sát danh mục chính thức</a> ở trên.</span></p>
 			<?php endif; ?>
-			<?php if ( ! empty( $pricing['active'] ) ) : ?>
+			<?php if ( ! empty( $pricing['active'] ) && ! empty( $pricing['tin']['exclude_pass'] ) && ! empty( $pricing['tin']['ticket_price'] ) ) : // 31/12/2026: tin có giá riêng – gói 30/90/365 ngày không mở ?>
+				<p class="rd-pe-price"><b>Làm thử <?php echo (int) ( $pricing['preview'] ?? 10 ); ?> câu đầu mỗi đề miễn phí</b> · <a href="<?php echo esc_url( add_query_arg( 'rid', $recruitment_id, home_url( '/goi-on-thi/' ) ) . '#' . sanitize_key( (string) ( $pricing['tin']['anchor'] ?? 'ban-qlda' ) ) ); ?>">Vé kỳ thi này <?php echo esc_html( number_format( (float) $pricing['tin']['ticket_price'], 0, ',', '.' ) ); ?> ₫</a> mở mọi đề và sách của tin đến hết ngày thi (gói 30 / 90 / 365 ngày không áp dụng cho tin này)</p>
+			<?php elseif ( ! empty( $pricing['active'] ) ) : ?>
 				<p class="rd-pe-price"><b>Làm thử <?php echo (int) ( $pricing['preview'] ?? 10 ); ?> câu đầu mỗi đề miễn phí</b> · Bộ đề của nhóm vị trí <?php echo esc_html( number_format( (float) ( $pricing['prices']['pack'] ?? 0 ), 0, ',', '.' ) ); ?> ₫ · Gói <?php echo (int) ( $pricing['pass_days'] ?? 30 ); ?> ngày <?php echo esc_html( number_format( (float) ( $pricing['prices']['pass'] ?? 0 ), 0, ',', '.' ) ); ?> ₫ mở mọi đề cá nhân hóa</p>
 			<?php endif; ?>
 			<p class="rd-muted"><?php echo esc_html( $total . ' đề luyện tập mô phỏng vòng 1' . ( '' !== $track_label ? ' thi tuyển ' . $track_label : '' ) . ', Công Viên Chức biên soạn từ căn cứ của thông báo và yêu cầu vị trí. Mỗi câu dẫn chiếu Điều cụ thể; đây không phải đề thi chính thức của Hội đồng tuyển dụng.' ); ?></p>
