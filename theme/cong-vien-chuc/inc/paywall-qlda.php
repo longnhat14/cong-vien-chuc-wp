@@ -58,6 +58,38 @@ function cvc_paywall_price_groups( array $c ): void {
 	}
 }
 
+/** Nhóm (catalog 'groups') chứa tin $rid, null nếu không có. */
+function cvc_pkg_group_of( array $cat, int $rid ): ?array {
+	foreach ( (array) ( $cat['groups'] ?? array() ) as $g ) {
+		foreach ( (array) ( $g['tins'] ?? array() ) as $t ) {
+			if ( (int) ( $t['recruitment_id'] ?? 0 ) === $rid ) {
+				return (array) $g;
+			}
+		}
+	}
+
+	return null;
+}
+
+/**
+ * Nội dung gói (viết cho Ban QLDA) cho nhóm khác: đổi tên nhóm; nhóm chưa có đề viết vòng 2 thì bỏ dòng quyền lợi nói về vòng 2
+ * (không hứa điều trang chưa có).
+ */
+function cvc_pkg_adapt( ?array $pc, ?array $g ): ?array {
+	if ( ! $pc || ! $g || 'qlda' === (string) ( $g['key'] ?? 'qlda' ) ) {
+		return $pc;
+	}
+	$short = (string) ( $g['short'] ?? 'Ban QLDA' );
+	foreach ( $pc as $pk => $pv ) {
+		$pc[ $pk ] = is_string( $pv ) ? str_replace( 'Ban QLDA', $short, $pv ) : ( is_array( $pv ) ? array_map( static fn ( $x ) => is_string( $x ) ? str_replace( 'Ban QLDA', $short, $x ) : $x, $pv ) : $pv );
+	}
+	if ( array_key_exists( 'round2', $g ) && empty( $g['round2'] ) && is_array( $pc['features'] ?? null ) ) {
+		$pc['features'] = array_values( array_filter( $pc['features'], static fn ( $f ) => ! preg_match( '/vòng\s*2/iu', (string) $f ) ) );
+	}
+
+	return $pc;
+}
+
 /** Nhóm tin có giá riêng cho đường dẫn nhanh ở đầu trang: [[anchor, short, icon, số tin]]. */
 function cvc_paywall_price_group_links( array $cat ): array {
 	$groups = isset( $cat['groups'] ) ? (array) $cat['groups'] : array( array( 'key' => 'qlda' ) + (array) ( $cat['qlda'] ?? array() ) );
@@ -93,13 +125,8 @@ function cvc_paywall_qlda_section( array $c, ?array $q = null ): void {
 	$rid   = (int) ( $c['rid'] ?? 0 );
 	$tiers = array();
 	foreach ( array( 'ticket' => 'qlda_ticket', 'deep' => 'qlda_deep', 'deep11' => 'qlda_deep11' ) as $t => $key ) {
-		$pc = cvc_pkg( $cat, $key );
+		$pc = cvc_pkg_adapt( cvc_pkg( $cat, $key ), $q ); // nội dung gói viết cho Ban QLDA -> đổi tên nhóm, bỏ dòng vòng 2 khi nhóm chưa có
 		if ( $pc && empty( $pc['hidden'] ) ) {
-			if ( 'qlda' !== $gk ) { // nội dung gói viết cho Ban QLDA -> đổi tên nhóm
-				foreach ( $pc as $pk => $pv ) {
-					$pc[ $pk ] = is_string( $pv ) ? str_replace( 'Ban QLDA', $short, $pv ) : ( is_array( $pv ) ? array_map( static fn ( $x ) => is_string( $x ) ? str_replace( 'Ban QLDA', $short, $x ) : $x, $pv ) : $pv );
-				}
-			}
 			$tiers[ $t ] = $pc;
 		}
 	}
@@ -270,7 +297,7 @@ function cvc_paywall_qlda_section( array $c, ?array $q = null ): void {
 
 			<?php
 			$notes = array();
-			foreach ( $tiers as $pc ) {
+			foreach ( ( 'qlda' === $gk || $deep_open ) ? $tiers : array() as $pc ) { // ghi chú nói về xếp chuyên gia: nhóm chưa mở gói chuyên gia thì không in
 				if ( '' !== trim( (string) $pc['note'] ) && ! in_array( trim( (string) $pc['note'] ), $notes, true ) ) {
 					$notes[] = trim( (string) $pc['note'] );
 				}
