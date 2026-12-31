@@ -377,8 +377,8 @@
 .gp-band.is-light .pk-promo,.pk-promo.is-light{background:linear-gradient(100deg,#fff1dc,#ffe0c2);color:#5b1700;border-color:#ffbf8a}
 .px-small{margin:10px 0 0!important;font-size:12.5px;line-height:1.45;color:#5a6c79;text-align:center}
 
-.qd{--q0:#062a2b;--q1:#0a3d3c;--q2:#0f5a55;--q3:#14857c;--qa:#e8a84a;--qa2:#f6d28c;--qi:#34407a;position:relative;overflow:hidden;padding:76px 0 70px;color:#eaf6f3;
-	font-family:"Be Vietnam Pro","Segoe UI",Roboto,Arial,sans-serif;background:linear-gradient(165deg,var(--q0) 0%,var(--q1) 48%,#0b2f3f 100%)}
+.qd{--dz-font:"Be Vietnam Pro","Segoe UI",Roboto,Arial,sans-serif;--q0:#062a2b;--q1:#0a3d3c;--q2:#0f5a55;--q3:#14857c;--qa:#e8a84a;--qa2:#f6d28c;--qi:#34407a;position:relative;overflow:hidden;padding:76px 0 70px;color:#eaf6f3;
+	font-family:var(--dz-font);background:linear-gradient(165deg,var(--q0) 0%,var(--q1) 48%,#0b2f3f 100%)}
 .qd-bg span{position:absolute;pointer-events:none;border-radius:50%}
 .qd-bg span:first-child{width:620px;height:620px;left:-220px;top:-260px;background:radial-gradient(circle,#14857c55,transparent 65%)}
 .qd-bg span:last-child{width:520px;height:520px;right:-180px;bottom:-200px;background:radial-gradient(circle,#e8a84a33,transparent 65%)}
