@@ -23,7 +23,7 @@ function cvc_paywall_page( array $c ): void {
 	$token   = $c['token'];
 	$self    = (string) $c['self'];
 	$cat     = (array) ( $c['cat'] ?? array() ); // 31/12/2026: nội dung gói + giảm giá + Ban QLDA (/api/packages/catalog)
-	$qlda_n  = count( (array) ( $cat['qlda']['tins'] ?? array() ) );
+	$qlinks  = function_exists( 'cvc_paywall_price_group_links' ) ? cvc_paywall_price_group_links( $cat ) : array(); // 31/12/2026: mỗi nhóm tin có giá riêng
 	$stats   = function_exists( 'cvc_site_stats' ) ? cvc_site_stats() : array();
 	$sl      = static fn ( $n ) => function_exists( 'cvc_stat_label' ) ? cvc_stat_label( (int) $n ) : number_format( (int) $n, 0, ',', '.' );
 	$feat    = (array) ( $pl['features'] ?? array() );
@@ -79,9 +79,9 @@ function cvc_paywall_page( array $c ): void {
 					<a class="gp-btn is-gold" href="#goi">Xem các gói ôn thi <i class="fa-solid fa-arrow-down" aria-hidden="true"></i></a>
 					<a class="gp-btn is-line" href="#so-sanh">So sánh quyền lợi</a>
 				</div>
-				<?php if ( $qlda_n > 0 ) : ?>
-					<a class="gp-qlink" href="#ban-qlda"><i class="fa-solid fa-helmet-safety" aria-hidden="true"></i> Thi Ban QLDA? <b>Xem gói riêng cho <?php echo (int) $qlda_n; ?> kỳ thi</b> <i class="fa-solid fa-arrow-down" aria-hidden="true"></i></a>
-				<?php endif; ?>
+				<?php foreach ( $qlinks as $ql ) : ?>
+					<a class="gp-qlink" href="#<?php echo esc_attr( $ql[0] ); ?>"><i class="fa-solid <?php echo esc_attr( $ql[2] ); ?>" aria-hidden="true"></i> Thi <?php echo esc_html( $ql[1] ); ?>? <b>Xem gói riêng cho <?php echo (int) $ql[3]; ?> kỳ thi</b> <i class="fa-solid fa-arrow-down" aria-hidden="true"></i></a>
+				<?php endforeach; ?>
 				<ul class="gp-trust">
 					<li>Học thử miễn phí trước khi mua</li>
 					<li>Mở quyền ngay khi tiền về</li>
@@ -342,7 +342,7 @@ function cvc_paywall_page( array $c ): void {
 		<?php endif; ?>
 	</section>
 
-	<?php cvc_paywall_qlda_section( $c + array( 'cat' => $cat ) ); // 31/12/2026: gói Ban QLDA (Vé / Gói chuyên sâu / 1-1 theo từng tin) ?>
+	<?php cvc_paywall_price_groups( $c + array( 'cat' => $cat ) ); // 31/12/2026: gói riêng theo nhóm (Ban QLDA, Văn phòng đăng ký đất đai…; Vé / Gói chuyên sâu / 1-1 theo từng tin) ?>
 
 	<section class="gp-sec gp-benefits" id="quyen-loi">
 		<div class="gp-wrap">
@@ -420,9 +420,12 @@ function cvc_paywall_page( array $c ): void {
 			<div class="gp-faq">
 				<details open><summary>Tôi có thể học thử trước khi mua không?</summary><p>Có. Ôn nhanh 10 câu, Bài ôn hôm nay, đề 1 của mỗi bộ đề PDF và email báo tin tuyển dụng luôn miễn phí.<?php if ( ! empty( $feat['free_quota']['active'] ) ) : ?> Các đề có phí cho làm thử <?php echo (int) ( $feat['free_quota']['free'] ?? 30 ); ?> câu mỗi ngày, tính chung mọi đề.<?php endif; ?> Cột “Miễn phí” trong bảng so sánh cho biết phần đang mở cho mọi người.</p></details>
 				<details><summary>Vé kỳ thi khác gói ôn thi thế nào?</summary><p>Vé kỳ thi mở đúng một vị trí của một tin tuyển dụng, dùng đến hết ngày thi; giá cố định, 7 ngày cuối trước ngày thi còn rẻ hơn (Vé nước rút). Gói 30/90/365 ngày mở mọi tin tuyển dụng trong thời hạn, hợp với người thi nhiều kỳ, nhiều tỉnh.</p></details>
-				<?php if ( $qlda_n > 0 ) : ?>
+				<?php if ( in_array( 'ban-qlda', array_column( $qlinks, 0 ), true ) ) : ?>
 					<details><summary>Gói Ban QLDA khác gói 30 / 90 / 365 ngày thế nào?</summary><p>Các kỳ thi Ban QLDA có giá riêng dùng bộ đề và tài liệu chuyên ngành riêng, nên gói 30 / 90 / 365 ngày không mở các tin này. Vé Ban QLDA mở trọn một kỳ thi đến hết ngày thi; Gói chuyên sâu thêm chuyên gia chấm 2 bài viết và 1 buổi phỏng vấn thử; bản 1-1 thêm 2 buổi hướng dẫn riêng. Tin Ban QLDA không có giá riêng vẫn mở bằng gói hoặc Vé thường. <a href="#ban-qlda">Xem gói Ban QLDA</a>.</p></details>
 				<?php endif; ?>
+				<?php foreach ( $qlinks as $ql ) : if ( 'ban-qlda' === $ql[0] ) { continue; } ?>
+					<details><summary>Gói <?php echo esc_html( $ql[1] ); ?> khác gói 30 / 90 / 365 ngày thế nào?</summary><p>Các kỳ thi <?php echo esc_html( $ql[1] ); ?> có giá riêng dùng bộ đề và tài liệu chuyên ngành riêng, nên gói 30 / 90 / 365 ngày không mở các tin này. Vé mở trọn một kỳ thi đến hết ngày thi, kèm sách ôn của kỳ thi. <a href="#<?php echo esc_attr( $ql[0] ); ?>">Xem gói <?php echo esc_html( $ql[1] ); ?></a>.</p></details>
+				<?php endforeach; ?>
 				<details><summary>Đã mua Vé, sau đó muốn nâng cấp lên gói thì sao?</summary><p>Giá gói được trừ tiền Vé đã mua: trừ 100% nếu nâng cấp trong 14 ngày kể từ ngày mua Vé, sau đó trừ 50%. Số tiền được trừ hiện ngay trên thẻ gói khi bạn đăng nhập.</p></details>
 				<details><summary>Thanh toán thế nào, bao lâu thì dùng được?</summary><p>Quét mã VietQR bằng app ngân hàng (số tiền và nội dung đã điền sẵn), hoặc VNPay khi cổng này đang mở. Hệ thống tự mở quyền khi tiền về, thường sau vài chục giây; không cần gửi ảnh chụp.</p></details>
 				<details><summary>Lượt AI chấm bài được tính ra sao?</summary><p>Mỗi ngày bạn có <?php echo (int) $grade_free; ?> bài chấm miễn phí; từ bài tiếp theo, mỗi bài trừ 1 lượt. Lượt kèm gói hết hạn cùng gói, lượt mua thêm dùng trong 365 ngày; lượt sắp hết hạn được dùng trước.</p></details>
