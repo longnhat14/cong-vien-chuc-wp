@@ -45,21 +45,61 @@ function cvc_pkg_promo_chip( ?array $p, string $cls = '' ): string {
 }
 
 /**
- * Khối Ban QLDA. $c: ngữ cảnh trang (cat, token, feature, back, self, money, rid).
+ * 31/12/2026 (anh Nhật, TB 187/TB-VPĐK: "tự động tạo gói ôn giống ban quản lý đầu tư"): mỗi nhóm tin có giá riêng một khối
+ * (Ban QLDA, Văn phòng đăng ký đất đai, khác – API catalog 'groups'). API cũ không có 'groups' -> chỉ khối Ban QLDA như trước.
  */
-function cvc_paywall_qlda_section( array $c ): void {
+function cvc_paywall_price_groups( array $c ): void {
+	$cat    = (array) ( $c['cat'] ?? array() );
+	$groups = isset( $cat['groups'] ) ? (array) $cat['groups'] : array( array( 'key' => 'qlda' ) + (array) ( $cat['qlda'] ?? array() ) );
+	foreach ( $groups as $g ) {
+		if ( is_array( $g ) ) {
+			cvc_paywall_qlda_section( $c, $g );
+		}
+	}
+}
+
+/** Nhóm tin có giá riêng cho đường dẫn nhanh ở đầu trang: [[anchor, short, icon, số tin]]. */
+function cvc_paywall_price_group_links( array $cat ): array {
+	$groups = isset( $cat['groups'] ) ? (array) $cat['groups'] : array( array( 'key' => 'qlda' ) + (array) ( $cat['qlda'] ?? array() ) );
+	$out    = array();
+	foreach ( $groups as $g ) {
+		$n = count( (array) ( $g['tins'] ?? array() ) );
+		if ( $n > 0 ) {
+			$out[] = array( (string) ( $g['anchor'] ?? 'ban-qlda' ), (string) ( $g['short'] ?? 'Ban QLDA' ), (string) ( $g['icon'] ?? 'fa-helmet-safety' ), $n );
+		}
+	}
+
+	return $out;
+}
+
+/**
+ * Khối gói của một nhóm tin có giá riêng (mặc định Ban QLDA). $c: ngữ cảnh trang (cat, token, feature, back, self, money, rid).
+ * $q: nhóm (key, anchor, short, name, icon, tins, deep_open, others).
+ */
+function cvc_paywall_qlda_section( array $c, ?array $q = null ): void {
 	$cat  = (array) ( $c['cat'] ?? array() );
-	$q    = (array) ( $cat['qlda'] ?? array() );
+	$q    = $q ?? ( array( 'key' => 'qlda' ) + (array) ( $cat['qlda'] ?? array() ) );
 	$tins = (array) ( $q['tins'] ?? array() );
 	if ( ! $tins ) {
 		return;
 	}
+	$gk     = (string) ( $q['key'] ?? 'qlda' );
+	$short  = (string) ( $q['short'] ?? 'Ban QLDA' );
+	$gname  = (string) ( $q['name'] ?? 'Ban Quản lý dự án đầu tư xây dựng' );
+	$anchor = (string) ( $q['anchor'] ?? 'ban-qlda' );
+	$icon   = (string) ( $q['icon'] ?? 'fa-helmet-safety' );
+	$sfx    = 'qlda' === $gk ? '' : '-' . sanitize_key( $gk );
 	$money = $c['money'];
 	$rid   = (int) ( $c['rid'] ?? 0 );
 	$tiers = array();
 	foreach ( array( 'ticket' => 'qlda_ticket', 'deep' => 'qlda_deep', 'deep11' => 'qlda_deep11' ) as $t => $key ) {
 		$pc = cvc_pkg( $cat, $key );
 		if ( $pc && empty( $pc['hidden'] ) ) {
+			if ( 'qlda' !== $gk ) { // nội dung gói viết cho Ban QLDA -> đổi tên nhóm
+				foreach ( $pc as $pk => $pv ) {
+					$pc[ $pk ] = is_string( $pv ) ? str_replace( 'Ban QLDA', $short, $pv ) : ( is_array( $pv ) ? array_map( static fn ( $x ) => is_string( $x ) ? str_replace( 'Ban QLDA', $short, $x ) : $x, $pv ) : $pv );
+				}
+			}
 			$tiers[ $t ] = $pc;
 		}
 	}
@@ -97,7 +137,7 @@ function cvc_paywall_qlda_section( array $c ): void {
 	);
 	$best = '';
 	foreach ( $tiers as $t => $pc ) {
-		if ( '' === $best && '' !== trim( (string) $pc['badge'] ) ) {
+		if ( '' === $best && '' !== trim( (string) $pc['badge'] ) && ( 'ticket' === $t || $deep_open ) ) { // gói chưa mở bán không được tô
 			$best = $t;
 		}
 	}
@@ -111,13 +151,13 @@ function cvc_paywall_qlda_section( array $c ): void {
 	}
 	$dmy = static fn ( $d ) => $d ? wp_date( 'd/m/Y', strtotime( (string) $d . ' 12:00:00' ) ) : '';
 	?>
-	<section class="qd" id="ban-qlda" aria-labelledby="qd-h">
+	<section class="qd" id="<?php echo esc_attr( $anchor ); ?>" aria-labelledby="qd-h<?php echo esc_attr( $sfx ); ?>">
 		<div class="qd-bg" aria-hidden="true"><span></span><span></span></div>
 		<div class="gp-wrap">
 			<header class="qd-head">
-				<p class="qd-kick"><i class="fa-solid fa-helmet-safety" aria-hidden="true"></i> Kỳ thi Ban Quản lý dự án đầu tư xây dựng</p>
-				<h2 id="qd-h">Gói ôn thi <em>Ban QLDA</em> – đúng đề ngành, có chuyên gia đi cùng</h2>
-				<p class="qd-lead">Các kỳ thi Ban QLDA bên dưới có bộ đề và tài liệu chuyên ngành riêng, nên tính giá riêng và <b>không nằm trong gói 30 / 90 / 365 ngày</b>. Chọn mức gói, rồi chọn kỳ thi của bạn.</p>
+				<p class="qd-kick"><i class="fa-solid <?php echo esc_attr( $icon ); ?>" aria-hidden="true"></i> Kỳ thi <?php echo esc_html( $gname ); ?></p>
+				<h2 id="qd-h<?php echo esc_attr( $sfx ); ?>">Gói ôn thi <em><?php echo esc_html( $short ); ?></em> – đúng đề ngành<?php echo $deep_open ? ', có chuyên gia đi cùng' : ', giá theo từng kỳ thi'; ?></h2>
+				<p class="qd-lead">Các kỳ thi <?php echo esc_html( $short ); ?> bên dưới có bộ đề và tài liệu chuyên ngành riêng, nên tính giá riêng và <b>không nằm trong gói 30 / 90 / 365 ngày</b>. Chọn mức gói, rồi chọn kỳ thi của bạn.</p>
 				<ol class="qd-steps">
 					<li><b>1</b><span>Chọn mức gói</span></li>
 					<li><b>2</b><span>Chọn kỳ thi</span></li>
@@ -151,15 +191,15 @@ function cvc_paywall_qlda_section( array $c ): void {
 						<?php if ( 'ticket' !== $t && ! $deep_open ) : ?>
 							<p class="qd-soon"><i class="fa-regular fa-clock" aria-hidden="true"></i> Sắp mở – đang tuyển chuyên gia</p>
 						<?php else : ?>
-							<a class="qd-cta" href="#qd-tin" data-qd-pick="<?php echo esc_attr( $t ); ?>"><?php echo esc_html( '' !== trim( (string) $pc['cta'] ) ? (string) $pc['cta'] : $m[2] ); ?> <span>· chọn kỳ thi</span></a>
+							<a class="qd-cta" href="#qd-tin<?php echo esc_attr( $sfx ); ?>" data-qd-pick="<?php echo esc_attr( $t ); ?>"><?php echo esc_html( '' !== trim( (string) $pc['cta'] ) ? (string) $pc['cta'] : $m[2] ); ?> <span>· chọn kỳ thi</span></a>
 						<?php endif; ?>
 					</article>
 				<?php endforeach; ?>
 			</div>
 
-			<div class="qd-tins" id="qd-tin" data-qd-pick-cur="<?php echo esc_attr( $best ); ?>">
+			<div class="qd-tins" id="qd-tin<?php echo esc_attr( $sfx ); ?>" data-qd-pick-cur="<?php echo esc_attr( $best ); ?>">
 				<div class="qd-tins-h">
-					<h3>Chọn kỳ thi Ban QLDA của bạn</h3>
+					<h3>Chọn kỳ thi <?php echo esc_html( $short ); ?> của bạn</h3>
 					<p><?php echo esc_html( count( $tins ) . ' kỳ thi đang bán · giá đúng theo từng tin' ); ?></p>
 				</div>
 				<?php foreach ( $tins as $tin ) : ?>
@@ -216,7 +256,7 @@ function cvc_paywall_qlda_section( array $c ): void {
 				<?php endforeach; ?>
 			</div>
 
-			<?php $others = (array) ( $q['others'] ?? array() ); ?>
+			<?php $others = 'qlda' === $gk ? (array) ( $q['others'] ?? array() ) : array(); ?>
 			<?php if ( $others ) : ?>
 				<div class="qd-others">
 					<p><b>Thi Ban QLDA ở nơi khác?</b> Các tin dưới đây dùng bảng giá chung: mở bằng gói 30 / 90 / 365 ngày hoặc Vé kỳ thi thường ở trên.</p>
@@ -240,12 +280,12 @@ function cvc_paywall_qlda_section( array $c ): void {
 		</div>
 		<script>
 		(function () {
-			var box = document.getElementById('qd-tin'); if (!box) { return; }
+			var sec = document.getElementById(<?php echo wp_json_encode( $anchor ); ?>); var box = document.getElementById(<?php echo wp_json_encode( 'qd-tin' . $sfx ); ?>); if (!sec || !box) { return; }
 			function pick(t) {
 				box.setAttribute('data-qd-pick-cur', t);
-				document.querySelectorAll('[data-qd-card]').forEach(function (c) { c.classList.toggle('is-on', c.getAttribute('data-qd-card') === t); });
+				sec.querySelectorAll('[data-qd-card]').forEach(function (c) { c.classList.toggle('is-on', c.getAttribute('data-qd-card') === t); });
 			}
-			document.querySelectorAll('[data-qd-pick]').forEach(function (a) {
+			sec.querySelectorAll('[data-qd-pick]').forEach(function (a) {
 				a.addEventListener('click', function (e) {
 					e.preventDefault(); pick(a.getAttribute('data-qd-pick'));
 					box.scrollIntoView({ behavior: 'smooth', block: 'start' });
