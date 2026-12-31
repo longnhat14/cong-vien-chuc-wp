@@ -224,7 +224,11 @@ foreach ( array( 'admin_post_cvc_pw_slots', 'admin_post_nopriv_cvc_pw_slots' ) a
 		check_admin_referer( 'cvc_pw_slots' );
 		$token = cvc_auth_token();
 		$slots = array_values( array_filter( array_map( static fn ( $v ) => preg_match( '/^[1-7]-\d{2}:\d{2}$/', (string) $v ) ? (string) $v : '', (array) ( $_POST['slots'] ?? array() ) ) ) ); // phpcs:ignore
-		$res   = $token ? ( new CVC_Api_Client( null, 15 ) )->put( '/api/me/mentor/availability', array( 'slots' => $slots ), $token ) : array( 'ok' => false );
+		$body  = array( 'slots' => $slots );
+		if ( isset( $_POST['deep_max_open'] ) ) { // phpcs:ignore -- chuyên gia QLDA: 0 = không giới hạn
+			$body['deep_max_open'] = min( 10, absint( $_POST['deep_max_open'] ) ); // phpcs:ignore
+		}
+		$res   = $token ? ( new CVC_Api_Client( null, 15 ) )->put( '/api/me/mentor/availability', $body, $token ) : array( 'ok' => false );
 		cvc_redirect_with_notice( cvc_pw_url( 'lich' ), $res['ok'] ? 'success' : 'error', $res['ok'] ? ( $slots ? 'Đã lưu ' . count( $slots ) . ' khung giờ trống mỗi tuần.' : 'Đã xóa hết khung giờ trống.' ) : cvc_api_error_message( $res ), null );
 	} );
 }
@@ -379,7 +383,7 @@ function cvc_pw_render(): void {
 		'ho-so'    => array( 'Hồ sơ', 'fa-id-badge', 0 ),
 	);
 	if ( $is_ex ) { // chuyên gia: không dùng bộ tiêu chí / mẫu nhận xét tập giảng của giáo viên
-		unset( $tabs['tieu-chi'], $tabs['viet'], $tabs['lich'] );
+		unset( $tabs['tieu-chi'], $tabs['viet'] ); // 31/12/2026: giữ tab Giờ trống (phỏng vấn thử / 1-1 + giới hạn đơn)
 		$tabs['huong-dan'][0] = 'Sổ tay chuyên gia';
 	}
 	?>
@@ -543,20 +547,35 @@ function cvc_pw_render_income( array $earn, array $terms, array $me ): void {
 	$prices = (array) ( $terms['prices'] ?? array() );
 	$tiers  = (array) ( $terms['tiers'] ?? array() );
 	$is_tk  = 'thu_khoa' === ( $me['role'] ?? '' );
+	$is_ex  = 'chuyen_gia_qlda' === ( $me['role'] ?? '' ); // 31/12/2026: thu nhập theo đơn Gói chuyên sâu
+	$ex     = (array) ( $terms['expert'] ?? array() );
 	$part   = static fn ( $p ) => (int) round( (int) $p * $share / 100 );
 	$max    = max( array_map( static fn ( $e ) => (int) $e['amount'], $earn ?: array( array( 'amount' => 0 ) ) ) ) ?: 1;
 	?>
-	<div class="pw-sec-head"><div><h2>Thu nhập</h2><p>Tính theo lượt hoàn thành trong tháng (giờ Việt Nam). Chi ngày 15 tháng sau bằng chuyển khoản; mỗi lần chi có ghi nhật ký và báo cho bạn.</p></div></div>
+	<div class="pw-sec-head"><div><h2>Thu nhập</h2><p><?php echo $is_ex ? 'Tính theo đơn Gói chuyên sâu xong trong tháng (giờ Việt Nam): đơn xong khi bạn gửi đủ phiếu, thù lao chốt lúc đó.' : 'Tính theo lượt hoàn thành trong tháng (giờ Việt Nam).'; ?> Chi ngày 15 tháng sau bằng chuyển khoản; mỗi lần chi có ghi nhật ký và báo cho bạn.</p></div></div>
 	<div class="pw-grid2">
 		<div class="pw-card">
 			<h3>6 tháng gần nhất</h3>
 			<?php if ( ! $earn ) : ?><p class="pw-muted">Chưa có lượt hoàn thành.</p><?php endif; ?>
 			<div class="pw-bars">
 				<?php foreach ( array_reverse( $earn ) as $e ) : ?>
-					<div class="pw-barrow"><span><?php echo esc_html( substr( (string) $e['month'], 5, 2 ) . '/' . substr( (string) $e['month'], 0, 4 ) ); ?></span><i><i style="width:<?php echo (int) round( 100 * (int) $e['amount'] / $max ); ?>%"></i></i><b><?php echo esc_html( cvc_pw_money( $e['amount'] ) ); ?></b><small><?php echo (int) $e['items']; ?> lượt · <?php echo ! empty( $e['paid'] ) ? 'đã chi' : 'chờ chi'; ?></small></div>
+					<div class="pw-barrow"><span><?php echo esc_html( substr( (string) $e['month'], 5, 2 ) . '/' . substr( (string) $e['month'], 0, 4 ) ); ?></span><i><i style="width:<?php echo (int) round( 100 * (int) $e['amount'] / $max ); ?>%"></i></i><b><?php echo esc_html( cvc_pw_money( $e['amount'] ) ); ?></b><small><?php echo $is_ex ? (int) ( $e['deep_items'] ?? $e['items'] ) . ' đơn' : (int) $e['items'] . ( $is_tk ? ' buổi' : ' lượt' ); ?> · <?php echo ! empty( $e['paid'] ) ? 'đã chi' : 'chờ chi'; ?></small></div>
 				<?php endforeach; ?>
 			</div>
 		</div>
+		<?php if ( $is_ex ) : ?>
+		<div class="pw-card">
+			<h3>Bạn nhận mỗi đơn (<?php echo (int) $share; ?>% phần dịch vụ)</h3>
+			<table class="pw-table">
+				<thead><tr><th>Gói</th><th>Bạn nhận</th></tr></thead>
+				<tbody>
+					<tr><td>Gói chuyên sâu: chấm 2 bài viết + 1 buổi phỏng vấn thử</td><td><?php echo esc_html( cvc_pw_money( $ex['pay_deep'] ?? 0 ) ); ?></td></tr>
+					<tr><td>Bản 1-1: thêm 2 buổi hướng dẫn riêng</td><td>+ <?php echo esc_html( cvc_pw_money( $ex['pay_extra11'] ?? 0 ) ); ?></td></tr>
+				</tbody>
+			</table>
+			<p class="pw-muted">Phần dịch vụ = giá gói người mua trả trừ giá Vé của tin. Mỗi đơn trong mục Đơn được giao ghi thù lao của đơn đó. Đơn hoàn tiền vì chưa phục vụ được thì không tính. Nếu tổng thù lao một tháng từ 5.000.000 ₫ trở lên, Công Viên Chức liên hệ bạn trước khi chi để xử lý thuế thu nhập cá nhân theo quy định. Xem <a href="<?php echo esc_url( home_url( '/dieu-khoan-su-dung/' ) ); ?>">Điều khoản, mục 8a</a>.</p>
+		</div>
+		<?php else : ?>
 		<div class="pw-card">
 			<h3>Bạn nhận mỗi lượt (<?php echo (int) $share; ?>% giá)</h3>
 			<table class="pw-table">
@@ -573,6 +592,7 @@ function cvc_pw_render_income( array $earn, array $terms, array $me ): void {
 			</table>
 			<p class="pw-muted">Giá ghi vào đơn lúc người tập mua; đổi giá sau đó không ảnh hưởng lượt đã nhận. Nếu tổng thù lao một tháng từ 5.000.000 ₫ trở lên, Công Viên Chức liên hệ bạn trước khi chi để xử lý thuế thu nhập cá nhân theo quy định. Xem <a href="<?php echo esc_url( home_url( '/dieu-khoan-su-dung/' ) ); ?>">Điều khoản, mục 8a</a>.</p>
 		</div>
+		<?php endif; ?>
 	</div>
 	<?php cvc_pw_render_payout( $me ); ?>
 	<?php
@@ -618,7 +638,8 @@ function cvc_pw_render_slots( array $me ): void {
 		'toi'   => array( 'Buổi tối', 'fa-moon', 18, 21 ),
 	);
 	$is_tk = 'thu_khoa' === ( $me['role'] ?? '' );
-	$need  = $is_tk ? ! empty( $me['accepts_coach'] ) : ! empty( $me['accepts_live'] );
+	$is_ex = 'chuyen_gia_qlda' === ( $me['role'] ?? '' ); // 31/12/2026
+	$need  = $is_ex ? true : ( $is_tk ? ! empty( $me['accepts_coach'] ) : ! empty( $me['accepts_live'] ) );
 	$cnt   = array();
 	foreach ( array_keys( $have ) as $v ) {
 		$d         = (int) substr( (string) $v, 0, 1 );
@@ -677,7 +698,22 @@ function cvc_pw_render_slots( array $me ): void {
 	<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="gt" data-gt>
 		<?php wp_nonce_field( 'cvc_pw_slots' ); ?>
 		<input type="hidden" name="action" value="cvc_pw_slots">
-		<p class="gt-intro">Chọn giờ bạn sẵn sàng <b>bắt đầu</b> một buổi 60 phút (giờ Việt Nam). Người tập đặt <?php echo $is_tk ? 'buổi hướng dẫn' : 'gọi 1-1 hoặc hội đồng thi thử'; ?> thấy ngay các giờ này trong 14 ngày tới, và lượt đặt đúng giờ bạn mở được ưu tiên giao cho bạn. Giờ đã có buổi chốt tự ẩn.</p>
+		<?php if ( $is_ex ) : ?>
+			<p class="gt-intro">Chọn giờ bạn có thể <b>bắt đầu</b> buổi phỏng vấn thử 40 phút hoặc buổi hướng dẫn 1-1 (giờ Việt Nam). Người mua Gói chuyên sâu được giao cho bạn thấy các giờ này trong 14 ngày tới, nên chốt lịch qua email nhanh hơn. Quản trị cũng thấy số giờ bạn mở khi giao đơn.</p>
+			<div class="gt-box">
+				<h4><i class="fa-solid fa-layer-group" aria-hidden="true"></i> Số đơn nhận cùng lúc</h4>
+				<label style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:14.5px">Tối đa
+					<select name="deep_max_open" style="min-height:40px;border:1px solid #cbd5e1;border-radius:10px;padding:4px 10px;font:inherit">
+						<option value="0"<?php selected( null === ( $me['deep_max_open'] ?? null ) ); ?>>Không giới hạn</option>
+						<?php for ( $i = 1; $i <= 10; $i++ ) : ?><option value="<?php echo (int) $i; ?>"<?php selected( (int) ( $me['deep_max_open'] ?? 0 ), $i ); ?>><?php echo (int) $i; ?> đơn</option><?php endfor; ?>
+					</select>
+					đang làm cùng lúc
+				</label>
+				<p class="gt-sum">Mỗi đơn gồm 2 bài viết chấm trong 48 giờ và 1 buổi phỏng vấn thử (bản 1-1 thêm 2 buổi hướng dẫn). Đủ số đơn bạn đặt thì quản trị không giao thêm cho tới khi bạn gửi xong phiếu một đơn. Hiện bạn đang làm <b><?php echo (int) ( $me['deep_open'] ?? 0 ); ?></b> đơn.</p>
+			</div>
+		<?php else : ?>
+			<p class="gt-intro">Chọn giờ bạn sẵn sàng <b>bắt đầu</b> một buổi 60 phút (giờ Việt Nam). Người tập đặt <?php echo $is_tk ? 'buổi hướng dẫn ôn vòng 1' : 'gọi 1-1 hoặc hội đồng thi thử'; ?> thấy ngay các giờ này trong 14 ngày tới, và lượt đặt đúng giờ bạn mở được ưu tiên giao cho bạn. Giờ đã có buổi chốt tự ẩn.<?php echo $is_tk ? ' Người ôn thường đặt buổi tối và cuối tuần, nhất là 2–4 tuần trước ngày thi.' : ''; ?></p>
+		<?php endif; ?>
 		<?php if ( ! $need ) : ?><p class="pw-note" style="margin:0"><?php echo $is_tk ? 'Hồ sơ của bạn chưa bật nhận buổi hướng dẫn 1-1.' : 'Hồ sơ của bạn chưa bật nhận gọi 1-1.'; ?> Giờ trống chỉ dùng khi bạn nhận lượt trực tuyến – cập nhật ở mục Hồ sơ.</p><?php endif; ?>
 
 		<div class="gt-days" role="tablist" aria-label="Chọn ngày trong tuần" data-gt-days hidden>
@@ -723,7 +759,7 @@ function cvc_pw_render_slots( array $me ): void {
 			<span><b data-gt-total><?php echo count( $have ); ?></b> / 42 khung mỗi tuần</span>
 			<button type="submit"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Lưu giờ trống</button>
 		</div>
-		<p class="pw-muted" style="margin:0!important">Hai khung cách nhau dưới 60 phút vẫn chỉ nhận 1 buổi. Giờ người tập tự đề xuất ngoài giờ bạn mở vẫn có thể được giao – ở Việc được giao, giờ nằm trong khung của bạn có nhãn "giờ bạn mở".</p>
+		<p class="pw-muted" style="margin:0!important"><?php echo $is_ex ? 'Giờ trống chỉ để người mua và quản trị thấy lúc bạn rảnh; lịch phỏng vấn thử vẫn chốt với người mua qua email rồi vào phòng họp trong hồ sơ của bạn.' : 'Hai khung cách nhau dưới 60 phút vẫn chỉ nhận 1 buổi. Giờ người tập tự đề xuất ngoài giờ bạn mở vẫn có thể được giao – ở Việc được giao, giờ nằm trong khung của bạn có nhãn "giờ bạn mở".'; ?></p>
 	</form>
 	<script>
 	(function(){

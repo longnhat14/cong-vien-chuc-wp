@@ -11,6 +11,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 add_action( 'admin_post_cvc_deep_essay', 'cvc_deep_handle_essay' );
 add_action( 'admin_post_nopriv_cvc_deep_essay', 'cvc_deep_handle_essay' );
+add_action( 'admin_post_cvc_deep_rate', 'cvc_deep_handle_rate' );
+add_action( 'admin_post_nopriv_cvc_deep_rate', 'cvc_deep_handle_rate' );
 add_action( 'admin_post_cvc_pw_deep', 'cvc_pw_deep_handle' );
 add_action( 'admin_post_nopriv_cvc_pw_deep', 'cvc_pw_deep_handle' );
 
@@ -28,6 +30,19 @@ function cvc_deep_handle_essay(): void {
 	}
 	$res = ( new CVC_Api_Client( null, 15 ) )->post( '/api/me/deep/slots/' . absint( $_POST['slot'] ?? 0 ) . '/essay', array( 'essay_exam_id' => absint( $_POST['essay_exam_id'] ?? 0 ) ), $token );
 	cvc_redirect_with_notice( $back, $res['ok'] ? 'success' : 'error', $res['ok'] ? 'Đã gửi bài cho chuyên gia – hạn trả bài 48 giờ kể từ khi chuyên gia nhận.' : cvc_api_error_message( $res ), null );
+}
+
+/** 31/12/2026: người mua chấm sao đơn đã xong (1 lần) – cộng vào điểm chuyên gia, dưới 3,5 sau 5 lượt thì chuyên gia tự tạm dừng nhận đơn mới. */
+function cvc_deep_handle_rate(): void {
+	check_admin_referer( 'cvc_deep_rate' );
+	$token = cvc_auth_token();
+	$back  = home_url( '/tai-khoan/tai-lieu-da-mua/' ) . '#goi-chuyen-sau';
+	if ( null === $token ) {
+		wp_safe_redirect( cvc_login_url( $back ) );
+		exit;
+	}
+	$res = ( new CVC_Api_Client( null, 15 ) )->post( '/api/me/deep/' . absint( $_POST['req'] ?? 0 ) . '/rate', array( 'stars' => max( 1, min( 5, absint( $_POST['stars'] ?? 0 ) ) ) ), $token );
+	cvc_redirect_with_notice( $back, $res['ok'] ? 'success' : 'error', $res['ok'] ? 'Cảm ơn bạn đã chấm sao cho chuyên gia.' : cvc_api_error_message( $res ), null );
 }
 
 /** Feedback hiển thị (người mua và chuyên gia dùng chung). */
@@ -67,7 +82,7 @@ function cvc_deep_render_buyer( ?string $token ): void {
 	$crit = array( 'tu_duy' => 'Tư duy', 'giao_tiep' => 'Giao tiếp', 'phan_doan' => 'Phán đoán tình huống', 'hoc_hoi' => 'Học hỏi', 'dien_dat' => 'Diễn đạt', 'thai_do' => 'Thái độ', 'tinh_cach' => 'Tính cách', 'chuyen_mon' => 'Năng lực theo vị trí' );
 	$st   = array( 'new' => 'Đang xếp chuyên gia', 'contacted' => 'Đã có chuyên gia', 'scheduled' => 'Đã chốt lịch', 'done' => 'Đã hoàn thành', 'refunded' => 'Đã hoàn chênh lệch' );
 	?>
-	<style>.dp{border:1px solid #e3cf9c;border-radius:16px;background:linear-gradient(180deg,#fffaf0,#fff);padding:16px;display:grid;gap:12px}.dp h2{margin:0;font-size:18px}.dp-req{border-top:1px solid #efe3c4;padding-top:12px;display:grid;gap:8px}.dp-slot{border:1px solid #e5e7eb;border-radius:12px;padding:10px 12px;background:#fff;display:grid;gap:6px;font-size:14px}.dp-slot select{max-width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:6px}.dp-slot button{justify-self:start;padding:6px 12px;border-radius:8px;background:#0e5b52;color:#fff;font-weight:700}.dp-fb ul{margin:0 0 6px 18px}.dp-h{margin:6px 0 2px;font-weight:700}.dp-score{margin:0;font-size:13px}.dp-note{font-style:italic}.dp-small{font-size:12px;color:#64748b;margin:4px 0 0}.dp-st{font-size:12px;font-weight:700;color:#8a5a00}</style>
+	<style>.dp{border:1px solid #e3cf9c;border-radius:16px;background:linear-gradient(180deg,#fffaf0,#fff);padding:16px;display:grid;gap:12px}.dp h2{margin:0;font-size:18px}.dp-req{border-top:1px solid #efe3c4;padding-top:12px;display:grid;gap:8px}.dp-slot{border:1px solid #e5e7eb;border-radius:12px;padding:10px 12px;background:#fff;display:grid;gap:6px;font-size:14px}.dp-slot select{max-width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:6px}.dp-slot button{justify-self:start;padding:6px 12px;border-radius:8px;background:#0e5b52;color:#fff;font-weight:700}.dp-fb ul{margin:0 0 6px 18px}.dp-h{margin:6px 0 2px;font-weight:700}.dp-score{margin:0;font-size:13px}.dp-note{font-style:italic}.dp-small{font-size:12px;color:#64748b;margin:4px 0 0}.dp-st{font-size:12px;font-weight:700;color:#8a5a00}.dp-times{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}.dp-times li{background:#f1ecfb;color:#3f2a78;border-radius:999px;padding:5px 10px;font-size:13px;font-weight:700}.dp-rate{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.dp-rate button{min-width:44px;min-height:44px;border-radius:10px;border:1px solid #e3cf9c;background:#fff;font-size:20px;color:#b8862b;cursor:pointer}.dp-rate button:hover,.dp-rate button:focus-visible{background:#fff3d6}</style>
 	<section class="dp" id="goi-chuyen-sau" aria-labelledby="dp-h">
 		<h2 id="dp-h">Gói chuyên sâu của bạn</h2>
 		<?php foreach ( (array) $d['requests'] as $r ) : ?>
@@ -75,6 +90,10 @@ function cvc_deep_render_buyer( ?string $token ): void {
 				<p style="margin:0"><b><?php echo esc_html( 'deep11' === $r['kind'] ? 'Gói chuyên sâu 1-1' : 'Gói chuyên sâu' ); ?></b> · <?php echo esc_html( (string) $r['tin'] ); ?> <span class="dp-st"><?php echo esc_html( $st[ $r['status'] ] ?? $r['status'] ); ?></span></p>
 				<?php if ( ! empty( $r['expert'] ) ) : ?>
 					<p style="margin:0;font-size:14px">Chuyên gia: <b><?php echo esc_html( (string) $r['expert']['name'] ); ?></b><?php echo '' !== (string) $r['expert']['org'] ? ' – ' . esc_html( (string) $r['expert']['org'] ) : ''; ?><?php if ( ! empty( $r['expert']['meeting_url'] ) ) : ?> · <a href="<?php echo esc_url( (string) $r['expert']['meeting_url'] ); ?>" target="_blank" rel="noopener nofollow">Phòng họp</a> (vào đúng giờ đã chốt)<?php endif; ?></p>
+					<?php if ( ! empty( $r['expert']['open_times'] ) ) : ?>
+						<p style="margin:0;font-size:14px">Giờ chuyên gia đang mở trong 14 ngày tới (giờ Việt Nam) – trả lời email của chuyên gia bằng giờ bạn chọn để chốt lịch phỏng vấn thử:</p>
+						<ul class="dp-times"><?php foreach ( array_slice( (array) $r['expert']['open_times'], 0, 12 ) as $t ) : $ts = strtotime( (string) $t ); ?><li><?php echo esc_html( $ts ? array( 'CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7' )[ (int) gmdate( 'w', $ts ) ] . ' ' . gmdate( 'd/m H:i', $ts ) : (string) $t ); ?></li><?php endforeach; ?></ul>
+					<?php endif; ?>
 				<?php else : ?>
 					<p style="margin:0;font-size:14px">Công Viên Chức đang xếp chuyên gia và sẽ liên hệ bạn qua email trong 3 ngày làm việc. Bạn có thể gửi trước 2 bài viết cần chấm.</p>
 				<?php endif; ?>
@@ -104,6 +123,17 @@ function cvc_deep_render_buyer( ?string $token ): void {
 						<?php endif; ?>
 					</div>
 				<?php endforeach; ?>
+				<?php if ( ! empty( $r['can_rate'] ) ) : ?>
+					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="dp-slot">
+						<?php wp_nonce_field( 'cvc_deep_rate' ); ?>
+						<input type="hidden" name="action" value="cvc_deep_rate"><input type="hidden" name="req" value="<?php echo (int) $r['id']; ?>">
+						<b>Bạn chấm chuyên gia mấy sao?</b>
+						<span class="dp-small" style="margin:0">Chấm một lần, giúp Công Viên Chức giữ chất lượng chuyên gia. Chuyên gia chỉ thấy điểm trung bình, không thấy sao của từng đơn.</span>
+						<div class="dp-rate" role="group" aria-label="Chấm sao"><?php for ( $i = 1; $i <= 5; $i++ ) : ?><button type="submit" name="stars" value="<?php echo (int) $i; ?>" aria-label="<?php echo (int) $i; ?> sao" title="<?php echo (int) $i; ?> sao"><?php echo esc_html( str_repeat( '★', $i ) ); ?></button><?php endfor; ?></div>
+					</form>
+				<?php elseif ( null !== ( $r['rating'] ?? null ) ) : ?>
+					<p class="dp-small" style="margin:0">Bạn đã chấm chuyên gia <?php echo (int) $r['rating']; ?>/5 sao. Cảm ơn bạn.</p>
+				<?php endif; ?>
 			</div>
 		<?php endforeach; ?>
 	</section>
@@ -155,6 +185,7 @@ function cvc_pw_render_deep_jobs(): void {
 	<?php foreach ( (array) ( $d['requests'] ?? array() ) as $r ) : ?>
 		<article class="dpx-req">
 			<p style="margin:0"><b>Đơn #<?php echo (int) $r['id']; ?> · <?php echo esc_html( 'deep11' === $r['kind'] ? 'Chuyên sâu 1-1' : 'Gói chuyên sâu' ); ?></b> · <a href="<?php echo esc_url( home_url( '/tuyen-dung/' . (string) $r['tin_slug'] . '/' ) ); ?>" target="_blank" rel="noopener"><?php echo esc_html( (string) $r['tin'] ); ?></a></p>
+			<p class="dpx-muted" style="margin:0"><?php echo esc_html( 'Thù lao ' . ( ! empty( $r['pay_final'] ) ? 'đã chốt' : 'khi xong' ) . ': ' . number_format( (int) ( $r['pay'] ?? 0 ), 0, ',', '.' ) . ' ₫' ); ?></p>
 			<p class="dpx-muted" style="margin:0">Người mua: <?php echo esc_html( (string) $r['buyer'] ); ?> – <a href="mailto:<?php echo esc_attr( (string) $r['buyer_email'] ); ?>"><?php echo esc_html( (string) $r['buyer_email'] ); ?></a> (chỉ dùng để chốt lịch và gửi phiếu; không lưu, không chia sẻ)</p>
 			<?php foreach ( (array) $r['slots'] as $s ) : $sid = (int) $s['id']; $sc = (array) ( $s['scores'] ?? array() ); $dr = (array) ( $s['ai_draft'] ?? array() ); $fb = (array) ( $s['feedback'] ?? array() ); $src = $fb ?: $dr; ?>
 				<div class="dpx-slot" id="viec-slot-<?php echo $sid; ?>">

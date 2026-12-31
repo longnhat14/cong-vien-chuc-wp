@@ -58,6 +58,20 @@ function cvc_pw_guide_steps( array $me, array $terms ): void {
 			?>
 		</div>
 	</div>
+	<div class="pw-callout">
+		<i class="fa-regular fa-calendar-check" aria-hidden="true"></i>
+		<div><b>Giờ trống, chấm sao và thù lao</b>
+			<?php
+			echo $ul( // phpcs:ignore WordPress.Security.EscapeOutput
+				array(
+					$is_tk ? 'Mở <b>Giờ trống</b> vào những lúc người ôn hay rảnh (tối ngày thường, cuối tuần). Người ôn đặt buổi hướng dẫn đúng giờ bạn mở, và lượt đặt đúng giờ đó được ưu tiên giao cho bạn.' : 'Mở <b>Giờ trống</b> để người tập đặt gọi 1-1 hoặc hội đồng đúng giờ bạn rảnh; lượt đặt đúng giờ bạn mở được ưu tiên giao cho bạn.',
+					'Người tập chấm sao sau mỗi ' . ( $is_tk ? 'buổi' : 'lượt' ) . '. Từ 5 lượt chấm, trung bình dưới <b>3,5 sao</b> thì hệ thống tự tạm dừng nhận lượt mới để quản trị xem lại; lượt đang làm vẫn hoàn thành bình thường.',
+					'Thù lao chi ngày 15 tháng sau; khai tài khoản nhận ở mục Thu nhập để không lỡ kỳ chi.',
+				)
+			);
+			?>
+		</div>
+	</div>
 	<div class="pw-subtabs" role="tablist" aria-label="Chọn hình thức">
 		<?php $first = true; foreach ( $kinds as $k => $t ) : ?>
 			<button type="button" role="tab" data-pw-sub="<?php echo esc_attr( $k ); ?>" aria-selected="<?php echo $first ? 'true' : 'false'; ?>"><i class="fa-solid <?php echo esc_attr( $t[1] ); ?>" aria-hidden="true"></i> <?php echo esc_html( $t[0] ); ?></button>
@@ -271,6 +285,9 @@ function cvc_pw_guide_expert( array $terms ): void {
 					'Điểm và nhận xét của bạn là <b>tham khảo</b> theo tiêu chí của Công Viên Chức, không phải điểm hay phiếu của Hội đồng tuyển dụng. Không viết "chắc chắn đỗ / trượt".',
 					'Liên hệ người mua trong <b>3 ngày làm việc</b> kể từ khi nhận đơn; bài viết trả trong <b>' . (int) ( $terms['review_hours'] ?? 48 ) . ' giờ</b>.',
 					'Không nhận đơn của thí sinh dự kỳ tuyển dụng mà bạn đang ở Hội đồng tuyển dụng, ban đề, ban chấm hoặc ban giúp việc.',
+					'Mở <b>Giờ trống</b> để người mua thấy lúc bạn rảnh khi chốt lịch phỏng vấn thử, và đặt <b>số đơn nhận cùng lúc</b> vừa sức: đủ số đó thì quản trị không giao thêm cho tới khi bạn gửi xong phiếu một đơn.',
+					'Người mua chấm sao khi bạn gửi đủ phiếu. Từ 5 lượt chấm, trung bình dưới <b>3,5 sao</b> thì hệ thống tự tạm dừng nhận đơn mới để quản trị xem lại; đơn đang làm vẫn hoàn thành bình thường.',
+					'Thù lao mỗi đơn chốt lúc bạn gửi phiếu cuối cùng và vào kỳ chi ngày 15 tháng sau; khai tài khoản nhận ở mục Thu nhập.',
 				)
 			);
 			?>
@@ -285,7 +302,7 @@ function cvc_pw_guide_expert( array $terms ): void {
 		<?php
 		cvc_pw_steps(
 			array(
-				array( 'Chốt lịch', 'ngay khi nhận đơn', $ul( array( 'Gửi người mua 2–3 khung giờ, phòng họp cố định của bạn (Google Meet / Zoom).', 'Nhắc người mua chuẩn bị: vị trí dự tuyển, danh mục vòng 2 của tin, đã làm phòng phỏng vấn AI chưa.' ) ), '' ),
+				array( 'Chốt lịch', 'ngay khi nhận đơn', $ul( array( 'Gửi người mua 2–3 khung giờ trong Giờ trống của bạn (người mua cũng thấy các giờ này ở mục Gói chuyên sâu), kèm phòng họp cố định của bạn (Google Meet / Zoom).', 'Nhắc người mua chuẩn bị: vị trí dự tuyển, danh mục vòng 2 của tin, đã làm phòng phỏng vấn AI chưa.' ) ), '' ),
 				array( 'Chuẩn bị trước buổi', '15 phút', $ul( array( 'Mở tin tuyển dụng trên Công Viên Chức: vị trí, hình thức và danh mục vòng 2, cách tính điểm.', 'Đọc 2 bài viết người mua đã nộp (nếu đã chấm) và kết quả phòng phỏng vấn AI của họ.', 'Chọn sẵn <b>3 câu về địa phương</b> của tin (dự án đang triển khai, đặc thù giải phóng mặt bằng, cơ cấu bộ máy) – chỉ dùng thông tin công khai.' ) ), '' ),
 				array( 'Mở đầu', '3 phút', $ul( array( 'Chào, giới thiệu ngắn, nêu cấu trúc buổi: hỏi – tình huống – nhận xét.', 'Không ghi hình nếu một bên không đồng ý; muốn ghi phải hỏi và được đồng ý rõ ràng.' ) ), '' ),
 				array( 'Hỏi theo 8 tiêu chí', '25 phút', $ul( array( 'Mỗi tiêu chí 1–2 câu chính, sau đó <b>hỏi đào sâu</b>: "vì sao?", "căn cứ Điều nào?", "nếu thực tế khác quy định thì anh/chị làm gì?".', 'Ghi điểm và ghi chú ngắn ngay trên phiếu từng tiêu chí – không để tới cuối buổi.', 'Giữ đồng hồ: người mua trả lời quá 3 phút một câu thì nhắc nhẹ, vì phòng thi thật có giới hạn thời gian.' ) ), 'Hỏi câu mở, đừng gợi ý đáp án trong câu hỏi.' ),

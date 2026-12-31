@@ -102,7 +102,7 @@ function cvc_ws_nav( array $c ): array {
 	if ( $c['has_mentor_role'] ) {
 		$n['cham-thu'] = array( 'Chấm thử bài mẫu', 'fa-flask' );
 	}
-	if ( $me && ! $c['is_ex'] ) {
+	if ( $me ) { // 31/12/2026: chuyên gia QLDA cũng mở giờ (phỏng vấn thử / 1-1 của Gói chuyên sâu) + giới hạn đơn cùng lúc
 		$n['lich'] = array( 'Giờ trống', 'fa-calendar-days' );
 	}
 	if ( $c['ins'] && 'approved' === ( $c['ins']['status'] ?? '' ) ) {
@@ -394,8 +394,9 @@ function cvc_ws_view_today( array $c ): void {
 		<section class="ws-next">
 			<p class="ws-eyebrow">Việc tiếp theo</p>
 			<h2>Xem đơn Gói chuyên sâu được giao</h2>
-			<p>Liên hệ người mua trong 3 ngày làm việc để chốt lịch phỏng vấn thử; bài viết trả trong 48 giờ. Mỗi phiếu có AI dựng nháp từ ghi chú của bạn.</p>
+			<p>Liên hệ người mua trong 3 ngày làm việc để chốt lịch phỏng vấn thử; bài viết trả trong 48 giờ. Mỗi phiếu có AI dựng nháp từ ghi chú của bạn.<?php echo null !== ( $me['deep_open'] ?? null ) ? ' Đang làm ' . (int) $me['deep_open'] . ( null !== ( $me['deep_max_open'] ?? null ) ? '/' . (int) $me['deep_max_open'] . ' đơn (giới hạn bạn đặt).' : ' đơn.' ) : ''; ?></p>
 			<a class="ws-btn is-main" href="<?php echo esc_url( cvc_ws_url( 'viec' ) ); ?>">Mở đơn được giao <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+			<?php if ( empty( $me['availability'] ) ) : ?><a class="ws-btn" href="<?php echo esc_url( cvc_ws_url( 'lich' ) ); ?>">Mở giờ trống</a><?php endif; ?>
 		</section>
 		<?php
 	} elseif ( $next ) {
@@ -456,7 +457,7 @@ function cvc_ws_view_today( array $c ): void {
 		array(
 			array( 'Ký thỏa thuận hợp tác', ! empty( $me['agreement_signed_at'] ), '', 'Công Viên Chức gửi bản thỏa thuận để bạn ký' ),
 			$c['is_gv'] ? array( 'Khai email Google để xem video', '' !== (string) ( $me['google_email'] ?? '' ), cvc_ws_url( 'ho-so' ), '' ) : null,
-			! $c['is_ex'] ? array( 'Mở giờ trống trong tuần', ! empty( $me['availability'] ), cvc_ws_url( 'lich' ), '' ) : null,
+			array( 'Mở giờ trống trong tuần', ! empty( $me['availability'] ), cvc_ws_url( 'lich' ), $c['is_ex'] ? 'người mua thấy để chốt lịch phỏng vấn thử' : ( $c['is_tk'] ? 'người ôn đặt buổi hướng dẫn đúng giờ bạn mở' : '' ) ),
 			array( 'Khai tài khoản nhận thù lao', ! empty( $me['payout'] ), cvc_ws_url( 'thu-nhap' ), 'chi ngày 15 hằng tháng' ),
 		)
 	);
