@@ -151,7 +151,7 @@ function cvc_paywall_page( array $c ): void {
 					<p class="gp-alert is-ok"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> <?php echo esc_html( empty( $o['active'] ) ? 'Tính năng bạn vừa mở hiện đang miễn phí.' : 'Bạn đã mở khóa tính năng này.' ); ?> Bạn vẫn có thể mua thêm gói, Vé kỳ thi hoặc lượt AI chấm bên dưới.</p>
 				<?php endif; ?>
 
-				<?php if ( $tk && empty( $tk['ended'] ) && empty( $tk['owned'] ) && empty( $tk['has_pass'] ) ) : $tkc = cvc_pkg( $cat, ! empty( $tk['pass_excluded'] ) ? 'qlda_ticket' : 'ticket' ); ?>
+				<?php if ( $tk && empty( $tk['ended'] ) && empty( $tk['owned'] ) && empty( $tk['has_pass'] ) ) : $tkc = cvc_pkg( $cat, ! empty( $tk['pass_excluded'] ) ? 'qlda_ticket' : 'ticket' ); if ( ! empty( $tk['pass_excluded'] ) && function_exists( 'cvc_pkg_adapt' ) ) { $tkc = cvc_pkg_adapt( $tkc, cvc_pkg_group_of( $cat, (int) ( $tk['recruitment_id'] ?? 0 ) ) ); } ?>
 					<article class="gp-ticket">
 						<div class="gp-ticket-main">
 							<p class="gp-tag"><i class="fa-solid fa-ticket" aria-hidden="true"></i> <?php echo esc_html( $tkc && '' !== (string) $tkc['tag'] ? (string) $tkc['tag'] : 'Chỉ cho kỳ thi của bạn' ); ?></p>
