@@ -38,6 +38,11 @@ function cvc_ts_scope_label( string $scope ): string {
 		'dat-dai'                => 'Đất đai, địa chính',
 		'ke-toan'                => 'Kế toán',
 		'hanh-chinh'             => 'Hành chính – Tổng hợp',
+		// 01/01/2027: Tủ sách Văn phòng đăng ký đất đai (tin #5864).
+		'vpdk-dc'                => 'Địa chính, đo đạc bản đồ',
+		'vpdk-luu-tru'           => 'Lưu trữ',
+		'vpdk-kntc'              => 'Khiếu nại, tố cáo',
+		'vpdk-cntt'              => 'Công nghệ thông tin',
 	);
 	return $map[ $scope ] ?? ucfirst( str_replace( '-', ' ', $scope ) );
 }
@@ -150,6 +155,10 @@ const CVC_TS_KW = array(
 	'dat-dai'                    => array( 'đất đai', 'địa chính', 'bồi thường', 'quỹ đất' ),
 	'ke-toan'                    => array( 'kế toán', 'thủ quỹ' ),
 	'hanh-chinh'                 => array( 'hành chính', 'tổng hợp', 'văn thư' ),
+	'vpdk-dc'                    => array( 'địa chính', 'đo đạc', 'bản đồ', 'đăng ký đất đai' ),
+	'vpdk-luu-tru'               => array( 'lưu trữ' ),
+	'vpdk-kntc'                  => array( 'khiếu nại', 'tố cáo', 'tiếp công dân' ),
+	'vpdk-cntt'                  => array( 'công nghệ thông tin', 'chuyển đổi số' ),
 );
 
 function cvc_ts_book_for( array $books, string $label, string $lv, int $round ): ?array {
