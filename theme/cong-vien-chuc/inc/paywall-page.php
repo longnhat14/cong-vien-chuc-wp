@@ -22,6 +22,8 @@ function cvc_paywall_page( array $c ): void {
 	$back    = (string) $c['back'];
 	$token   = $c['token'];
 	$self    = (string) $c['self'];
+	$cat     = (array) ( $c['cat'] ?? array() ); // 31/12/2026: nội dung gói + giảm giá + Ban QLDA (/api/packages/catalog)
+	$qlda_n  = count( (array) ( $cat['qlda']['tins'] ?? array() ) );
 	$stats   = function_exists( 'cvc_site_stats' ) ? cvc_site_stats() : array();
 	$sl      = static fn ( $n ) => function_exists( 'cvc_stat_label' ) ? cvc_stat_label( (int) $n ) : number_format( (int) $n, 0, ',', '.' );
 	$feat    = (array) ( $pl['features'] ?? array() );
@@ -35,7 +37,7 @@ function cvc_paywall_page( array $c ): void {
 	$base30 = 0;
 	foreach ( $plans as $p ) {
 		if ( 30 === (int) $p['days'] ) {
-			$base30 = (int) $p['price'];
+			$base30 = (int) ( $p['list_price'] ?? $p['price'] ); // giá chuẩn (trước giảm giá hẹn giờ)
 		}
 	}
 	$tiers   = (array) ( $pl['ticket_tiers'] ?? array() );
@@ -77,6 +79,9 @@ function cvc_paywall_page( array $c ): void {
 					<a class="gp-btn is-gold" href="#goi">Xem các gói ôn thi <i class="fa-solid fa-arrow-down" aria-hidden="true"></i></a>
 					<a class="gp-btn is-line" href="#so-sanh">So sánh quyền lợi</a>
 				</div>
+				<?php if ( $qlda_n > 0 ) : ?>
+					<a class="gp-qlink" href="#ban-qlda"><i class="fa-solid fa-helmet-safety" aria-hidden="true"></i> Thi Ban QLDA? <b>Xem gói riêng cho <?php echo (int) $qlda_n; ?> kỳ thi</b> <i class="fa-solid fa-arrow-down" aria-hidden="true"></i></a>
+				<?php endif; ?>
 				<ul class="gp-trust">
 					<li>Học thử miễn phí trước khi mua</li>
 					<li>Mở quyền ngay khi tiền về</li>
@@ -146,25 +151,29 @@ function cvc_paywall_page( array $c ): void {
 					<p class="gp-alert is-ok"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> <?php echo esc_html( empty( $o['active'] ) ? 'Tính năng bạn vừa mở hiện đang miễn phí.' : 'Bạn đã mở khóa tính năng này.' ); ?> Bạn vẫn có thể mua thêm gói, Vé kỳ thi hoặc lượt AI chấm bên dưới.</p>
 				<?php endif; ?>
 
-				<?php if ( $tk && empty( $tk['ended'] ) && empty( $tk['owned'] ) && empty( $tk['has_pass'] ) ) : ?>
+				<?php if ( $tk && empty( $tk['ended'] ) && empty( $tk['owned'] ) && empty( $tk['has_pass'] ) ) : $tkc = cvc_pkg( $cat, ! empty( $tk['pass_excluded'] ) ? 'qlda_ticket' : 'ticket' ); ?>
 					<article class="gp-ticket">
 						<div class="gp-ticket-main">
-							<p class="gp-tag"><i class="fa-solid fa-ticket" aria-hidden="true"></i> Chỉ cho kỳ thi của bạn</p>
-							<h3>Vé kỳ thi</h3>
+							<p class="gp-tag"><i class="fa-solid fa-ticket" aria-hidden="true"></i> <?php echo esc_html( $tkc && '' !== (string) $tkc['tag'] ? (string) $tkc['tag'] : 'Chỉ cho kỳ thi của bạn' ); ?></p>
+							<h3><?php echo esc_html( $tkc ? (string) $tkc['title'] : 'Vé kỳ thi' ); ?></h3>
 							<p class="gp-ticket-t"><?php echo esc_html( (string) $tk['title'] ); ?></p>
 							<ul class="gp-feat">
+								<?php if ( $tkc && $tkc['features'] ) : ?>
+									<?php foreach ( (array) $tkc['features'] as $f ) : ?><li><?php echo cvc_pkg_fmt( (string) $f, array( 'ai' => (int) $tk['ai_credits'] ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?></li><?php endforeach; ?>
+								<?php else : ?>
 								<li>Đề trắc nghiệm riêng + đề bám sát danh mục ôn tập của tin này</li>
 								<li>Phòng thi viết: đủ đề số 1–10 của vị trí, AI chấm từng câu</li>
 								<li><?php echo (int) $tk['ai_credits']; ?> lượt AI chấm bài lẻ + tải PDF đề và hướng dẫn chấm</li>
+								<?php endif; ?>
 							</ul>
 							<p class="gp-steps"><?php foreach ( (array) $tk['tiers'] as $t ) : ?><span class="<?php echo $t['key'] === $tk['tier'] ? 'is-cur' : ''; ?>"><?php echo esc_html( $money( $t['price'] ) . ' · ' . $t['label'] ); ?></span><?php endforeach; ?></p>
 						</div>
 						<div class="gp-ticket-buy">
 							<div class="gp-price"><?php if ( (int) $tk['discount'] > 0 ) : ?><s><?php echo esc_html( $money( $tk['base'] ) ); ?></s><?php endif; ?><strong><?php echo esc_html( $money( $tk['price'] ) ); ?></strong></div>
 							<p class="gp-period">dùng đến hết ngày thi</p>
-							<?php if ( (int) $tk['discount'] > 0 ) : ?><p class="gp-save">Vé thứ 2 – giảm <?php echo (int) $t_disc; ?>%</p><?php endif; ?>
+							<?php if ( 'promo' === ( $tk['discount_kind'] ?? '' ) ) : ?><?php echo cvc_pkg_promo_chip( (array) $tk['promo'], 'is-light' ); // phpcs:ignore WordPress.Security.EscapeOutput ?><?php elseif ( (int) $tk['discount'] > 0 ) : ?><p class="gp-save">Vé thứ 2 – giảm <?php echo (int) $t_disc; ?>%</p><?php endif; ?>
 							<p class="gp-period"><?php echo ! empty( $tk['exam_date'] ) ? esc_html( 'Ngày thi ' . wp_date( 'd/m/Y', strtotime( (string) $tk['exam_date'] ) ) . ( null !== $tk['days_left'] ? ' · còn ' . (int) $tk['days_left'] . ' ngày' : '' ) ) : 'Chưa có lịch thi chính thức: Vé dùng 180 ngày.'; ?></p>
-							<?php cvc_paywall_buy_form( 'exam_ticket', (int) $tk['ticket_id'], $feature, $back, $token, $self, 'Mua Vé ' . $money( $tk['price'] ), true ); ?>
+							<?php cvc_paywall_buy_form( 'exam_ticket', (int) $tk['ticket_id'], $feature, $back, $token, $self, ( $tkc && '' !== (string) $tkc['cta'] ? (string) $tkc['cta'] : 'Mua Vé' ) . ' ' . $money( $tk['price'] ), true ); ?>
 						</div>
 					</article>
 				<?php elseif ( $tk && ! empty( $tk['owned'] ) ) : ?>
@@ -189,9 +198,11 @@ function cvc_paywall_page( array $c ): void {
 						<div class="gp-ticket-buy">
 							<?php foreach ( array( array( 'deep_pack', 'price', 'Gói chuyên sâu' ), array( 'deep_pack_11', 'price_11', 'Chuyên sâu 1-1' ) ) as $dk ) : ?>
 								<?php if ( (int) ( $dp[ $dk[1] ] ?? 0 ) <= 0 ) { continue; } ?>
-								<div class="gp-price"><strong><?php echo esc_html( $money( $dp[ $dk[1] ] ) ); ?></strong></div><p class="gp-period"><?php echo esc_html( $dk[2] ); ?></p>
+								<?php $fin = (int) ( $dp[ 'price' === $dk[1] ? 'final' : 'final_11' ] ?? $dp[ $dk[1] ] ); $dpr = $dp[ 'price' === $dk[1] ? 'promo' : 'promo_11' ] ?? null; ?>
+								<div class="gp-price"><?php if ( $fin < (int) $dp[ $dk[1] ] ) : ?><s><?php echo esc_html( $money( $dp[ $dk[1] ] ) ); ?></s><?php endif; ?><strong><?php echo esc_html( $money( $fin ) ); ?></strong></div><p class="gp-period"><?php echo esc_html( $dk[2] ); ?></p>
+								<?php echo cvc_pkg_promo_chip( is_array( $dpr ) ? $dpr : null, 'is-light' ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 								<?php if ( ! empty( $dp['open'] ) ) : ?>
-									<?php cvc_paywall_buy_form( $dk[0], (int) $tk['recruitment_id'], $feature, $back, $token, $self, 'Đăng ký ' . $dk[2] . ' ' . $money( $dp[ $dk[1] ] ), 'deep_pack' === $dk[0] ); ?>
+									<?php cvc_paywall_buy_form( $dk[0], (int) $tk['recruitment_id'], $feature, $back, $token, $self, 'Đăng ký ' . $dk[2] . ' ' . $money( $fin ), 'deep_pack' === $dk[0] ); ?>
 								<?php endif; ?>
 							<?php endforeach; ?>
 							<p class="gp-period"><?php echo empty( $dp['open'] ) ? 'Chưa nhận đăng ký: mở khi có chuyên gia thật đã xác minh.' : 'Sau khi thanh toán: mở ngay Vé của tin + 30 lượt AI chấm; Công Viên Chức liên hệ qua email trong 3 ngày làm việc để xếp chuyên gia và lịch. Không bố trí được chuyên gia trước ngày thi: hoàn phần chênh lệch so với giá Vé.'; ?></p>
@@ -203,6 +214,12 @@ function cvc_paywall_page( array $c ): void {
 					<?php foreach ( $plans as $p ) : ?>
 						<?php
 						$d      = (int) $p['days'];
+						$pcn    = cvc_pkg( $cat, 'pass_' . $d ); // 31/12/2026: nội dung sửa trong Quản trị
+						if ( $pcn && ! empty( $pcn['hidden'] ) ) {
+							continue;
+						}
+						$promo  = is_array( $p['promo'] ?? null ) ? $p['promo'] : null;
+						$listp  = (int) ( $p['list_price'] ?? $p['price'] );
 						$best   = 90 === $d;
 						$total  = (int) $p['total'];
 						$credit = (int) $p['credit'];
@@ -215,14 +232,17 @@ function cvc_paywall_page( array $c ): void {
 						$parts  = explode( '.', number_format( $total, 0, ',', '.' ), 2 );
 						?>
 						<article class="px-card <?php echo esc_attr( $x[0] ); ?><?php echo $best ? ' is-best' : ''; ?>">
-							<?php if ( $best ) : ?><p class="px-ribbon"><i class="fa-solid fa-crown" aria-hidden="true"></i> Đề xuất · Cân bằng nhất</p><?php endif; ?>
-							<p class="px-tag"><i class="fa-solid <?php echo esc_attr( $x[1] ); ?>" aria-hidden="true"></i> <?php echo esc_html( $best ? $m[0] : $x[2] ); ?></p>
-							<h3><?php echo esc_html( (string) $p['label'] ); ?></h3>
-							<p class="px-desc"><?php echo esc_html( $m[1] ); ?></p>
+							<?php $rib = $pcn ? (string) $pcn['badge'] : ( $best ? 'Đề xuất · Cân bằng nhất' : '' ); ?>
+							<?php if ( '' !== trim( $rib ) ) : ?><p class="px-ribbon"><i class="fa-solid fa-crown" aria-hidden="true"></i> <?php echo esc_html( $rib ); ?></p><?php endif; ?>
+							<p class="px-tag"><i class="fa-solid <?php echo esc_attr( $x[1] ); ?>" aria-hidden="true"></i> <?php echo esc_html( $pcn ? (string) $pcn['tag'] : ( $best ? $m[0] : $x[2] ) ); ?></p>
+							<h3><?php echo esc_html( $pcn ? (string) $pcn['title'] : (string) $p['label'] ); ?></h3>
+							<p class="px-desc"><?php echo $pcn ? cvc_pkg_fmt( (string) $pcn['description'], array( 'ai' => (int) $p['ai_credits'], 'days' => $d ) ) : esc_html( $m[1] ); // phpcs:ignore WordPress.Security.EscapeOutput ?></p>
 							<div class="px-was">
 								<?php if ( $saved > 0 && ! $credit ) : ?><span class="px-seal"><small>Tiết kiệm</small><b><?php echo esc_html( number_format( $saved, 0, ',', '.' ) ); ?> ₫</b></span><?php endif; ?>
 								<?php if ( $credit > 0 ) : ?>
 									<s><?php echo esc_html( $money( $p['price'] ) ); ?></s><span class="px-off">− <?php echo esc_html( $money( $credit ) ); ?> tiền Vé</span>
+								<?php elseif ( $promo ) : ?>
+									<s><?php echo esc_html( $money( $listp ) ); ?></s><span class="px-off"><i class="fa-solid fa-bolt" aria-hidden="true"></i> −<?php echo (int) ( $promo['percent'] ?? 0 ); ?>%</span>
 								<?php elseif ( $save > 0 ) : ?>
 									<s><?php echo esc_html( $money( $equiv ) ); ?></s><span class="px-off"><i class="fa-solid fa-arrow-down" aria-hidden="true"></i> <?php echo (int) $save; ?>%</span>
 								<?php else : ?>
@@ -231,6 +251,9 @@ function cvc_paywall_page( array $c ): void {
 							</div>
 							<p class="px-price"><span class="px-num"><?php echo esc_html( $parts[0] ); ?><?php if ( isset( $parts[1] ) ) : ?><span class="px-dec">.<?php echo esc_html( $parts[1] ); ?></span><?php endif; ?></span><span class="px-cur">₫</span></p>
 							<p class="px-day">Hiệu lực <?php echo (int) $d; ?> ngày <i aria-hidden="true">|</i> chỉ ~<?php echo esc_html( number_format( (int) round( $total / max( 1, $d ) ), 0, ',', '.' ) ); ?> ₫/ngày</p>
+							<?php if ( $promo ) : ?>
+								<?php echo cvc_pkg_promo_chip( $promo, 'is-card' ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+							<?php endif; ?>
 							<?php if ( $credit > 0 ) : ?>
 								<p class="px-chip"><i class="fa-solid fa-ticket" aria-hidden="true"></i> Đã trừ <?php echo esc_html( $money( $credit ) ); ?> tiền Vé kỳ thi đã mua</p>
 							<?php elseif ( $save > 0 ) : ?>
@@ -239,12 +262,17 @@ function cvc_paywall_page( array $c ): void {
 								<p class="px-chip is-plain"><i class="fa-solid fa-bolt" aria-hidden="true"></i> Hợp giai đoạn nước rút</p>
 							<?php endif; ?>
 							<ul class="px-feat">
+								<?php if ( $pcn && $pcn['features'] ) : ?>
+									<?php foreach ( (array) $pcn['features'] as $f ) : ?><li><?php echo cvc_pkg_fmt( (string) $f, array( 'ai' => (int) $p['ai_credits'], 'days' => $d ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?></li><?php endforeach; ?>
+								<?php else : ?>
 								<li>Mở <b>mọi</b> tin tuyển dụng: đề riêng, đề bám danh mục, phòng thi viết</li>
 								<li><b><?php echo (int) $p['ai_credits']; ?> lượt</b> AI chấm bài + tải PDF có đáp án</li>
 								<li>Ôn thêm Sổ câu sai, AI Coach tới 40 câu/ngày</li>
 								<li>Dùng trên 2 thiết bị của bạn</li>
+								<?php endif; ?>
 							</ul>
-							<div class="px-cta"><?php cvc_paywall_buy_form( 'exam_pass', $d, $feature, $back, $token, $self, ( $best ? 'Chọn gói quý ngay' : 'Chọn ' . mb_strtolower( (string) $p['label'] ) ), $best ); ?></div>
+							<div class="px-cta"><?php cvc_paywall_buy_form( 'exam_pass', $d, $feature, $back, $token, $self, $pcn && '' !== trim( (string) $pcn['cta'] ) ? (string) $pcn['cta'] : ( $best ? 'Chọn gói quý ngay' : 'Chọn ' . mb_strtolower( (string) $p['label'] ) ), $best ); ?></div>
+							<?php if ( $pcn && '' !== trim( (string) $pcn['note'] ) ) : ?><p class="px-small"><?php echo cvc_pkg_fmt( (string) $pcn['note'], array( 'ai' => (int) $p['ai_credits'], 'days' => $d ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?></p><?php endif; ?>
 						</article>
 					<?php endforeach; ?>
 				</div>
@@ -279,24 +307,28 @@ function cvc_paywall_page( array $c ): void {
 
 				<p class="gp-micro">Vẫn học miễn phí được: Ôn nhanh 10 câu, Bài ôn hôm nay, đề 1 của mỗi bộ đề PDF, email báo tin tuyển dụng theo tỉnh.</p>
 
-				<?php if ( ! empty( $pl['topup'] ) ) : ?>
+				<?php $tpc = cvc_pkg( $cat, 'ai_topup' ); ?>
+				<?php if ( ! empty( $pl['topup'] ) && ! ( $tpc && ! empty( $tpc['hidden'] ) ) ) : $tu = (array) $pl['topup']; $tuv = array( 'days' => (int) $tu['days'], 'ai' => (int) $tu['size'] ); ?>
 					<article class="gp-band">
 						<span class="gp-band-ico is-gold" aria-hidden="true"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
 						<div class="gp-band-t">
-							<h3>Cần thêm lượt AI chấm bài?</h3>
-							<p>Mua bổ sung khi cần, không phải nâng gói. Chấm theo hướng dẫn chấm: điểm từng tiêu chí, ý còn thiếu, gợi ý viết lại. Dùng trong <?php echo (int) $pl['topup']['days']; ?> ngày.</p>
+							<h3><?php echo esc_html( $tpc ? (string) $tpc['title'] : 'Cần thêm lượt AI chấm bài?' ); ?></h3>
+							<p><?php echo $tpc ? cvc_pkg_fmt( (string) $tpc['description'], $tuv ) : esc_html( 'Mua bổ sung khi cần, không phải nâng gói. Chấm theo hướng dẫn chấm: điểm từng tiêu chí, ý còn thiếu, gợi ý viết lại. Dùng trong ' . (int) $tu['days'] . ' ngày.' ); // phpcs:ignore WordPress.Security.EscapeOutput ?></p>
+							<?php echo cvc_pkg_promo_chip( is_array( $tu['promo'] ?? null ) ? $tu['promo'] : null, 'is-light' ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 						</div>
-						<div class="gp-band-p"><?php echo esc_html( $money( $pl['topup']['price'] ) ); ?><small>/ <?php echo (int) $pl['topup']['size']; ?> lượt</small></div>
-						<?php cvc_paywall_buy_form( 'ai_credits', (int) $pl['topup']['size'], $feature, $back, $token, $self, 'Mua lượt AI', true ); ?>
+						<div class="gp-band-p"><?php if ( (int) ( $tu['list_price'] ?? $tu['price'] ) > (int) $tu['price'] ) : ?><s><?php echo esc_html( $money( $tu['list_price'] ) ); ?></s><?php endif; ?><?php echo esc_html( $money( $tu['price'] ) ); ?><small>/ <?php echo (int) $tu['size']; ?> lượt</small></div>
+						<?php cvc_paywall_buy_form( 'ai_credits', (int) $tu['size'], $feature, $back, $token, $self, $tpc && '' !== trim( (string) $tpc['cta'] ) ? (string) $tpc['cta'] : 'Mua lượt AI', true ); ?>
 					</article>
 				<?php endif; ?>
 
-				<?php if ( ! $tk && $tiers ) : ?>
+				<?php $vtc = cvc_pkg( $cat, 'ticket' ); ?>
+				<?php if ( ! $tk && $tiers && ! ( $vtc && ! empty( $vtc['hidden'] ) ) ) : ?>
 					<article class="gp-vticket">
 						<div>
 							<p class="gp-kicker">Chỉ thi một kỳ?</p>
-							<h3>Vé kỳ thi — từ <?php echo esc_html( $money( $t_min ) ); ?></h3>
-							<p>Mở đúng một vị trí của một tin tuyển dụng: đề riêng, đề bám danh mục, phòng thi viết đề số 1–10 và <?php echo (int) $t_ai; ?> lượt AI chấm, dùng đến hết ngày thi. Vé mua theo từng vị trí: mở phòng thi viết của vị trí bạn thi, bấm “Xem gói ôn thi” để thấy giá Vé của kỳ đó.</p>
+							<h3><?php echo esc_html( ( $vtc ? (string) $vtc['title'] : 'Vé kỳ thi' ) . ' — từ ' . $money( $t_min ) ); ?></h3>
+							<p><?php echo $vtc ? cvc_pkg_fmt( (string) $vtc['description'], array( 'ai' => $t_ai ) ) : esc_html( 'Mở đúng một vị trí của một tin tuyển dụng: đề riêng, đề bám danh mục, phòng thi viết đề số 1–10 và ' . $t_ai . ' lượt AI chấm, dùng đến hết ngày thi.' ); // phpcs:ignore WordPress.Security.EscapeOutput ?> Vé mua theo từng vị trí: mở phòng thi viết của vị trí bạn thi, bấm “Xem gói ôn thi” để thấy giá Vé của kỳ đó.</p>
+							<?php echo cvc_pkg_promo_chip( is_array( $cat['ticket_promo'] ?? null ) ? $cat['ticket_promo'] : null, 'is-light' ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 							<p class="gp-steps"><?php foreach ( $tiers as $t ) : ?><span><?php echo esc_html( $money( $t['price'] ) . ' · ' . $t['label'] ); ?></span><?php endforeach; ?></p>
 							<p class="gp-vnote">Vé thứ 2 giảm <?php echo (int) $t_disc; ?>% · Nâng cấp lên gói được trừ tiền Vé đã mua.</p>
 						</div>
@@ -309,6 +341,8 @@ function cvc_paywall_page( array $c ): void {
 			</div>
 		<?php endif; ?>
 	</section>
+
+	<?php cvc_paywall_qlda_section( $c + array( 'cat' => $cat ) ); // 31/12/2026: gói Ban QLDA (Vé / Gói chuyên sâu / 1-1 theo từng tin) ?>
 
 	<section class="gp-sec gp-benefits" id="quyen-loi">
 		<div class="gp-wrap">
@@ -386,6 +420,9 @@ function cvc_paywall_page( array $c ): void {
 			<div class="gp-faq">
 				<details open><summary>Tôi có thể học thử trước khi mua không?</summary><p>Có. Ôn nhanh 10 câu, Bài ôn hôm nay, đề 1 của mỗi bộ đề PDF và email báo tin tuyển dụng luôn miễn phí.<?php if ( ! empty( $feat['free_quota']['active'] ) ) : ?> Các đề có phí cho làm thử <?php echo (int) ( $feat['free_quota']['free'] ?? 30 ); ?> câu mỗi ngày, tính chung mọi đề.<?php endif; ?> Cột “Miễn phí” trong bảng so sánh cho biết phần đang mở cho mọi người.</p></details>
 				<details><summary>Vé kỳ thi khác gói ôn thi thế nào?</summary><p>Vé kỳ thi mở đúng một vị trí của một tin tuyển dụng, dùng đến hết ngày thi; giá cố định, 7 ngày cuối trước ngày thi còn rẻ hơn (Vé nước rút). Gói 30/90/365 ngày mở mọi tin tuyển dụng trong thời hạn, hợp với người thi nhiều kỳ, nhiều tỉnh.</p></details>
+				<?php if ( $qlda_n > 0 ) : ?>
+					<details><summary>Gói Ban QLDA khác gói 30 / 90 / 365 ngày thế nào?</summary><p>Các kỳ thi Ban QLDA có giá riêng dùng bộ đề và tài liệu chuyên ngành riêng, nên gói 30 / 90 / 365 ngày không mở các tin này. Vé Ban QLDA mở trọn một kỳ thi đến hết ngày thi; Gói chuyên sâu thêm chuyên gia chấm 2 bài viết và 1 buổi phỏng vấn thử; bản 1-1 thêm 2 buổi hướng dẫn riêng. Tin Ban QLDA không có giá riêng vẫn mở bằng gói hoặc Vé thường. <a href="#ban-qlda">Xem gói Ban QLDA</a>.</p></details>
+				<?php endif; ?>
 				<details><summary>Đã mua Vé, sau đó muốn nâng cấp lên gói thì sao?</summary><p>Giá gói được trừ tiền Vé đã mua: trừ 100% nếu nâng cấp trong 14 ngày kể từ ngày mua Vé, sau đó trừ 50%. Số tiền được trừ hiện ngay trên thẻ gói khi bạn đăng nhập.</p></details>
 				<details><summary>Thanh toán thế nào, bao lâu thì dùng được?</summary><p>Quét mã VietQR bằng app ngân hàng (số tiền và nội dung đã điền sẵn), hoặc VNPay khi cổng này đang mở. Hệ thống tự mở quyền khi tiền về, thường sau vài chục giây; không cần gửi ảnh chụp.</p></details>
 				<details><summary>Lượt AI chấm bài được tính ra sao?</summary><p>Mỗi ngày bạn có <?php echo (int) $grade_free; ?> bài chấm miễn phí; từ bài tiếp theo, mỗi bài trừ 1 lượt. Lượt kèm gói hết hạn cùng gói, lượt mua thêm dùng trong 365 ngày; lượt sắp hết hạn được dùng trước.</p></details>

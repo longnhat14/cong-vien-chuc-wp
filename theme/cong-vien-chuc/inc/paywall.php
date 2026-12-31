@@ -65,6 +65,9 @@ add_action(
 		$plr   = $api->get( '/api/exam-tickets/plans', array(), $token );
 		$pl    = ! empty( $plr['ok'] ) ? (array) ( $plr['data']['data'] ?? array() ) : array();
 		$ai_bal = isset( $pl['ai_balance'] ) ? (int) $pl['ai_balance'] : null;
+		// 31/12/2026: nội dung gói (sửa trong Quản trị) + gói Ban QLDA + giá sau giảm.
+		$catr  = $api->get( '/api/packages/catalog', array(), $token );
+		$cat   = ! empty( $catr['ok'] ) ? (array) ( $catr['data']['data'] ?? array() ) : array();
 		$money = static fn ( $n ) => number_format( (float) $n, 0, ',', '.' ) . ' ₫';
 		$pack  = is_array( $o['pack'] ?? null ) ? $o['pack'] : null;
 		$days  = (int) ( $o['pass_days'] ?? 30 );
@@ -88,6 +91,8 @@ add_action(
 				'pl'       => $pl,
 				'pack'     => $pack,
 				'money'    => $money,
+				'cat'      => $cat,
+				'rid'      => $rid,
 			)
 		);
 		get_footer();

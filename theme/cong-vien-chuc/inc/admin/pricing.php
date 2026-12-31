@@ -154,6 +154,7 @@ function cvc_admin_render_pricing(): void {
 				<div class="border-t-2 border-slate-300"><p class="px-3 pt-3 text-sm font-bold">Thêm giá riêng cho tin khác</p><?php cvc_admin_pricing_tin_form( array(), true ); ?></div>
 			<?php endif; ?>
 		</div>
+		<?php if ( function_exists( 'cvc_admin_render_packages' ) ) { cvc_admin_render_packages(); } // 31/12/2026 giảm giá hẹn giờ + nội dung gói ?>
 		<?php cvc_admin_render_deep_requests(); ?>
 	</section>
 	<?php

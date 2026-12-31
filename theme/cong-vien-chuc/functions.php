@@ -63,6 +63,7 @@ require_once __DIR__ . '/inc/admin/general-questions.php'; // Câu tư duy & xã
 require_once __DIR__ . '/inc/admin/exam-pdf.php';
 require_once __DIR__ . '/inc/admin/paywall.php'; // Quản trị → Thu phí theo tính năng (03/11/2026)
 require_once __DIR__ . '/inc/admin/pricing.php';
+require_once __DIR__ . '/inc/admin/packages.php'; // 31/12/2026 Quản trị → Thu phí: chương trình giảm giá hẹn giờ + nội dung gói
 require_once __DIR__ . '/inc/partner/deep.php'; // 27/12/2026 Gói chuyên sâu: người mua gửi bài, chuyên gia chấm // Quản trị → Thu phí → Bảng giá + giá riêng theo tin (27/12/2026)
 require_once __DIR__ . '/inc/admin/user-insights.php';
 require_once __DIR__ . '/inc/admin/sales.php'; // 28/12/2026 Doanh thu & người mua
@@ -80,6 +81,7 @@ require_once __DIR__ . '/inc/employer.php';
 require_once __DIR__ . '/inc/avatars.php';
 require_once __DIR__ . '/inc/leaderboard.php';
 require_once __DIR__ . '/inc/admin/employers.php';
+require_once __DIR__ . '/inc/paywall-qlda.php'; // 31/12/2026 khối Ban QLDA + nội dung gói / giảm giá trên /goi-on-thi/
 require_once __DIR__ . '/inc/paywall.php'; // Trang Gói ôn thi /goi-on-thi/ (03/11/2026)
 require_once __DIR__ . '/inc/paywall-page.php'; // Giao diện trang Gói ôn thi bản cao cấp (24/12/2026)
 require_once __DIR__ . '/inc/quick-pay.php'; // Thanh toán nhanh tại chỗ: hết làm thử -> QR ngay (24/12/2026)
