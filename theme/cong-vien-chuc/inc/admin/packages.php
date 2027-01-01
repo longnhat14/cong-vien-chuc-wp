@@ -14,6 +14,102 @@ add_action( 'admin_post_cvc_admin_promo', 'cvc_admin_handle_promo' );
 add_action( 'admin_post_cvc_admin_pkg', 'cvc_admin_handle_pkg' );
 add_action( 'admin_post_cvc_admin_sectors', 'cvc_admin_handle_sectors' );
 add_action( 'admin_post_cvc_admin_pkg_offers', 'cvc_admin_handle_pkg_offers' );
+add_action( 'admin_post_cvc_admin_tin_offer', 'cvc_admin_handle_tin_offer' );
+
+/** 01/01/2027: khối "Gói ôn thi kỳ này" trên trang tin – bật/tắt, chỗ hiện, theo ngành, từng tin, người đang ôn, câu chào. */
+function cvc_admin_handle_tin_offer(): void {
+	check_admin_referer( 'cvc_admin_tin_offer' );
+	$token = cvc_admin_require_staff();
+	$back  = cvc_admin_url( 'thu-phi' ) . '#khoi-trang-tin';
+	if ( ! cvc_admin_can( 'settings.update' ) ) {
+		cvc_admin_redirect( $back, 'error', 'Bạn không có quyền sửa mục này.' );
+		return;
+	}
+	$places = array();
+	foreach ( array( 'hero', 'tab', 'sticky' ) as $p ) {
+		$places[ $p ] = ! empty( $_POST['places'][ $p ] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+	}
+	$tag = array();
+	foreach ( (array) wp_unslash( $_POST['taglines'] ?? array() ) as $k => $v ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+		$tag[ sanitize_key( (string) $k ) ] = mb_substr( sanitize_text_field( (string) $v ), 0, 160 );
+	}
+	$rids = array_values( array_filter( array_map( 'absint', preg_split( '/[^0-9]+/', (string) wp_unslash( $_POST['rids_off'] ?? '' ) ) ?: array() ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+	$body = array(
+		'enabled'      => ! empty( $_POST['enabled'] ),
+		'places'       => $places,
+		'sectors_off'  => array_values( array_map( 'sanitize_key', (array) wp_unslash( $_POST['sectors_off'] ?? array() ) ) ), // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+		'rids_off'     => array_slice( $rids, 0, 500 ),
+		'learners'     => ! empty( $_POST['learners'] ),
+		'learners_min' => max( 1, min( 500, absint( $_POST['learners_min'] ?? 10 ) ) ),
+		'waitlist'     => ! empty( $_POST['waitlist'] ),
+		'taglines'     => $tag,
+	);
+	$result = ( new CVC_Api_Client( null, 30 ) )->put( '/api/admin/tin-offer', $body, $token );
+	if ( function_exists( 'cvc_paywall_flush' ) ) {
+		cvc_paywall_flush();
+	}
+	cvc_admin_redirect( $back, $result['ok'] ? 'success' : 'error', $result['ok'] ? (string) ( $result['data']['message'] ?? 'Đã lưu.' ) : cvc_admin_error_message( $result ) );
+}
+
+/** Mục quản trị: cấu hình + bảng xem → bấm → tạo đơn → trả (30 ngày). */
+function cvc_admin_render_tin_offer( bool $can ): void {
+	$r  = cvc_admin_api_get( '/api/admin/tin-offer' );
+	$sr = cvc_admin_api_get( '/api/admin/package-sectors' );
+	$c  = $r['ok'] ? (array) ( $r['data']['data']['config'] ?? array() ) : array();
+	$f  = $r['ok'] ? (array) ( $r['data']['data']['funnel'] ?? array() ) : array();
+	$ss = $sr['ok'] ? (array) ( $sr['data']['data']['sectors'] ?? array() ) : array();
+	$pl = array( 'hero' => 'Đầu trang', 'tab' => 'Đầu tab Ôn thi', 'sticky' => 'Thanh dính trên điện thoại' );
+	$pct = static fn ( $a, $b ) => $b > 0 ? round( 100 * $a / $b, 1 ) . '%' : '–';
+	?>
+	<div class="border border-slate-300 rounded-xl bg-white" id="khoi-trang-tin">
+		<div class="p-3">
+			<h3 class="font-black text-ink">Khối "Gói ôn thi kỳ này" trên trang tin</h3>
+			<p class="text-xs text-ink-muted">Tự hiện ở mọi tin có đề ôn (đề riêng, đề bám danh mục, thi thử 2 phần, đề viết, sách), mọi ngành; giá và ngành lấy cùng nguồn trang Gói ôn thi. Tin chưa có đề: ô "Báo tôi khi có đề" (chuông khi đề lên, không gửi email). Đơn mua từ khối ghi nguồn tin_hero / tin_tab / tin_sticky.</p>
+		</div>
+		<?php if ( ! $r['ok'] ) : ?>
+			<p class="px-3 pb-3 text-sm text-red-700">Chưa tải được: <?php echo esc_html( cvc_admin_error_message( $r ) ); ?></p>
+		<?php else : ?>
+			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="p-3 grid gap-3 text-xs">
+				<?php wp_nonce_field( 'cvc_admin_tin_offer' ); ?>
+				<input type="hidden" name="action" value="cvc_admin_tin_offer">
+				<div class="flex flex-wrap gap-4">
+					<label class="flex items-center gap-1.5 font-bold"><input type="checkbox" name="enabled" value="1" <?php checked( ! empty( $c['enabled'] ) ); ?>> Bật khối trên trang tin</label>
+					<?php foreach ( $pl as $k => $lb ) : ?><label class="flex items-center gap-1.5"><input type="checkbox" name="places[<?php echo esc_attr( $k ); ?>]" value="1" <?php checked( ! empty( $c['places'][ $k ] ) ); ?>> <?php echo esc_html( $lb ); ?></label><?php endforeach; ?>
+					<label class="flex items-center gap-1.5"><input type="checkbox" name="waitlist" value="1" <?php checked( ! empty( $c['waitlist'] ) ); ?>> Ô "Báo tôi khi có đề"</label>
+				</div>
+				<div class="flex flex-wrap gap-4 items-end">
+					<label class="flex items-center gap-1.5"><input type="checkbox" name="learners" value="1" <?php checked( ! empty( $c['learners'] ) ); ?>> Hiện "N người đang ôn kỳ này"</label>
+					<label class="font-bold">khi từ (người, 30 ngày)<input type="number" min="1" max="500" class="w-24 border border-slate-300 rounded px-2 py-1 ml-1 text-sm" name="learners_min" value="<?php echo (int) ( $c['learners_min'] ?? 10 ); ?>"></label>
+				</div>
+				<fieldset class="border border-slate-300 rounded-lg p-2 grid gap-2">
+					<legend class="px-1 font-black text-sm">Theo ngành</legend>
+					<?php foreach ( $ss as $s ) : $k = (string) ( $s['key'] ?? '' ); ?>
+						<div class="grid sm:grid-cols-4 gap-2 items-center">
+							<label class="flex items-center gap-1.5 font-bold"><input type="checkbox" name="sectors_off[]" value="<?php echo esc_attr( $k ); ?>" <?php checked( in_array( $k, (array) ( $c['sectors_off'] ?? array() ), true ) ); ?>> Tắt ở ngành <?php echo esc_html( (string) ( $s['name'] ?? $k ) ); ?></label>
+							<input class="sm:col-span-3 w-full border border-slate-300 rounded px-2 py-1 text-sm" name="taglines[<?php echo esc_attr( $k ); ?>]" maxlength="160" placeholder="Câu chào dưới tiêu đề khối (để trống: không có)" value="<?php echo esc_attr( (string) ( $c['taglines'][ $k ] ?? '' ) ); ?>">
+						</div>
+					<?php endforeach; ?>
+				</fieldset>
+				<label class="font-bold">Tắt ở từng tin (mã tin, cách nhau bằng dấu phẩy)<input class="w-full border border-slate-300 rounded px-2 py-1 mt-1 text-sm" name="rids_off" value="<?php echo esc_attr( implode( ', ', array_map( 'intval', (array) ( $c['rids_off'] ?? array() ) ) ) ); ?>"></label>
+				<?php if ( $can ) : ?><div><button type="submit" class="px-3 py-1.5 rounded-lg bg-acc hover:bg-acc-deep text-white font-black text-sm">Lưu khối trang tin</button></div><?php endif; ?>
+			</form>
+			<?php foreach ( array( 'places' => 'Theo chỗ hiện', 'sectors' => 'Theo ngành' ) as $fk => $fl ) : ?>
+				<div class="px-3 pb-3 overflow-x-auto">
+					<p class="font-bold text-xs mb-1"><?php echo esc_html( $fl . ' · ' . (int) ( $f['days'] ?? 30 ) . ' ngày' ); ?></p>
+					<table class="w-full text-xs">
+						<thead><tr class="text-left bg-slate-50"><th class="p-2"></th><th class="p-2">Xem khối</th><th class="p-2">Bấm</th><th class="p-2">Tạo đơn</th><th class="p-2">Đã trả</th><th class="p-2">Doanh thu</th><th class="p-2">Xem → trả</th></tr></thead>
+						<tbody>
+						<?php foreach ( (array) ( $f[ $fk ] ?? array() ) as $x ) : ?>
+							<tr class="border-t border-slate-200"><td class="p-2 font-bold"><?php echo esc_html( (string) $x['label'] ); ?></td><td class="p-2"><?php echo (int) $x['views']; ?></td><td class="p-2"><?php echo (int) $x['clicks']; ?></td><td class="p-2"><?php echo (int) $x['orders']; ?></td><td class="p-2"><?php echo (int) $x['paid']; ?></td><td class="p-2"><?php echo esc_html( number_format( (float) $x['revenue'], 0, ',', '.' ) ); ?> ₫</td><td class="p-2"><?php echo esc_html( $pct( (int) $x['paid'], (int) $x['views'] ) ); ?></td></tr>
+						<?php endforeach; ?>
+						</tbody>
+					</table>
+				</div>
+			<?php endforeach; ?>
+		<?php endif; ?>
+	</div>
+	<?php
+}
 
 /** 01/01/2027: mua nhóm (% giảm/người, số người) + combo Vé + sách (% giảm sách). */
 function cvc_admin_handle_pkg_offers(): void {
@@ -129,6 +225,7 @@ function cvc_admin_render_sectors(): void {
 		</form>
 	</div>
 	<?php endif; ?>
+	<?php cvc_admin_render_tin_offer( $can ); ?>
 	<?php $wl = cvc_admin_api_get( '/api/admin/package-waitlist' ); $rows = $wl['ok'] ? (array) ( $wl['data']['data'] ?? array() ) : array(); ?>
 	<div class="border border-slate-300 rounded-xl bg-white" id="dang-ky-cho">
 		<div class="p-3">
