@@ -282,6 +282,9 @@ function cvc_paywall_qlda_section( array $c, ?array $q = null ): void {
 								</div>
 							<?php endforeach; ?>
 						</div>
+						<?php if ( $tk && ! empty( $tk['ticket_id'] ) && function_exists( 'cvc_pkg_group_form' ) ) : // 01/01/2027: mua nhóm Vé của tin ?>
+							<?php cvc_pkg_group_form( 'ticket', (int) $tk['ticket_id'], (int) ( $tk['base'] ?? 0 ), $c, empty( $tk['owned'] ), true ); ?>
+						<?php endif; ?>
 					</article>
 				<?php endforeach; ?>
 			</div>

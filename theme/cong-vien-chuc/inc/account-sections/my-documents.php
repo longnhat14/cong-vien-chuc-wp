@@ -36,6 +36,9 @@ $reads = $reads['ok'] ? (array) ( $reads['data']['data'] ?? array() ) : array();
 	?>
 
 	<?php
+	if ( function_exists( 'cvc_pkg_group_account_box' ) ) {
+		cvc_pkg_group_account_box( $token ); // 01/01/2027: mua nhóm – mã từng chỗ + nhập mã
+	}
 	if ( function_exists( 'cvc_mb_my_box' ) ) {
 		cvc_mb_my_box(); // 24/12/2026 M2: lịch hẹn chuyên gia
 	}
