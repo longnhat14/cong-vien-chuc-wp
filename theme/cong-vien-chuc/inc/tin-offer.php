@@ -128,9 +128,10 @@ function cvc_tin_offer_block( int $rid, array $c = array() ): void {
 	$items = array_filter(
 		array(
 			(int) ( $n['rp'] ?? 0 ) > 0 ? array( 'fa-pen-to-square', (int) $n['rp'] . ' đề vòng 1 riêng theo tin' ) : null,
-			(int) ( $n['rs'] ?? 0 ) > 0 ? array( 'fa-list-check', (int) $n['rs'] . ' đề bám danh mục ôn tập' ) : null,
+			(int) ( $n['rs'] ?? 0 ) > 0 ? array( 'fa-list-check', (int) $n['rs'] . ' đề Phần I bám danh mục ôn tập' ) : null,
 			(int) ( $n['full'] ?? 0 ) > 0 ? array( 'fa-stopwatch', (int) $n['full'] . ' đề thi thử 2 phần như thi thật' ) : null,
 			(int) ( $n['part2'] ?? 0 ) > 0 ? array( 'fa-language', (int) $n['part2'] . ' đề Phần II ngoại ngữ' ) : null,
+			(int) ( $n['v2'] ?? 0 ) > 0 ? array( 'fa-list-ol', (int) $n['v2'] . ' đề trắc nghiệm vòng 2' ) : null,
 			(int) ( $n['essay'] ?? 0 ) > 0 ? array( 'fa-file-pen', (int) $n['essay'] . ' đề viết vòng 2' ) : null,
 			(int) ( $n['books'] ?? 0 ) > 0 ? array( 'fa-book', (int) $n['books'] . ' sách viết riêng cho kỳ thi' ) : null,
 			! empty( $t['ai_credits'] ) ? array( 'fa-robot', (int) $t['ai_credits'] . ' lượt AI chấm bài viết' ) : null,
