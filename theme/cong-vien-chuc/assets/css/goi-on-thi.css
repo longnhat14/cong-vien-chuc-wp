@@ -567,3 +567,39 @@
 	.gs-bar-l{display:none}
 }
 .qd-soon+.qd-cta{margin-top:8px}
+
+/* 01/01/2027: mua nhóm, combo Vé + sách, nhập mã nhóm */
+.gs-grp{margin-top:12px;border:1px dashed #cdd8e0;border-radius:14px;background:#f7fafc;text-align:left}
+.gs-grp>summary{cursor:pointer;list-style:none;padding:10px 14px;font-weight:bold;font-size:14.5px;color:var(--n1)}
+.gs-grp>summary::-webkit-details-marker{display:none}
+.gs-grp>summary i{color:var(--g)}
+.gs-grp[open]>summary{border-bottom:1px dashed #cdd8e0}
+.gs-grp form,.gs-grp>p,.gs-grp>a{margin:12px 14px!important}
+.gs-grp-f{display:grid;gap:10px}
+.gs-grp-s{display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:bold;font-size:14px;color:var(--n2)}
+.gs-grp-s select{font:inherit;padding:8px 10px;border-radius:10px;border:1px solid #cdd8e0;background:#fff}
+.gs-grp-me{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--n2)}
+.gs-grp-p{font-size:20px;font-weight:800;color:var(--n1)}
+.gs-grp-p small{display:block;font-size:13px;font-weight:normal;color:var(--mut)}
+.gs-grp-n{font-size:12.5px;color:var(--mut);line-height:1.5}
+.gs-grp.is-compact>summary{font-size:13.5px}
+.qd-tin .gs-grp{grid-column:1/-1}
+.gs-combo{margin-top:16px;padding:20px;border-radius:18px;background:#fff;border:1px solid var(--line);border-left:4px solid var(--g);display:grid;gap:12px}
+.gs-combo h3{font-size:19px;color:var(--n1);margin:4px 0!important}
+.gs-combo-h p{color:var(--mut);font-size:14.5px}
+.gs-combo-l{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.gs-combo-l li{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:var(--bg);font-size:14px}
+.gs-combo-l label{display:flex;gap:8px;align-items:flex-start;cursor:pointer}
+.gs-combo-l li>span:last-child{white-space:nowrap}
+.gs-combo-l s{color:var(--mut);font-size:12.5px}
+.gs-combo-t{font-weight:bold;color:var(--n1)}
+.gs-combo-t small{font-weight:normal;color:var(--mut)}
+.gs-combo form{display:grid;gap:10px}
+.gs-redeem{max-width:620px;margin:0 auto;padding:22px;border-radius:18px;background:#fff;border:1px solid var(--line);text-align:center}
+.gs-redeem h3{font-size:20px;color:var(--n1);margin:0 0 6px!important}
+.gs-redeem h3 i{color:var(--g)}
+.gs-redeem p{color:var(--mut);font-size:14.5px;margin-bottom:12px!important}
+.gs-redeem-f{display:flex;gap:10px}
+.gs-redeem-f input{flex:1;font:inherit;font-size:18px;letter-spacing:.12em;text-transform:uppercase;padding:12px 14px;border-radius:12px;border:1px solid #cdd8e0}
+.gs-redeem-f .pw-btn{width:auto}
+@media (max-width:560px){.gs-redeem-f{flex-direction:column}.gs-combo-l li{flex-direction:column}}

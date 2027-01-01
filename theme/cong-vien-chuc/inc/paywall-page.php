@@ -23,6 +23,7 @@ function cvc_paywall_page( array $c ): void {
 	$token   = $c['token'];
 	$self    = (string) $c['self'];
 	$cat     = (array) ( $c['cat'] ?? array() ); // 31/12/2026: nội dung gói + giảm giá + Ban QLDA (/api/packages/catalog)
+	$grp_c   = array( 'cat' => $cat, 'token' => $token, 'self' => $self, 'feature' => $feature ); // 01/01/2027: mua nhóm, combo Vé + sách
 	// 01/01/2027 (phương án C): trang của một ngành – chỉ gói của ngành đó.
 	$secs    = function_exists( 'cvc_pkg_sectors' ) ? cvc_pkg_sectors( $cat ) : array();
 	$sec     = (string) ( $c['sector'] ?? 'chung' );
@@ -204,10 +205,13 @@ function cvc_paywall_page( array $c ): void {
 							<?php if ( 'promo' === ( $tk['discount_kind'] ?? '' ) ) : ?><?php echo cvc_pkg_promo_chip( (array) $tk['promo'], 'is-light' ); // phpcs:ignore WordPress.Security.EscapeOutput ?><?php elseif ( (int) $tk['discount'] > 0 ) : ?><p class="gp-save">Vé thứ 2 – giảm <?php echo (int) $t_disc; ?>%</p><?php endif; ?>
 							<p class="gp-period"><?php echo ! empty( $tk['exam_date'] ) ? esc_html( 'Ngày thi ' . wp_date( 'd/m/Y', strtotime( (string) $tk['exam_date'] ) ) . ( null !== $tk['days_left'] ? ' · còn ' . (int) $tk['days_left'] . ' ngày' : '' ) ) : 'Chưa có lịch thi chính thức: Vé dùng 180 ngày.'; ?></p>
 							<?php cvc_paywall_buy_form( 'exam_ticket', (int) $tk['ticket_id'], $feature, $back, $token, $self, ( $tkc && '' !== (string) $tkc['cta'] ? (string) $tkc['cta'] : 'Mua Vé' ) . ' ' . $money( $tk['price'] ), true ); ?>
+							<?php if ( function_exists( 'cvc_pkg_group_form' ) ) { cvc_pkg_group_form( 'ticket', (int) $tk['ticket_id'], (int) $tk['base'], $grp_c, true, true ); } // 01/01/2027: mua nhóm ?>
 						</div>
 					</article>
+					<?php if ( function_exists( 'cvc_pkg_combo_box' ) ) { cvc_pkg_combo_box( $tk, $grp_c ); } // 01/01/2027: combo Vé + sách ?>
 				<?php elseif ( $tk && ! empty( $tk['owned'] ) ) : ?>
 					<p class="gp-alert is-ok"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Bạn đã có Vé kỳ thi này. Muốn ôn thêm tin khác: mua Vé thứ 2 (giảm <?php echo (int) $t_disc; ?>%) hoặc nâng cấp gói bên dưới – được trừ tiền Vé đã mua.</p>
+					<?php if ( function_exists( 'cvc_pkg_group_form' ) && empty( $tk['ended'] ) ) { cvc_pkg_group_form( 'ticket', (int) $tk['ticket_id'], (int) $tk['base'], $grp_c, false ); } // mua chỗ cho bạn cùng thi ?>
 				<?php endif; ?>
 
 				<?php if ( $tk && ! empty( $tk['pass_excluded'] ) && $show_plans ) : // 27/12/2026: tin có giá riêng (01/01/2027: trang ngành giá riêng không hiện gói 30/90/365 nên không cần dòng này) ?>
@@ -306,6 +310,7 @@ function cvc_paywall_page( array $c ): void {
 								<?php endif; ?>
 							</ul>
 							<div class="px-cta"><?php cvc_paywall_buy_form( 'exam_pass', $d, $feature, $back, $token, $self, $pcn && '' !== trim( (string) $pcn['cta'] ) ? (string) $pcn['cta'] : ( $best ? 'Chọn gói quý ngay' : 'Chọn ' . mb_strtolower( (string) $p['label'] ) ), $best ); ?></div>
+							<?php if ( function_exists( 'cvc_pkg_group_form' ) ) { cvc_pkg_group_form( 'pass', $d, $listp, $grp_c, true, true ); } // 01/01/2027: mua nhóm từ 2 người ?>
 							<?php if ( $pcn && '' !== trim( (string) $pcn['note'] ) ) : ?><p class="px-small"><?php echo cvc_pkg_fmt( (string) $pcn['note'], array( 'ai' => (int) $p['ai_credits'], 'days' => $d ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?></p><?php endif; ?>
 						</article>
 					<?php endforeach; ?>
@@ -476,6 +481,12 @@ function cvc_paywall_page( array $c ): void {
 				<?php endforeach; ?>
 				<details open><summary>Tôi có thể học thử trước khi mua không?</summary><p>Có. Ôn nhanh 10 câu, Bài ôn hôm nay, đề 1 của mỗi bộ đề PDF và email báo tin tuyển dụng luôn miễn phí.<?php if ( ! empty( $feat['free_quota']['active'] ) ) : ?> Các đề có phí cho làm thử <?php echo (int) ( $feat['free_quota']['free'] ?? 30 ); ?> câu mỗi ngày, tính chung mọi đề.<?php endif; ?> Cột “Miễn phí” trong bảng so sánh cho biết phần đang mở cho mọi người.</p></details>
 				<details><summary>Vé kỳ thi khác gói ôn thi thế nào?</summary><p>Vé kỳ thi mở đúng một vị trí của một tin tuyển dụng, dùng đến hết ngày thi; giá cố định, 7 ngày cuối trước ngày thi còn rẻ hơn (Vé nước rút). Gói 30/90/365 ngày mở mọi tin thường trong thời hạn (trừ kỳ thi có gói riêng như Ban QLDA, Đất đai), hợp với người thi nhiều kỳ, nhiều tỉnh.</p></details>
+				<?php $gcf = (array) ( $cat['group'] ?? array() ); if ( (int) ( $gcf['pct'] ?? 0 ) > 0 ) : // 01/01/2027 ?>
+					<details><summary>Mua cho nhóm bạn cùng ôn thế nào?</summary><p>Bấm "Mua cho nhóm" dưới gói hoặc Vé, chọn số người (từ <?php echo (int) ( $gcf['min'] ?? 2 ); ?> người): mỗi người giảm <?php echo (int) $gcf['pct']; ?>%, không cộng thêm với giảm giá hẹn giờ (lấy mức lợi hơn). Một người chuyển khoản cho cả nhóm; thanh toán xong mỗi chỗ có một mã (xem ở Tài khoản → Tài liệu đã mua), bạn nhận mã nhập ở ô "Có mã nhóm?" trên trang Gói ôn thi. Mỗi mã dùng 1 lần.</p></details>
+				<?php endif; ?>
+				<?php if ( (int) ( $cat['combo_pct'] ?? 0 ) > 0 ) : ?>
+					<details><summary>Mua Vé kèm sách có được giảm không?</summary><p>Có. Mua Vé của một kỳ thi cùng lúc với sách viết riêng cho chính kỳ thi đó thì sách giảm <?php echo (int) $cat['combo_pct']; ?>%. Chọn sách ở khối "Combo Vé + sách" ngay dưới Vé.</p></details>
+				<?php endif; ?>
 				<details><summary>Đã mua Vé, sau đó muốn nâng cấp lên gói thì sao?</summary><p>Giá gói được trừ tiền Vé đã mua: trừ 100% nếu nâng cấp trong 14 ngày kể từ ngày mua Vé, sau đó trừ 50%. Số tiền được trừ hiện ngay trên thẻ gói khi bạn đăng nhập.</p></details>
 				<details><summary>Thanh toán thế nào, bao lâu thì dùng được?</summary><p>Quét mã VietQR bằng app ngân hàng (số tiền và nội dung đã điền sẵn), hoặc VNPay khi cổng này đang mở. Hệ thống tự mở quyền khi tiền về, thường sau vài chục giây; không cần gửi ảnh chụp.</p></details>
 				<details><summary>Lượt AI chấm bài được tính ra sao?</summary><p>Mỗi ngày bạn có <?php echo (int) $grade_free; ?> bài chấm miễn phí; từ bài tiếp theo, mỗi bài trừ 1 lượt. Lượt kèm gói hết hạn cùng gói, lượt mua thêm dùng trong 365 ngày; lượt sắp hết hạn được dùng trước.</p></details>
