@@ -216,7 +216,7 @@ function cvc_paywall_page( array $c ): void {
 				<?php if ( $tk && is_array( $tk['deep'] ?? null ) && ( (int) ( $tk['deep']['price'] ?? 0 ) > 0 || (int) ( $tk['deep']['price_11'] ?? 0 ) > 0 ) ) : $dp = (array) $tk['deep']; ?>
 					<article class="gp-ticket">
 						<div class="gp-ticket-main">
-							<p class="gp-tag"><i class="fa-solid fa-user-tie" aria-hidden="true"></i> <?php echo empty( $dp['open'] ) ? 'Sắp mở – đang tuyển chuyên gia' : 'Nhận đăng ký – xếp chuyên gia sau khi thanh toán'; ?></p>
+							<p class="gp-tag"><i class="fa-solid fa-user-tie" aria-hidden="true"></i> <?php echo empty( $dp['open'] ) ? 'Đang tuyển chuyên gia · đăng ký chờ, chưa thu tiền' : 'Nhận đăng ký – xếp chuyên gia sau khi thanh toán'; ?></p>
 							<h3>Gói chuyên sâu</h3>
 							<ul class="gp-feat">
 								<li>Toàn bộ quyền lợi Vé kỳ thi của tin này + 30 lượt AI chấm thêm</li>
@@ -233,9 +233,11 @@ function cvc_paywall_page( array $c ): void {
 								<?php echo cvc_pkg_promo_chip( is_array( $dpr ) ? $dpr : null, 'is-light' ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 								<?php if ( ! empty( $dp['open'] ) ) : ?>
 									<?php cvc_paywall_buy_form( $dk[0], (int) $tk['recruitment_id'], $feature, $back, $token, $self, 'Đăng ký ' . $dk[2] . ' ' . $money( $fin ), 'deep_pack' === $dk[0] ); ?>
+								<?php elseif ( function_exists( 'cvc_pkg_waitlist_form' ) ) : // 01/01/2027: chưa có chuyên gia -> Đăng ký chờ (anh Nhật) ?>
+									<?php cvc_pkg_waitlist_form( (int) $tk['recruitment_id'], 'price' === $dk[1] ? 'deep' : 'deep11', array( 'token' => $token, 'self' => $self, 'cat' => $cat ), 'deep_pack' === $dk[0] ); ?>
 								<?php endif; ?>
 							<?php endforeach; ?>
-							<p class="gp-period"><?php echo empty( $dp['open'] ) ? 'Chưa nhận đăng ký: mở khi có chuyên gia thật đã xác minh.' : 'Sau khi thanh toán: mở ngay Vé của tin + 30 lượt AI chấm; Công Viên Chức liên hệ qua email trong 3 ngày làm việc để xếp chuyên gia và lịch. Không bố trí được chuyên gia trước ngày thi: hoàn phần chênh lệch so với giá Vé.'; ?></p>
+							<p class="gp-period"><?php echo empty( $dp['open'] ) ? 'Đăng ký chờ miễn phí, chưa thu tiền. Khi có chuyên gia thật đã xác minh, Công Viên Chức báo bạn qua thông báo và email để đăng ký.' : 'Sau khi thanh toán: mở ngay Vé của tin + 30 lượt AI chấm; Công Viên Chức liên hệ qua email trong 3 ngày làm việc để xếp chuyên gia và lịch. Không bố trí được chuyên gia trước ngày thi: hoàn phần chênh lệch so với giá Vé.'; ?></p>
 						</div>
 					</article>
 				<?php endif; ?>
