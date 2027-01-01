@@ -475,9 +475,9 @@ function cvc_pkg_combo_box( array $tk, array $c ): void {
 	?>
 	<article class="gs-combo" id="combo">
 		<div class="gs-combo-h">
-			<p class="gp-tag"><i class="fa-solid fa-book" aria-hidden="true"></i> Combo Vé + sách · sách giảm <?php echo (int) $pct; ?>%</p>
+			<p class="gp-tag"><i class="fa-solid fa-book" aria-hidden="true"></i> Combo Vé + sách · sách giảm <?php echo (int) ( $cat['combo_pct'] ?? 0 ); ?>%<?php echo $bpct > (int) ( $cat['combo_pct'] ?? 0 ) ? esc_html( ', từ 2 cuốn ' . $bpct . '%' ) : ''; ?></p>
 			<h3>Mua Vé kèm sách ôn của kỳ thi này</h3>
-			<p>Sách viết riêng cho kỳ thi, mua cùng Vé trong một lần thanh toán. Bỏ chọn cuốn bạn không cần.</p>
+			<p>Sách viết riêng cho kỳ thi (mỗi vị trí một cuốn), mua cùng Vé trong một lần thanh toán. Chọn cuốn của vị trí bạn thi.</p>
 		</div>
 		<?php if ( empty( $c['token'] ) ) : ?>
 			<ul class="gs-combo-l">
@@ -485,7 +485,7 @@ function cvc_pkg_combo_box( array $tk, array $c ): void {
 			</ul>
 			<a class="pw-btn is-primary" rel="nofollow" href="<?php echo esc_url( cvc_login_url( (string) $c['self'] ) ); ?>">Đăng nhập để mua combo</a>
 		<?php else : ?>
-			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" data-combo data-tk="<?php echo (int) ( $tk['price'] ?? 0 ); ?>" data-p1="<?php echo (int) ( $cat['combo_pct'] ?? 0 ); ?>" data-p2="<?php echo (int) max( (int) ( $cat['combo_pct'] ?? 0 ), $bpct ); ?>">
 				<?php wp_nonce_field( 'cvc_pkg_multi_buy' ); ?>
 				<input type="hidden" name="action" value="cvc_pkg_multi_buy">
 				<input type="hidden" name="items[0][type]" value="exam_ticket">
@@ -494,10 +494,21 @@ function cvc_pkg_combo_box( array $tk, array $c ): void {
 				<input type="hidden" name="back" value="<?php echo esc_attr( (string) $c['self'] ); ?>">
 				<ul class="gs-combo-l">
 					<?php foreach ( $books as $i => $b ) : ?>
-						<li><label><input type="checkbox" name="books[]" value="<?php echo (int) $b['id']; ?>" checked> <span><?php echo esc_html( (string) $b['title'] ); ?></span></label><span><s><?php echo esc_html( $fmt( $b['base'] ) ); ?></s> <b><?php echo esc_html( $fmt( $b['combo'] ) ); ?></b></span></li>
+						<li><label><input type="checkbox" name="books[]" value="<?php echo (int) $b['id']; ?>" data-base="<?php echo (int) $b['base']; ?>" <?php checked( 0 === $i ); ?>> <span><?php echo esc_html( (string) $b['title'] ); ?></span></label><span><s><?php echo esc_html( $fmt( $b['base'] ) ); ?></s> <b><?php echo esc_html( $fmt( (int) ( round( (int) $b['base'] * ( 100 - (int) ( $cat['combo_pct'] ?? 0 ) ) / 100 / 1000 ) * 1000 ) ) ); ?></b></span></li>
 					<?php endforeach; ?>
 				</ul>
-				<p class="gs-combo-t">Vé <?php echo esc_html( $fmt( $tk['price'] ?? 0 ) ); ?> + <?php echo count( $books ); ?> sách <?php echo esc_html( $fmt( $sum ) ); ?> <small>(sách giá lẻ <?php echo esc_html( $fmt( $base ) ); ?>)</small></p>
+				<p class="gs-combo-t" data-combo-t>Vé <?php echo esc_html( $fmt( $tk['price'] ?? 0 ) ); ?> + 1 sách <?php echo esc_html( $fmt( (int) ( round( (int) $books[0]['base'] * ( 100 - (int) ( $cat['combo_pct'] ?? 0 ) ) / 100 / 1000 ) * 1000 ) ) ); ?></p>
+				<script>
+				(function () {
+					var f = document.currentScript.closest('form'); if (!f) { return; }
+					var r = function (v) { return Math.round(v / 1000) * 1000; }, fmt = function (v) { return v.toLocaleString('vi-VN') + ' ₫'; };
+					f.addEventListener('change', function () {
+						var on = f.querySelectorAll('input[name="books[]"]:checked'), n = on.length, p = n >= 2 ? +f.dataset.p2 : +f.dataset.p1, sum = 0, base = 0;
+						on.forEach(function (c) { var b = +c.dataset.base; base += b; sum += r(b * (100 - p) / 100); });
+						f.querySelector('[data-combo-t]').textContent = n ? ('Vé ' + fmt(+f.dataset.tk) + ' + ' + n + ' sách ' + fmt(sum) + ' (sách giảm ' + p + '%, giá lẻ ' + fmt(base) + ')') : ('Chỉ Vé ' + fmt(+f.dataset.tk) + ': chọn ít nhất 1 cuốn để có giá combo');
+					});
+				})();
+				</script>
 				<button type="submit" class="pw-btn is-primary"><i class="fa-solid fa-cart-shopping" aria-hidden="true"></i> Mua Vé + sách</button>
 				<p class="gs-grp-n">Giá cuối hiện ở bước chuyển khoản.<?php if ( $bpct > (int) ( $cat['combo_pct'] ?? 0 ) ) : ?> Chọn từ 2 cuốn: sách giảm <?php echo (int) $bpct; ?>% (trọn bộ); chỉ 1 cuốn: giảm <?php echo (int) $cat['combo_pct']; ?>%. Không cộng dồn.<?php endif; ?></p>
 			</form>
