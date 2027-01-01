@@ -555,7 +555,7 @@ function cvc_pkg_multi_buy_post(): void {
 		cvc_redirect_with_notice( $back, 'error', 'Chưa chọn gói cần mua.', null );
 	}
 	$source = sanitize_key( (string) ( $_POST['source'] ?? '' ) );
-	$source = defined( 'CVC_PAYWALL_FEATURES' ) && in_array( $source, CVC_PAYWALL_FEATURES, true ) ? $source : 'exam_practice';
+	$source = function_exists( 'cvc_order_source_ok' ) && cvc_order_source_ok( $source ) ? $source : 'exam_practice';
 	$result = ( new CVC_Order_Service() )->create( $items, $token, $source );
 	if ( empty( $result['ok'] ) ) {
 		$message = ! empty( $result['error'] ) ? (string) $result['error'] : cvc_api_error_message( $result );

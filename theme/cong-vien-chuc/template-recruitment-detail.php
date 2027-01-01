@@ -398,6 +398,10 @@ get_header();
 				<?php endif; ?>
 			<?php endif; ?>
 			<?php
+			// 01/01/2027: dòng giá Vé kỳ thi của tin ở đầu trang (bấm -> khối Gói ôn thi kỳ này).
+			if ( function_exists( 'cvc_tin_offer_hero' ) && empty( $rd_sel ) ) {
+				cvc_tin_offer_hero( (int) $rid );
+			}
 			// 19/12/2026: lối vào nhanh đề kiến thức chung (đo: có xem nhưng gần như không ai làm vì khối đề nằm cuối trang).
 			$rd_ktc = array_values( array_filter( $gen_sets, static fn ( $e ) => (bool) preg_match( '/^GEN-KT(?:C|CC|VC)-\d+$/', (string) ( $e['code'] ?? '' ) ) && 'reference' !== ( $e['link_type'] ?? '' ) ) );
 			if ( false && $rd_ktc ) : // 26/12/2026: đề ôn tập chung gom vào một thẻ trong tab Ôn thi

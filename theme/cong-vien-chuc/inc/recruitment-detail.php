@@ -505,7 +505,16 @@ function cvc_rd_render_personal_exams( array $groups, string $focus_position = '
 			<?php if ( $predicted ) : ?>
 				<p class="rd-callout is-plain"><span aria-hidden="true">ⓘ</span><span>Các đề này được dựng từ căn cứ của thông báo, trước khi Hội đồng công bố danh mục ôn tập<?php echo isset( $predicted['pct'] ) && null !== $predicted['pct'] ? esc_html( ' (khớp ' . (int) $predicted['pct'] . '% danh mục)' ) : ''; ?>. Nên ưu tiên <a href="#danh-muc-on-tap">đề bám sát danh mục chính thức</a> ở trên.</span></p>
 			<?php endif; ?>
-			<?php if ( ! empty( $pricing['active'] ) && ! empty( $pricing['tin']['exclude_pass'] ) && ! empty( $pricing['tin']['ticket_price'] ) ) : // 31/12/2026: tin có giá riêng – gói 30/90/365 ngày không mở ?>
+			<?php
+			// 01/01/2027: tin có khối "Gói ôn thi kỳ này" -> dòng giá trỏ về khối (cùng giá, cùng ngành), không ghi lại bảng giá riêng.
+			$pe_to = function_exists( 'cvc_tin_offer_data' ) && $recruitment_id > 0 ? cvc_tin_offer_data( $recruitment_id ) : null;
+			$pe_tk = is_array( $pe_to ) && empty( $pe_to['off'] ) && ! empty( $pe_to['places']['tab'] ) ? (array) ( $pe_to['ticket'] ?? array() ) : array();
+			?>
+			<?php if ( $pe_to && empty( $pe_to['off'] ) && ! empty( $pe_to['places']['tab'] ) && ( ! empty( $pe_to['viewer']['owned'] ) || ! empty( $pe_tk['owned'] ) ) ) : ?>
+				<p class="rd-pe-price"><b>Bạn đã mở đủ đề của kỳ này.</b></p>
+			<?php elseif ( $pe_tk && ! empty( $pe_tk['ticket_id'] ) && empty( $pe_tk['ended'] ) ) : ?>
+				<p class="rd-pe-price"><b>Làm thử <?php echo (int) ( $pricing['preview'] ?? 10 ); ?> câu đầu mỗi đề miễn phí</b> · Mở đủ mọi đề bằng <a href="#goi-ky-nay" data-to-click="tab">Vé kỳ thi này <?php echo esc_html( number_format( (float) ( $pe_tk['price'] ?? 0 ), 0, ',', '.' ) ); ?> ₫</a></p>
+			<?php elseif ( ! empty( $pricing['active'] ) && ! empty( $pricing['tin']['exclude_pass'] ) && ! empty( $pricing['tin']['ticket_price'] ) ) : // 31/12/2026: tin có giá riêng – gói 30/90/365 ngày không mở ?>
 				<p class="rd-pe-price"><b>Làm thử <?php echo (int) ( $pricing['preview'] ?? 10 ); ?> câu đầu mỗi đề miễn phí</b> · <a href="<?php echo esc_url( ( is_array( $pricing['sector'] ?? null ) && function_exists( 'cvc_pkg_sector_url' ) ? cvc_pkg_sector_url( (string) $pricing['sector']['key'], array( 'rid' => $recruitment_id ) ) : add_query_arg( 'rid', $recruitment_id, home_url( '/goi-on-thi/' ) ) ) . '#goi' ); ?>">Vé kỳ thi này <?php echo esc_html( number_format( (float) $pricing['tin']['ticket_price'], 0, ',', '.' ) ); ?> ₫</a> mở mọi đề và sách của tin đến hết ngày thi (gói 30 / 90 / 365 ngày không áp dụng cho tin này)</p>
 			<?php elseif ( ! empty( $pricing['active'] ) ) : ?>
 				<p class="rd-pe-price"><b>Làm thử <?php echo (int) ( $pricing['preview'] ?? 10 ); ?> câu đầu mỗi đề miễn phí</b> · Bộ đề của nhóm vị trí <?php echo esc_html( number_format( (float) ( $pricing['prices']['pack'] ?? 0 ), 0, ',', '.' ) ); ?> ₫ · Gói <?php echo (int) ( $pricing['pass_days'] ?? 30 ); ?> ngày <?php echo esc_html( number_format( (float) ( $pricing['prices']['pass'] ?? 0 ), 0, ',', '.' ) ); ?> ₫ mở mọi đề cá nhân hóa</p>

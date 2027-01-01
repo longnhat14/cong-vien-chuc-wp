@@ -45,7 +45,7 @@ function cvc_qp_ajax_order(): void {
 		wp_send_json_error( array( 'message' => 'Gói không hợp lệ.' ), 422 );
 	}
 	$source = sanitize_key( (string) ( $_POST['source'] ?? '' ) );
-	$source = defined( 'CVC_PAYWALL_FEATURES' ) && in_array( $source, CVC_PAYWALL_FEATURES, true ) ? $source : 'exam_practice';
+	$source = function_exists( 'cvc_order_source_ok' ) ? ( cvc_order_source_ok( $source ) ? $source : 'exam_practice' ) : ( defined( 'CVC_PAYWALL_FEATURES' ) && in_array( $source, CVC_PAYWALL_FEATURES, true ) ? $source : 'exam_practice' );
 	$back   = wp_validate_redirect( esc_url_raw( wp_unslash( (string) ( $_POST['back'] ?? '' ) ) ), '' );
 	$items  = $doc_ids ? array_map( static fn ( $d ) => array( 'type' => 'document', 'id' => $d ), $doc_ids ) : array( array( 'type' => $type, 'id' => $id ) );
 	$res    = ( new CVC_Order_Service() )->create( $items, $token, $source );
@@ -301,7 +301,7 @@ function cvc_qp_render( array $a ): void {
 		box.querySelectorAll('[data-qp-close]').forEach(function (el) { el.addEventListener('click', close); });
 		box.querySelectorAll('[data-qp-close-link]').forEach(function (a) { a.addEventListener('click', function (e) { if (a.href.split('#')[0] === location.href.split('#')[0]) { e.preventDefault(); close(); } }); });
 		document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !box.hidden) { close(); } });
-		document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('[data-qp-open]'); if (a) { e.preventDefault(); open(); } });
+		document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('[data-qp-open]'); if (a) { e.preventDefault(); if (a.getAttribute('data-qp-src')) { C.feature = a.getAttribute('data-qp-src'); } open(); } });
 		function fmt(ms) { var s = Math.max(0, Math.ceil(ms / 1000)); return ('0' + Math.floor(s / 60)).slice(-2) + ':' + ('0' + (s % 60)).slice(-2); }
 		function clock() {
 			var cd = $('[data-qp-cd]'), left = deadline - Date.now(), late = $('[data-qp-late]'), w = $('.qp-qrwrap');

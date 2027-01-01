@@ -85,6 +85,7 @@ require_once __DIR__ . '/inc/paywall-sectors.php'; // 01/01/2027 Gói ôn thi th
 require_once __DIR__ . '/inc/paywall-qlda.php'; // 31/12/2026 khối Ban QLDA + nội dung gói / giảm giá trên /goi-on-thi/
 require_once __DIR__ . '/inc/paywall.php'; // Trang Gói ôn thi /goi-on-thi/ (03/11/2026)
 require_once __DIR__ . '/inc/paywall-page.php'; // Giao diện trang Gói ôn thi bản cao cấp (24/12/2026)
+require_once __DIR__ . '/inc/tin-offer.php'; // 01/01/2027 Khối "Gói ôn thi kỳ này" trên trang tin (phương án A)
 require_once __DIR__ . '/inc/quick-pay.php'; // Thanh toán nhanh tại chỗ: hết làm thử -> QR ngay (24/12/2026)
 require_once __DIR__ . '/inc/tu-sach.php'; // Tủ sách kỳ thi theo tin (25/12/2026)
 require_once __DIR__ . '/inc/mentor-booking.php'; // M2 dịch vụ chuyên gia: đặt lượt, lịch hẹn, việc được giao (24/12/2026)
