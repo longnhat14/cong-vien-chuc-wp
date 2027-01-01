@@ -159,11 +159,13 @@ function cvc_paywall_page( array $c ): void {
 				<?php else : ?>
 				<h2>Vé của kỳ thi bạn đang xem</h2>
 				<?php endif; ?>
+				<?php if ( $show_plans ) : ?>
 				<ul class="px-points">
 					<li><i class="fa-solid fa-check" aria-hidden="true"></i> Mở mọi tin thường</li>
 					<li><i class="fa-solid fa-check" aria-hidden="true"></i> AI chấm bài tự luận</li>
 					<li><i class="fa-solid fa-check" aria-hidden="true"></i> Mở quyền ngay khi tiền về</li>
 				</ul>
+				<?php endif; ?>
 			</header>
 
 			<?php if ( ! $c['res_ok'] ) : ?>
@@ -208,7 +210,7 @@ function cvc_paywall_page( array $c ): void {
 					<p class="gp-alert is-ok"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Bạn đã có Vé kỳ thi này. Muốn ôn thêm tin khác: mua Vé thứ 2 (giảm <?php echo (int) $t_disc; ?>%) hoặc nâng cấp gói bên dưới – được trừ tiền Vé đã mua.</p>
 				<?php endif; ?>
 
-				<?php if ( $tk && ! empty( $tk['pass_excluded'] ) ) : // 27/12/2026: tin có giá riêng ?>
+				<?php if ( $tk && ! empty( $tk['pass_excluded'] ) && $show_plans ) : // 27/12/2026: tin có giá riêng (01/01/2027: trang ngành giá riêng không hiện gói 30/90/365 nên không cần dòng này) ?>
 					<p class="gp-alert is-warn"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> <span>Tin này có giá riêng: các gói 30 / 90 / 365 ngày bên dưới <b>không mở</b> đề và tài liệu của tin này – cần Vé kỳ thi của tin.</span></p>
 				<?php endif; ?>
 				<?php if ( $tk && is_array( $tk['deep'] ?? null ) && ( (int) ( $tk['deep']['price'] ?? 0 ) > 0 || (int) ( $tk['deep']['price_11'] ?? 0 ) > 0 ) ) : $dp = (array) $tk['deep']; ?>
@@ -310,7 +312,7 @@ function cvc_paywall_page( array $c ): void {
 			<?php endif; ?>
 
 			<ul class="px-trust">
-				<li><i class="fa-solid fa-briefcase" aria-hidden="true"></i><span>Mở mọi tin<br>thường</span></li>
+				<?php if ( $show_plans ) : ?><li><i class="fa-solid fa-briefcase" aria-hidden="true"></i><span>Mở mọi tin<br>thường</span></li><?php endif; ?>
 				<li><i class="fa-solid fa-microchip" aria-hidden="true"></i><span>AI chấm bài<br>tự luận</span></li>
 				<li><i class="fa-solid fa-chart-column" aria-hidden="true"></i><span>Theo dõi tiến độ<br>&amp; Sổ câu sai</span></li>
 				<li><i class="fa-solid fa-laptop" aria-hidden="true"></i><span>Dùng trên<br>2 thiết bị</span></li>
