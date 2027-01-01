@@ -81,6 +81,7 @@ require_once __DIR__ . '/inc/employer.php';
 require_once __DIR__ . '/inc/avatars.php';
 require_once __DIR__ . '/inc/leaderboard.php';
 require_once __DIR__ . '/inc/admin/employers.php';
+require_once __DIR__ . '/inc/paywall-sectors.php'; // 01/01/2027 Gói ôn thi theo ngành (cửa chọn ngành, trang ngành, tìm kỳ thi, đăng ký chờ)
 require_once __DIR__ . '/inc/paywall-qlda.php'; // 31/12/2026 khối Ban QLDA + nội dung gói / giảm giá trên /goi-on-thi/
 require_once __DIR__ . '/inc/paywall.php'; // Trang Gói ôn thi /goi-on-thi/ (03/11/2026)
 require_once __DIR__ . '/inc/paywall-page.php'; // Giao diện trang Gói ôn thi bản cao cấp (24/12/2026)
