@@ -137,7 +137,7 @@ function cvc_pdf_ajax_link(): void {
 			wp_send_json_error( array( 'message' => (string) ( $result['data']['message'] ?? 'Vui lòng xác minh email trước khi tải đề PDF.' ), 'verify' => cvc_verify_email_url( (string) wp_parse_url( wp_get_referer() ?: home_url( '/' ), PHP_URL_PATH ) ) ), 403 );
 		}
 		if ( 402 === $status && function_exists( 'cvc_paywall_url' ) ) {
-			wp_send_json_error( array( 'message' => cvc_api_error_message( $result ), 'paywall' => cvc_paywall_url( 'essay' === $kind ? 'essay_exam' : 'pdf_download', (string) wp_parse_url( wp_get_referer() ?: home_url( '/' ), PHP_URL_PATH ) ) ), 402 );
+			wp_send_json_error( array( 'message' => cvc_api_error_message( $result ), 'paywall' => cvc_paywall_url( 'essay' === $kind ? 'essay_exam' : 'pdf_download', (string) wp_parse_url( wp_get_referer() ?: home_url( '/' ), PHP_URL_PATH ), 0, 'recruitment' === $kind ? (int) $id : absint( $result['data']['recruitment_id'] ?? 0 ) ) ), 402 ); // 01/01/2027: đúng ngành / Vé của tin
 		}
 		wp_send_json_error( array( 'message' => cvc_api_error_message( $result ), 'login' => 401 === $status ), $status );
 	}

@@ -102,11 +102,13 @@ function cvc_qp_render( array $a ): void {
 		return;
 	}
 	$tk = null;
+	$excluded = false; // 01/01/2027: tin có giá riêng (Ban QLDA, Đất đai…) – gói 30/90/365 không mở tin này, chỉ chào Vé của tin
 	$books = (array) ( $a['books'] ?? array() ); // 26/12/2026: hộp mua sách – chỉ các lựa chọn sách, không kèm gói / Vé
 	if ( $rid > 0 && ! $books ) {
 		$tr = $api->get( '/api/exam-tickets/offer', array_filter( array( 'recruitment_id' => $rid, 'target_code' => '' !== $vt ? $vt : null ) ), $token );
 		$t  = $tr['ok'] ? ( $tr['data']['data']['ticket'] ?? null ) : null;
 		$tk = ( is_array( $t ) && empty( $t['ended'] ) && empty( $t['owned'] ) && empty( $t['has_pass'] ) ) ? $t : null;
+		$excluded = is_array( $t ) && ! empty( $t['pass_excluded'] );
 	}
 	$money = static fn ( $n ) => number_format( (float) $n, 0, ',', '.' ) . ' ₫';
 	$more  = function_exists( 'cvc_paywall_url' ) ? cvc_paywall_url( $feature, $back, 0, $rid, $vt ) : home_url( '/goi-on-thi/' );
@@ -117,7 +119,7 @@ function cvc_qp_render( array $a ): void {
 	foreach ( $books as $b ) {
 		$opts[] = array( 'document', (string) $b['id'], (string) $b['label'], (int) $b['price'], (string) $b['sub'], (string) ( $b['icon'] ?? 'fa-book' ), ! empty( $b['best'] ), (string) $b['short'], (string) $b['sub'] );
 	}
-	foreach ( $books ? array() : (array) ( $pl['plans'] ?? array() ) as $p ) {
+	foreach ( ( $books || $excluded ) ? array() : (array) ( $pl['plans'] ?? array() ) as $p ) {
 		$opts[] = array( 'exam_pass', (int) $p['days'], (string) $p['label'], (int) $p['total'], 'Mở mọi tin tuyển dụng · ' . (int) $p['ai_credits'] . ' lượt AI chấm' . ( (int) $p['credit'] > 0 ? ' · đã trừ ' . $money( $p['credit'] ) . ' tiền Vé' : '' ), 90 === (int) $p['days'] ? 'fa-crown' : 'fa-calendar-check', ! $tk && 90 === (int) $p['days'], ( array( 30 => '30 ngày', 90 => 'Gói quý', 365 => 'Gói năm' )[ (int) $p['days'] ] ?? (string) $p['label'] ), 'Mọi tin tuyển dụng · ' . (int) $p['ai_credits'] . ' lượt AI' . ( (int) $p['credit'] > 0 ? ' · đã trừ tiền Vé' : '' ) );
 	}
 	if ( ! $opts ) {
