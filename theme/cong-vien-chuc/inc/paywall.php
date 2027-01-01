@@ -92,6 +92,10 @@ add_action(
 			wp_safe_redirect( home_url( '/goi-on-thi/' ), 302 );
 			exit;
 		}
+		if ( '' !== $sector ) {
+			// 01/01/2027: link đăng nhập / quay lại của trang ngành trỏ về chính trang ngành (trước trỏ về cửa chung -> không có tin thì rơi vào Gói chung).
+			$self = str_replace( home_url( '/goi-on-thi/' ), cvc_pkg_sector_url( $sector ), $self );
+		}
 		if ( '' !== $sector && ! headers_sent() ) {
 			setcookie( CVC_PKG_SECTOR_COOKIE, $sector, array( 'expires' => time() + 90 * DAY_IN_SECONDS, 'path' => '/', 'secure' => is_ssl(), 'httponly' => true, 'samesite' => 'Lax' ) );
 		}
