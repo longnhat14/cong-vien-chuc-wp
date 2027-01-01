@@ -385,6 +385,17 @@ function cvc_paywall_page( array $c ): void {
 
 	<?php if ( $sgdata ) { cvc_paywall_qlda_section( $c + array( 'cat' => $cat, 'sector_info' => $sinfo ), $sgdata ); } // 01/01/2027: chỉ nhóm giá riêng của ngành này ?>
 	<?php
+	// 01/01/2027 (anh Nhật "Thêm và sửa", tin #5871 Quan trắc MT&TN Đồng Tháp): tin có giá riêng nhưng không thuộc ngành nào có gói riêng
+	// (nhóm 'khac' – "Kỳ thi có gói riêng") hiện ở trang Gói chung, để người vào thẳng /goi-on-thi/chung/ vẫn thấy Vé của tin.
+	if ( ! $sgdata && 'chung' === $sec ) {
+		foreach ( (array) ( $cat['groups'] ?? array() ) as $g ) {
+			if ( is_array( $g ) && 'khac' === (string) ( $g['key'] ?? '' ) ) {
+				cvc_paywall_qlda_section( $c + array( 'cat' => $cat, 'sector_info' => $sinfo ), $g );
+			}
+		}
+	}
+	?>
+	<?php
 	if ( function_exists( 'cvc_paywall_roadmap' ) ) {
 		cvc_paywall_roadmap( $sec, $c, $sinfo );
 	}
@@ -480,7 +491,7 @@ function cvc_paywall_page( array $c ): void {
 					<details><summary><?php echo esc_html( wp_strip_all_tags( $fq[0] ) ); ?></summary><p><?php echo wp_kses( $fq[1], array( 'a' => array( 'href' => array() ) ) ); ?></p></details>
 				<?php endforeach; ?>
 				<details open><summary>Tôi có thể học thử trước khi mua không?</summary><p>Có. Ôn nhanh 10 câu, Bài ôn hôm nay, đề 1 của mỗi bộ đề PDF và email báo tin tuyển dụng luôn miễn phí.<?php if ( ! empty( $feat['free_quota']['active'] ) ) : ?> Các đề có phí cho làm thử <?php echo (int) ( $feat['free_quota']['free'] ?? 30 ); ?> câu mỗi ngày, tính chung mọi đề.<?php endif; ?> Cột “Miễn phí” trong bảng so sánh cho biết phần đang mở cho mọi người.</p></details>
-				<details><summary>Vé kỳ thi khác gói ôn thi thế nào?</summary><p>Vé kỳ thi mở đúng một vị trí của một tin tuyển dụng, dùng đến hết ngày thi; giá cố định, 7 ngày cuối trước ngày thi còn rẻ hơn (Vé nước rút). Gói 30/90/365 ngày mở mọi tin thường trong thời hạn (trừ kỳ thi có gói riêng như Ban QLDA, Đất đai), hợp với người thi nhiều kỳ, nhiều tỉnh.</p></details>
+				<details><summary>Vé kỳ thi khác gói ôn thi thế nào?</summary><p>Vé kỳ thi mở đúng một vị trí của một tin tuyển dụng, dùng đến hết ngày thi; giá cố định, 7 ngày cuối trước ngày thi còn rẻ hơn (Vé nước rút). Gói 30/90/365 ngày mở mọi tin thường trong thời hạn (trừ kỳ thi có gói riêng như Ban QLDA, Đất đai và các tin ghi “Vé kỳ thi này” trên trang tin), hợp với người thi nhiều kỳ, nhiều tỉnh.</p></details>
 				<?php $gcf = (array) ( $cat['group'] ?? array() ); if ( (int) ( $gcf['pct'] ?? 0 ) > 0 ) : // 01/01/2027 ?>
 					<details><summary>Mua cho nhóm bạn cùng ôn thế nào?</summary><p>Bấm "Mua cho nhóm" dưới gói hoặc Vé, chọn số người (từ <?php echo (int) ( $gcf['min'] ?? 2 ); ?> người): mỗi người giảm <?php echo (int) $gcf['pct']; ?>%, không cộng thêm với giảm giá hẹn giờ (lấy mức lợi hơn). Một người chuyển khoản cho cả nhóm; thanh toán xong mỗi chỗ có một mã (xem ở Tài khoản → Tài liệu đã mua), bạn nhận mã nhập ở ô "Có mã nhóm?" trên trang Gói ôn thi. Mỗi mã dùng 1 lần.</p></details>
 				<?php endif; ?>
