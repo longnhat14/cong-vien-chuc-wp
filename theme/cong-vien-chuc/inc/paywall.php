@@ -23,7 +23,7 @@ function cvc_paywall_url( string $feature, string $back = '', int $tpl = 0, int 
 				'back'  => '' !== $back ? rawurlencode( $back ) : null,
 			)
 		),
-		home_url( '/goi-on-thi/' )
+		home_url( '/goi-on-thi/' ) // 01/01/2027: trang này tự chuyển sang /goi-on-thi/{ngành}/ của tin
 	);
 }
 
@@ -38,9 +38,11 @@ add_action(
 	'template_redirect',
 	static function (): void {
 		$path = untrailingslashit( (string) wp_parse_url( (string) ( $_SERVER['REQUEST_URI'] ?? '' ), PHP_URL_PATH ) ); // phpcs:ignore
-		if ( '/goi-on-thi' !== $path ) {
+		// 01/01/2027 (phương án C): /goi-on-thi/ = cửa chọn ngành, /goi-on-thi/{ngành}/ = trang gói của ngành.
+		if ( ! preg_match( '#^/goi-on-thi(?:/([a-z][a-z0-9-]{1,30}))?$#', $path, $pm ) ) {
 			return;
 		}
+		$sector = isset( $pm[1] ) ? (string) $pm[1] : '';
 		nocache_headers();
 		do_action( 'litespeed_control_set_nocache', 'cvc: gói ôn thi theo người dùng' );
 		status_header( 200 );
@@ -65,20 +67,54 @@ add_action(
 		$plr   = $api->get( '/api/exam-tickets/plans', array(), $token );
 		$pl    = ! empty( $plr['ok'] ) ? (array) ( $plr['data']['data'] ?? array() ) : array();
 		$ai_bal = isset( $pl['ai_balance'] ) ? (int) $pl['ai_balance'] : null;
-		// 31/12/2026: nội dung gói (sửa trong Quản trị) + gói Ban QLDA + giá sau giảm.
-		$catr  = $api->get( '/api/packages/catalog', array(), $token );
+		// 31/12/2026: nội dung gói (sửa trong Quản trị) + gói Ban QLDA + giá sau giảm. 01/01/2027: + ngành, ngành của tin (?rid=).
+		$catr  = $api->get( '/api/packages/catalog', array_filter( array( 'rid' => $rid ?: null ) ), $token );
 		$cat   = ! empty( $catr['ok'] ) ? (array) ( $catr['data']['data'] ?? array() ) : array();
+		$secs  = cvc_pkg_sectors( $cat );
+		$has_q = $rid || isset( $_GET['nguon'] ) || isset( $_GET['tpl'] ); // phpcs:ignore WordPress.Security.NonceVerification
+		if ( '' === $sector && $has_q ) {
+			// Link cũ từ nút khóa / trang tin: sang trang ngành của tin; không có tin -> ngành xem gần nhất, không thì Gói chung.
+			$to = (string) ( $cat['sector'] ?? '' );
+			if ( '' === $to || ! isset( $secs[ $to ] ) ) {
+				$ck = sanitize_key( (string) ( $_COOKIE[ CVC_PKG_SECTOR_COOKIE ] ?? '' ) );
+				$to = isset( $secs[ $ck ] ) && ! $rid ? $ck : 'chung';
+			}
+			$qs = (string) wp_parse_url( (string) ( $_SERVER['REQUEST_URI'] ?? '' ), PHP_URL_QUERY ); // phpcs:ignore
+			wp_safe_redirect( cvc_pkg_sector_url( $to ) . ( '' !== $qs ? '?' . $qs : '' ), 302 );
+			exit;
+		}
+		if ( '' !== $sector && ! isset( $secs[ $sector ] ) ) {
+			wp_safe_redirect( home_url( '/goi-on-thi/' ), 302 );
+			exit;
+		}
+		if ( '' !== $sector && ! headers_sent() ) {
+			setcookie( CVC_PKG_SECTOR_COOKIE, $sector, array( 'expires' => time() + 90 * DAY_IN_SECONDS, 'path' => '/', 'secure' => is_ssl(), 'httponly' => true, 'samesite' => 'Lax' ) );
+		}
 		$money = static fn ( $n ) => number_format( (float) $n, 0, ',', '.' ) . ' ₫';
 		$pack  = is_array( $o['pack'] ?? null ) ? $o['pack'] : null;
 		$days  = (int) ( $o['pass_days'] ?? 30 );
-		cvc_seo_set_title( 'Gói ôn thi Công Viên Chức' );
-		cvc_seo_set_noindex();
+		if ( '' !== $sector ) {
+			$sn = (string) ( $secs[ $sector ]['name'] ?? '' );
+			cvc_seo_set_title( 'chung' === $sector ? 'Gói ôn thi công chức, viên chức – Công Viên Chức' : 'Gói ôn thi ' . $sn . ' – Công Viên Chức' );
+			cvc_seo_set_description( (string) ( $secs[ $sector ]['tagline'] ?? '' ) );
+			cvc_seo_set_canonical( cvc_pkg_sector_url( $sector ) );
+			cvc_seo_set_noindex( $has_q ); // trang ngành sạch (không tham số) được lập chỉ mục
+		} else {
+			cvc_seo_set_title( 'Gói ôn thi theo ngành – Công Viên Chức' );
+			cvc_seo_set_noindex();
+		}
 		// 24/12/2026: giao diện mới (inc/paywall-page.php + assets/css/goi-on-thi.css), giữ header/footer site.
 		wp_enqueue_style( 'cvc-px-font', 'https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800;900&display=swap', array(), null ); // 26/12/2026: bảng giá
 		wp_enqueue_style( 'cvc-goi', get_template_directory_uri() . '/assets/css/goi-on-thi.css', array(), (string) filemtime( get_template_directory() . '/assets/css/goi-on-thi.css' ) );
 		get_header();
+		if ( '' === $sector ) {
+			cvc_paywall_hub( array( 'cat' => $cat, 'money' => $money, 'pl' => $pl, 'token' => $token ) );
+			get_footer();
+			exit;
+		}
 		cvc_paywall_page(
 			array(
+				'sector'   => $sector,
 				'feature'  => $feature,
 				'explicit' => isset( $_GET['nguon'] ), // phpcs:ignore WordPress.Security.NonceVerification
 				'back'     => $back,

@@ -215,8 +215,9 @@ function cvc_paywall_qlda_section( array $c, ?array $q = null ): void {
 						<ul class="qd-feat">
 							<?php foreach ( (array) $pc['features'] as $f ) : ?><li><?php echo cvc_pkg_fmt( (string) $f, array( 'ai' => $ai ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?></li><?php endforeach; ?>
 						</ul>
-						<?php if ( 'ticket' !== $t && ! $deep_open ) : ?>
-							<p class="qd-soon"><i class="fa-regular fa-clock" aria-hidden="true"></i> Sắp mở – đang tuyển chuyên gia</p>
+						<?php if ( 'ticket' !== $t && ! $deep_open ) : // 01/01/2027 (anh Nhật): "Sắp mở" -> "Đăng ký chờ" (không thu tiền) ?>
+							<p class="qd-soon"><i class="fa-regular fa-bell" aria-hidden="true"></i> Đang tuyển chuyên gia · đăng ký chờ, chưa thu tiền</p>
+							<a class="qd-cta is-wait" href="#qd-tin<?php echo esc_attr( $sfx ); ?>" data-qd-pick="<?php echo esc_attr( $t ); ?>">Đăng ký chờ <span>· chọn kỳ thi</span></a>
 						<?php else : ?>
 							<a class="qd-cta" href="#qd-tin<?php echo esc_attr( $sfx ); ?>" data-qd-pick="<?php echo esc_attr( $t ); ?>"><?php echo esc_html( '' !== trim( (string) $pc['cta'] ) ? (string) $pc['cta'] : $m[2] ); ?> <span>· chọn kỳ thi</span></a>
 						<?php endif; ?>
@@ -273,6 +274,8 @@ function cvc_paywall_qlda_section( array $c, ?array $q = null ): void {
 										<?php endif; ?>
 									<?php elseif ( ! empty( $tin['deep']['open'] ) ) : ?>
 										<?php cvc_paywall_buy_form( 'deep' === $t ? 'deep_pack' : 'deep_pack_11', (int) $tin['recruitment_id'], (string) $c['feature'], (string) $c['back'], $c['token'], (string) $c['self'], '' !== trim( (string) $pc['cta'] ) ? (string) $pc['cta'] : 'Đăng ký', $best === $t ); ?>
+									<?php elseif ( function_exists( 'cvc_pkg_waitlist_form' ) ) : ?>
+										<?php cvc_pkg_waitlist_form( (int) $tin['recruitment_id'], $t, $c, false ); ?>
 									<?php else : ?>
 										<span class="qd-own is-soon">Sắp mở</span>
 									<?php endif; ?>
@@ -283,13 +286,13 @@ function cvc_paywall_qlda_section( array $c, ?array $q = null ): void {
 				<?php endforeach; ?>
 			</div>
 
-			<?php $others = 'qlda' === $gk ? (array) ( $q['others'] ?? array() ) : array(); ?>
+			<?php $others = (array) ( $q['others'] ?? array() ); $osec = (string) ( $q['sector'] ?? '' ); // 01/01/2027: mọi nhóm, tin cùng ngành dùng bảng giá chung ?>
 			<?php if ( $others ) : ?>
 				<div class="qd-others">
-					<p><b>Thi Ban QLDA ở nơi khác?</b> Các tin dưới đây dùng bảng giá chung: mở bằng gói 30 / 90 / 365 ngày hoặc Vé kỳ thi thường ở trên.</p>
+					<p><b>Thi <?php echo esc_html( $short ); ?> ở nơi khác?</b> Các tin dưới đây dùng bảng giá chung: mở bằng Vé kỳ thi thường hoặc gói 30 / 90 / 365 ngày. Bấm tên tin để xem giá của tin đó.</p>
 					<ul>
 						<?php foreach ( $others as $ot ) : ?>
-							<li><a href="<?php echo esc_url( home_url( '/tuyen-dung/' . (string) $ot['slug'] . '/' ) ); ?>"><?php echo esc_html( trim( (string) preg_replace( '/^(Tuyển dụng|Thông báo tuyển dụng)\s+(viên chức\s+)?/iu', '', (string) $ot['title'] ) ) ); ?></a><?php if ( ! empty( $ot['deadline'] ) ) : ?><small> · hạn <?php echo esc_html( $dmy( $ot['deadline'] ) ); ?></small><?php endif; ?></li>
+							<li><a href="<?php echo esc_url( '' !== $osec && function_exists( 'cvc_pkg_sector_url' ) ? cvc_pkg_sector_url( $osec, array( 'rid' => (int) $ot['recruitment_id'] ) ) . '#goi' : home_url( '/tuyen-dung/' . (string) $ot['slug'] . '/' ) ); ?>"><?php echo esc_html( trim( (string) preg_replace( '/^(Tuyển dụng|Thông báo tuyển dụng)\s+(viên chức\s+)?/iu', '', (string) $ot['title'] ) ) ); ?></a><?php if ( ! empty( $ot['deadline'] ) ) : ?><small> · hạn <?php echo esc_html( $dmy( $ot['deadline'] ) ); ?></small><?php endif; ?></li>
 						<?php endforeach; ?>
 					</ul>
 				</div>

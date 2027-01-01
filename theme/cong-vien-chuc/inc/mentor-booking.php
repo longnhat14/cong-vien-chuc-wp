@@ -32,8 +32,11 @@ function cvc_mb_money( $n ): string {
 }
 
 /** Khối "Chuyên gia đồng hành" trên trang Gói ôn thi. */
-function cvc_mb_services_section(): void {
+function cvc_mb_services_section( array $only = array() ): void {
 	$av = cvc_mb_availability();
+	if ( $only && ! empty( $av['kinds'] ) ) { // 01/01/2027: trang ngành chỉ hiện dịch vụ hợp ngành (Gói chung: thủ khoa)
+		$av['kinds'] = array_intersect_key( (array) $av['kinds'], array_flip( $only ) );
+	}
 	if ( empty( $av['kinds'] ) ) {
 		return;
 	}
@@ -48,7 +51,7 @@ function cvc_mb_services_section(): void {
 		<div class="gp-wrap">
 			<header class="gp-head">
 				<p class="gp-kicker">Chuyên gia đồng hành</p>
-				<h2>Người thật chấm bài,<br>người đã đỗ chỉ đường</h2>
+				<h2><?php echo array( 'coach' ) === $only ? 'Người đã đỗ chỉ đường' : 'Người thật chấm bài,<br>người đã đỗ chỉ đường'; // phpcs:ignore WordPress.Security.EscapeOutput ?></h2>
 				<p>Trả theo lượt, không cần gói. Cộng tác viên đều được đối chiếu minh chứng và ký cam kết liêm chính trước khi nhận lượt.</p>
 			</header>
 			<div class="gp-egrid">
