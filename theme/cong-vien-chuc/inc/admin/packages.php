@@ -13,6 +13,27 @@ if ( ! defined( 'ABSPATH' ) ) {
 add_action( 'admin_post_cvc_admin_promo', 'cvc_admin_handle_promo' );
 add_action( 'admin_post_cvc_admin_pkg', 'cvc_admin_handle_pkg' );
 add_action( 'admin_post_cvc_admin_sectors', 'cvc_admin_handle_sectors' );
+add_action( 'admin_post_cvc_admin_pkg_offers', 'cvc_admin_handle_pkg_offers' );
+
+/** 01/01/2027: mua nhóm (% giảm/người, số người) + combo Vé + sách (% giảm sách). */
+function cvc_admin_handle_pkg_offers(): void {
+	check_admin_referer( 'cvc_admin_pkg_offers' );
+	$token = cvc_admin_require_staff();
+	$back  = cvc_admin_url( 'thu-phi' ) . '#mua-nhom';
+	if ( ! cvc_admin_can( 'settings.update' ) ) {
+		cvc_admin_redirect( $back, 'error', 'Bạn không có quyền sửa mục này.' );
+		return;
+	}
+	$body = array();
+	foreach ( array( 'group_pct', 'group_min', 'group_max', 'combo_pct' ) as $k ) {
+		$body[ $k ] = absint( $_POST[ $k ] ?? 0 );
+	}
+	$result = ( new CVC_Api_Client( null, 30 ) )->put( '/api/admin/package-offers', $body, $token );
+	if ( function_exists( 'cvc_paywall_flush' ) ) {
+		cvc_paywall_flush();
+	}
+	cvc_admin_redirect( $back, $result['ok'] ? 'success' : 'error', $result['ok'] ? (string) ( $result['data']['message'] ?? 'Đã lưu.' ) : cvc_admin_error_message( $result ) );
+}
 
 /** 01/01/2027: Ngành gói ôn (phương án C) – tên, mô tả, màu, biểu tượng, từ khóa nhận tin, thứ tự, ẩn; thêm / xóa ngành tự thêm. */
 function cvc_admin_handle_sectors(): void {
@@ -90,11 +111,29 @@ function cvc_admin_render_sectors(): void {
 			</form>
 		<?php endif; ?>
 	</div>
+	<?php $of = $res['ok'] ? (array) ( $res['data']['data']['offers'] ?? array() ) : array(); ?>
+	<?php if ( $of ) : ?>
+	<div class="border border-slate-300 rounded-xl bg-white" id="mua-nhom">
+		<div class="p-3">
+			<h3 class="font-black text-ink">Mua nhóm và combo Vé + sách</h3>
+			<p class="text-xs text-ink-muted">Mua nhóm: một người trả cho cả nhóm (cùng một gói 30/90/365 hoặc cùng một Vé), mỗi chỗ giảm theo %, không cộng dồn với giảm giá hẹn giờ; thanh toán xong sinh mã từng chỗ, bạn trong nhóm nhập mã ở /goi-on-thi/. Để 0% là tắt. Combo: mua Vé cùng đơn với sách của chính tin đó thì sách giảm theo % (không cộng dồn với "trọn bộ" / "người có gói", lấy mức cao hơn).</p>
+		</div>
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="p-3 grid gap-2 sm:grid-cols-5 text-xs items-end">
+			<?php wp_nonce_field( 'cvc_admin_pkg_offers' ); ?>
+			<input type="hidden" name="action" value="cvc_admin_pkg_offers">
+			<label class="font-bold">Giảm mua nhóm (%/người)<input type="number" min="0" max="50" class="w-full border border-slate-300 rounded px-2 py-1 mt-1 text-sm" name="group_pct" value="<?php echo (int) ( $of['group_pct'] ?? 15 ); ?>"></label>
+			<label class="font-bold">Nhóm từ (người)<input type="number" min="2" max="10" class="w-full border border-slate-300 rounded px-2 py-1 mt-1 text-sm" name="group_min" value="<?php echo (int) ( $of['group_min'] ?? 2 ); ?>"></label>
+			<label class="font-bold">Tối đa (người)<input type="number" min="2" max="30" class="w-full border border-slate-300 rounded px-2 py-1 mt-1 text-sm" name="group_max" value="<?php echo (int) ( $of['group_max'] ?? 10 ); ?>"></label>
+			<label class="font-bold">Combo: sách giảm (%)<input type="number" min="0" max="90" class="w-full border border-slate-300 rounded px-2 py-1 mt-1 text-sm" name="combo_pct" value="<?php echo (int) ( $of['combo_pct'] ?? 20 ); ?>"></label>
+			<?php if ( $can ) : ?><div><button type="submit" class="px-3 py-1.5 rounded-lg bg-acc hover:bg-acc-deep text-white font-black text-sm">Lưu</button></div><?php endif; ?>
+		</form>
+	</div>
+	<?php endif; ?>
 	<?php $wl = cvc_admin_api_get( '/api/admin/package-waitlist' ); $rows = $wl['ok'] ? (array) ( $wl['data']['data'] ?? array() ) : array(); ?>
 	<div class="border border-slate-300 rounded-xl bg-white" id="dang-ky-cho">
 		<div class="p-3">
 			<h3 class="font-black text-ink">Đăng ký chờ Gói chuyên sâu (<?php echo count( $rows ); ?>)</h3>
-			<p class="text-xs text-ink-muted">Người học ghi danh chờ khi kỳ thi chưa có chuyên gia (chưa thu tiền). Khi mở bán (bật "mở" ở Giá riêng theo tin), báo những người này qua email.</p>
+			<p class="text-xs text-ink-muted">Người học ghi danh chờ khi kỳ thi chưa có chuyên gia (chưa thu tiền). Khi mở bán (bật "mở" ở Giá riêng theo tin), hệ thống tự báo những người này (chuông + email).</p>
 		</div>
 		<?php if ( $rows ) : ?>
 			<div class="overflow-x-auto"><table class="w-full text-xs">
