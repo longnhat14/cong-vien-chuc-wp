@@ -390,7 +390,10 @@ function cvc_paywall_page( array $c ): void {
 	if ( ! $sgdata && 'chung' === $sec ) {
 		foreach ( (array) ( $cat['groups'] ?? array() ) as $g ) {
 			if ( is_array( $g ) && 'khac' === (string) ( $g['key'] ?? '' ) ) {
+				// Tên nhóm "kỳ thi có gói riêng" ghép vào chữ viết cho Ban QLDA ("Các kỳ thi {nhóm}…") thành "kỳ thi kỳ thi" -> bỏ chữ lặp.
+				ob_start();
 				cvc_paywall_qlda_section( $c + array( 'cat' => $cat, 'sector_info' => $sinfo ), $g );
+				echo preg_replace( '/(kỳ thi)\s+kỳ thi/iu', '$1', (string) ob_get_clean() ); // phpcs:ignore WordPress.Security.EscapeOutput -- HTML đã thoát trong hàm
 			}
 		}
 	}
