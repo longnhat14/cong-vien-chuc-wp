@@ -570,7 +570,7 @@ $doc_icon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H
 <?php
 // 24/12/2026: hết phần làm thử -> hộp chọn Vé / gói + mã QR ngay tại trang (inc/quick-pay.php).
 if ( ! empty( $attempt_data['is_preview'] ) && function_exists( 'cvc_qp_render' ) ) {
-	$qp_rid = preg_match( '/^R[PS]-(\d+)-/', $exam_code, $qp_m ) ? (int) $qp_m[1] : 0;
+	$qp_rid = function_exists( 'cvc_exam_rid' ) ? cvc_exam_rid( $exam_code ) : 0; // 01/01/2027: cả RPX- (Phần II, thi thử 2 phần)
 	cvc_qp_render(
 		array(
 			'rid'     => $qp_rid,

@@ -18,7 +18,7 @@ if ( ! defined( 'CVC_PE_BACK_COOKIE' ) ) {
  */
 function cvc_pe_access( array $exam, ?string $token ): ?array {
 	// 27/12/2026: thêm bộ phủ chung GEN- và đề luyện theo văn bản LD- (chỉ có hộp khi Quản trị bật thu phí các loại này).
-	if ( ! preg_match( '/^(RP|GEN|LD)-/', (string) ( $exam['code'] ?? '' ) ) ) {
+	if ( ! preg_match( '/^(RP|RPX|RS|GEN|LD)-/i', (string) ( $exam['code'] ?? '' ) ) ) { // 01/01/2027: + RPX (Phần II, thi thử 2 phần), RS
 		return null;
 	}
 	$res = ( new CVC_Api_Client( null, 8 ) )->get( '/api/exams/' . (int) ( $exam['id'] ?? 0 ) . '/access', array(), $token );
@@ -68,6 +68,11 @@ function cvc_pe_render_paybox( array $exam, array $acc, ?string $token, string $
 				<a class="block w-full py-2.5 text-center text-white font-black rounded-xl bg-acc hover:bg-acc-deep" rel="nofollow" href="<?php echo esc_url( cvc_login_url( $exam_url ) ); ?>">Đăng nhập để làm thử / mua</a>
 			<?php elseif ( empty( $acc['payment_ready'] ) ) : ?>
 				<p class="text-xs text-amber-800">Cổng thanh toán đang được cấu hình, vui lòng quay lại sau.</p>
+			<?php elseif ( ! empty( $acc['pass_excluded'] ) && ! empty( $acc['recruitment_id'] ) ) : // 01/01/2027: tin có giá riêng – chỉ Vé của tin mở đề này ?>
+				<?php $pe_sec = (string) ( $acc['sector'] ?? '' ); $pe_url = function_exists( 'cvc_pkg_sector_url' ) && '' !== $pe_sec ? cvc_pkg_sector_url( $pe_sec, array( 'rid' => (int) $acc['recruitment_id'] ) ) : add_query_arg( 'rid', (int) $acc['recruitment_id'], home_url( '/goi-on-thi/' ) ); ?>
+				<a class="block w-full py-2.5 text-center text-white font-black rounded-xl bg-acc hover:bg-acc-deep" href="<?php echo esc_url( $pe_url . '#goi' ); ?>">Xem Vé kỳ thi này
+					<span class="block text-[11px] font-normal opacity-90">Kỳ thi có giá riêng: mở mọi đề và sách của tin đến hết ngày thi</span></a>
+				<p class="text-[10px] text-ink-muted">Gói 30 / 90 / 365 ngày không áp dụng cho kỳ thi này.</p>
 			<?php else : ?>
 				<?php if ( $pack ) : ?>
 					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">

@@ -12,6 +12,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 const CVC_PAYWALL_FEATURES = array( 'exam_practice', 'book_read', 'pdf_learn', 'pdf_download', 'exam_review', 'ai_coach', 'bank_practice', 'essay_grading', 'essay_exam', 'exam_syllabus' );
 
+/** 01/01/2027: mã tin của đề gắn một tin (RP-, RS-, RPX- = Phần II / thi thử 2 phần); 0 = đề không thuộc tin nào. */
+function cvc_exam_rid( string $code ): int {
+	return preg_match( '/^(?:RP|RS|RPX)-(\d+)-/i', $code, $m ) ? (int) $m[1] : 0;
+}
+
 function cvc_paywall_url( string $feature, string $back = '', int $tpl = 0, int $rid = 0, string $vt = '' ): string {
 	return add_query_arg(
 		array_filter(
@@ -73,11 +78,11 @@ add_action(
 		$secs  = cvc_pkg_sectors( $cat );
 		$has_q = $rid || isset( $_GET['nguon'] ) || isset( $_GET['tpl'] ); // phpcs:ignore WordPress.Security.NonceVerification
 		if ( '' === $sector && $has_q ) {
-			// Link cũ từ nút khóa / trang tin: sang trang ngành của tin; không có tin -> ngành xem gần nhất, không thì Gói chung.
+			// Link từ nút khóa / trang tin: sang trang ngành của tin. Không có tin -> Gói chung (gói 30/90/365 mở tính năng chung).
+			// 01/01/2027: KHÔNG dùng ngành xem gần nhất (cookie) – người vừa xem trang Giáo viên bấm khóa ở đề Đất đai bị đưa nhầm sang Giáo viên.
 			$to = (string) ( $cat['sector'] ?? '' );
 			if ( '' === $to || ! isset( $secs[ $to ] ) ) {
-				$ck = sanitize_key( (string) ( $_COOKIE[ CVC_PKG_SECTOR_COOKIE ] ?? '' ) );
-				$to = isset( $secs[ $ck ] ) && ! $rid ? $ck : 'chung';
+				$to = 'chung';
 			}
 			$qs = (string) wp_parse_url( (string) ( $_SERVER['REQUEST_URI'] ?? '' ), PHP_URL_QUERY ); // phpcs:ignore
 			wp_safe_redirect( cvc_pkg_sector_url( $to ) . ( '' !== $qs ? '?' . $qs : '' ), 302 );
