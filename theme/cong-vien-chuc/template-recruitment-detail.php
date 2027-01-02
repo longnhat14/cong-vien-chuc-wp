@@ -602,7 +602,8 @@ get_header();
 							<?php if ( '' !== $grp ) : ?><span class="rd-tag"><?php echo esc_html( cvc_rd_clip( $grp, 40 ) ); ?></span><?php endif; ?>
 							<?php if ( ! empty( $p['recruitment_method_label'] ) ) : ?><span class="rd-tag"><?php echo esc_html( (string) $p['recruitment_method_label'] ); ?></span><?php endif; ?>
 						</p>
-						<h3><a href="<?php echo esc_url( cvc_position_url( (string) ( $p['slug'] ?? '' ) ) ); ?>"><?php echo esc_html( (string) ( $p['name'] ?? '' ) ); ?></a></h3>
+						<?php $rd_op_bk = function_exists( 'cvc_ts_book_for' ) && $rid > 0 ? cvc_ts_book_for( (array) ( cvc_ts_books( $rid )['books'] ?? array() ), (string) ( $p['name'] ?? '' ) . ' ' . $grp, '', 2 ) : null; // 02/01/2027: nút sách ở thẻ vị trí ?>
+						<h3><a href="<?php echo esc_url( cvc_position_url( (string) ( $p['slug'] ?? '' ) ) ); ?>"><?php echo esc_html( (string) ( $p['name'] ?? '' ) ); ?></a><?php echo $rd_op_bk ? cvc_ts_book_btn( $rd_op_bk ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput ?></h3>
 						<p class="rd-op-sub"><?php echo esc_html( '' !== $sub ? $sub : 'Điều kiện theo thông báo gốc.' ); ?></p>
 						<p class="rd-tags">
 							<span class="rd-tag is-soft">Chỉ tiêu: <?php echo ! empty( $p['quantity'] ) ? (int) $p['quantity'] : 'xem bản gốc'; ?></span>

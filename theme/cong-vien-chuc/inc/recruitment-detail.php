@@ -403,7 +403,10 @@ function cvc_rd_exam_count_line( array $exams, string $tail = '' ): string {
  * @param array<int, array<string, mixed>> $sectors bộ ngành (scope, name, articles, exams)
  * @param array<string, mixed>             $common  bộ chung (có thể rỗng)
  */
-function cvc_rd_cover_rows( array $sectors, array $common ): void {
+function cvc_rd_cover_rows( array $sectors, array $common, array $books = array() ): void {
+	// 02/01/2027 (anh Nhật, tin Sầm Sơn #5873 "không có biểu tượng sách ở gần các câu hỏi trắc nghiệm"): nút sách ở mỗi hàng –
+	// phần ngành = sổ tay ngành khớp tên bộ (VD "Đầu tư xây dựng – Quản lý dự án" -> sổ tay QLDA), phần chung = sổ tay vòng 1.
+	$books = $books ? $books : (array) ( $GLOBALS['cvc_rd_ts_books'] ?? array() );
 	$sectors = array_values( array_filter( $sectors, static fn ( $x ) => is_array( $x ) && ! empty( $x['exams'] ) ) );
 	$gd      = (bool) array_filter( $sectors, static fn ( $x ) => 'GD' === (string) ( $x['scope'] ?? '' ) );
 	$rows    = array();
@@ -425,7 +428,13 @@ function cvc_rd_cover_rows( array $sectors, array $common ): void {
 		<?php foreach ( $rows as $row ) : ?>
 			<?php list( $lbl, $sub, $cs ) = $row; ?>
 			<div class="rd-pe-cover-row">
-				<p><b><?php echo esc_html( $lbl ); ?></b> <small><?php echo esc_html( count( (array) $cs['exams'] ) . ' đề · ' . number_format( (int) ( $cs['articles'] ?? 0 ), 0, ',', '.' ) . ' Điều' . ( '' !== $sub ? ' · ' . $sub : '' ) ); ?></small></p>
+				<?php
+				$cv_bk = null;
+				if ( $books && function_exists( 'cvc_ts_book_for' ) ) {
+					$cv_bk = $cs === $common ? cvc_ts_book_for( $books, '', '', 1 ) : ( cvc_ts_book_for( $books, (string) ( $cs['name'] ?? '' ) . ' ' . (string) ( $cs['scope'] ?? '' ), '', 2 ) ?? cvc_ts_book_for( $books, '', '', 1 ) );
+				}
+				?>
+				<p><b><?php echo esc_html( $lbl ); ?></b><?php echo $cv_bk ? cvc_ts_book_btn( $cv_bk ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput ?> <small><?php echo esc_html( count( (array) $cs['exams'] ) . ' đề · ' . number_format( (int) ( $cs['articles'] ?? 0 ), 0, ',', '.' ) . ' Điều' . ( '' !== $sub ? ' · ' . $sub : '' ) ); ?></small></p>
 				<?php echo cvc_rd_exam_chips( array_map( static fn ( $e, $ei ) => array( 'u' => cvc_exam_url( (string) ( $e['slug'] ?? '' ) ), 't' => (string) ( $e['title'] ?? '' ), 'n' => $ei + 1 ), array_values( (array) $cs['exams'] ), array_keys( array_values( (array) $cs['exams'] ) ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 			</div>
 		<?php endforeach; ?>
@@ -552,7 +561,15 @@ function cvc_rd_render_personal_exams( array $groups, string $focus_position = '
 					<?php endif; ?>
 					<?php $full = (array) ( $g['full_exams'] ?? array() ); ?>
 					<?php if ( $exams ) : // 29/12/2026: mỗi hàng ô số có dòng đầu "N đề · câu · phút" như hàng "Pháp luật ngành giáo dục" ?>
-						<p class="rd-pe-sub"><b><?php echo $full ? 'Phần I – Kiến thức chung' : 'Đề luyện vòng 1'; ?></b> <small><?php echo esc_html( cvc_rd_exam_count_line( $exams, $full ? 'gồm pháp luật viên chức và pháp luật ngành của vị trí' : '' ) ); ?></small></p>
+						<?php
+						// 02/01/2027: nút sách ở hàng đề luyện – cả khi tin chỉ có 1 nhóm đề (không có tiêu đề nhóm để gắn nút).
+						$pe_sub_bk = null;
+						if ( $pe_books && function_exists( 'cvc_ts_book_for' ) ) {
+							$pe_sub_hay = $label . ' ' . implode( ' ', $positions );
+							$pe_sub_bk  = ( '' !== trim( $pe_sub_hay ) ? cvc_ts_book_for( $pe_books, $pe_sub_hay, '', 2 ) : null ) ?? cvc_ts_book_for( $pe_books, $pe_sub_hay, '', 1 );
+						}
+						?>
+						<p class="rd-pe-sub"><b><?php echo $full ? 'Phần I – Kiến thức chung' : 'Đề luyện vòng 1'; ?></b><?php echo $pe_sub_bk ? cvc_ts_book_btn( $pe_sub_bk ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput ?> <small><?php echo esc_html( cvc_rd_exam_count_line( $exams, $full ? 'gồm pháp luật viên chức và pháp luật ngành của vị trí' : '' ) ); ?></small></p>
 					<?php endif; ?>
 					<?php echo cvc_rd_exam_tiles( $exams ); // phpcs:ignore WordPress.Security.EscapeOutput -- ô số đề ?>
 					<?php if ( $full ) : // 26/12/2026: đề 2 phần liền nhau (Phần I + Phần II ngoại ngữ) – như cấu trúc vòng 1 trong thông báo ?>
@@ -563,7 +580,7 @@ function cvc_rd_render_personal_exams( array $groups, string $focus_position = '
 					<?php $cov = (array) ( $g['coverage'] ?? $g['round2']['coverage'] ?? array() ); ?>
 					<?php if ( ! empty( $cov['sector']['exams'] ) || ! empty( $cov['common']['exams'] ) ) : // 27/12/2026: bộ đề phủ – phần ngành + phần chung dùng chung toàn quốc ?>
 						<p class="rd-pe-sub is-cover"><b>Ôn phủ toàn bộ luật vòng 1</b> <small>làm hết các đề dưới đây là đã gặp mọi Điều có câu hỏi ít nhất một lần; không câu nào lặp lại trong bộ</small></p>
-						<?php cvc_rd_cover_rows( array_filter( array( (array) ( $cov['sector'] ?? array() ) ) ), (array) ( $cov['common'] ?? array() ) ); ?>
+						<?php cvc_rd_cover_rows( array_filter( array( (array) ( $cov['sector'] ?? array() ) ) ), (array) ( $cov['common'] ?? array() ), $pe_books ); ?>
 					<?php endif; ?>
 					<?php if ( $sections ) : ?>
 						<details class="rd-doctext rd-pe-docs">
