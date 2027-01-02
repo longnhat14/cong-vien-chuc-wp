@@ -125,6 +125,9 @@ function cvc_tin_offer_block( int $rid, array $c = array() ): void {
 	$t  = (array) ( $d['ticket'] ?? array() );
 	$v  = is_array( $d['viewer'] ?? null ) ? (array) $d['viewer'] : array();
 	$ps = (array) ( $d['positions'] ?? array() );
+	// 02/01/2027: nhóm tin Ban QLDA / đất đai – sách theo nghề dùng chung (sổ tay + cẩm nang) nằm trong Vé của tin.
+	$to_tsd = function_exists( 'cvc_ts_books' ) ? cvc_ts_books( $rid ) : array();
+	$to_ng  = count( array_filter( array_merge( (array) ( $to_tsd['books'] ?? array() ), (array) ( $to_tsd['guides'] ?? array() ) ), static fn ( $b ) => 'chung' === ( $b['edition'] ?? '' ) ) );
 	$items = array_filter(
 		array(
 			(int) ( $n['rp'] ?? 0 ) > 0 ? array( 'fa-pen-to-square', (int) $n['rp'] . ' đề vòng 1 riêng theo tin' ) : null,
@@ -134,6 +137,7 @@ function cvc_tin_offer_block( int $rid, array $c = array() ): void {
 			(int) ( $n['v2'] ?? 0 ) > 0 ? array( 'fa-list-ol', (int) $n['v2'] . ' đề trắc nghiệm vòng 2' ) : null,
 			(int) ( $n['essay'] ?? 0 ) > 0 ? array( 'fa-file-pen', (int) $n['essay'] . ' đề viết vòng 2' ) : null,
 			(int) ( $n['books'] ?? 0 ) > 0 ? array( 'fa-book', (int) $n['books'] . ' sách viết riêng cho kỳ thi' ) : null,
+			$to_ng ? array( 'fa-bookmark', 'Sổ tay ngành + cẩm nang của vị trí bạn thi (' . $to_ng . ' cuốn ấn bản chung 2027)' ) : null, // 02/01/2027: anh Nhật "gộp Vé và sổ tay"
 			! empty( $t['ai_credits'] ) ? array( 'fa-robot', (int) $t['ai_credits'] . ' lượt AI chấm bài viết' ) : null,
 		)
 	);

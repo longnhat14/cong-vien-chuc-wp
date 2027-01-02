@@ -47,6 +47,54 @@ function cvc_ts_scope_label( string $scope ): string {
 	return $map[ $scope ] ?? ucfirst( str_replace( '-', ' ', $scope ) );
 }
 
+/** 02/01/2027: khóa sổ tay nghề (ấn bản chung) -> phạm vi sách riêng tin tương ứng (cùng CVC_TS_KW). */
+const CVC_TS_NGHE_SCOPE = array( 'v1' => 'vong-1', 'qlda' => 'qlda', 'dat-dai' => 'dat-dai', 'khdt' => 'khdt', 'dia-chinh' => 'vpdk-dc', 'ke-toan' => 'ke-toan', 'hanh-chinh' => 'hanh-chinh' );
+
+/**
+ * 02/01/2027: sổ tay ngành + cẩm nang của một vị trí thuộc nhóm tin Ban QLDA / đất đai, theo loại nghề máy chủ đã xếp (data.nghe.positions).
+ * Không xếp được loại thì trả rỗng (nơi gọi dùng cách cũ theo từ khóa).
+ *
+ * @return array{book:?array, guide:?array}
+ */
+function cvc_ts_nghe_for( array $d, string $pos_name ): array {
+	$out = array( 'book' => null, 'guide' => null );
+	$n   = mb_strtolower( trim( $pos_name ) );
+	foreach ( (array) ( $d['nghe']['positions'] ?? array() ) as $p ) {
+		if ( mb_strtolower( trim( (string) ( $p['name'] ?? '' ) ) ) !== $n || empty( $p['types'] ) ) {
+			continue;
+		}
+		$types = (array) $p['types'];
+		foreach ( (array) ( $d['guides'] ?? array() ) as $g ) {
+			if ( null === $out['guide'] && 'cn:' . (string) $types[0] === (string) ( $g['target'] ?? '' ) ) {
+				$out['guide'] = $g;
+			}
+		}
+		$want = array();
+		foreach ( array_slice( (array) ( $p['books'] ?? array() ), 1 ) as $k ) { // [0] = v1
+			$want[] = CVC_TS_NGHE_SCOPE[ (string) $k ] ?? '';
+		}
+		$own_alias = array( 'dat-dai' => array( 'dat-dai', 'ptqd', 'bttdc' ), 'hanh-chinh' => array( 'hanh-chinh', 'vpdk-luu-tru', 'vpdk-kntc' ) );
+		foreach ( $want as $sc ) {
+			foreach ( (array) ( $d['books'] ?? array() ) as $b ) {
+				if ( null === $out['book'] && in_array( (string) ( $b['scope'] ?? '' ), $own_alias[ $sc ] ?? array( $sc ), true ) ) {
+					$out['book'] = $b;
+				}
+			}
+		}
+		break;
+	}
+	return $out;
+}
+
+/** Nút cẩm nang vị trí (cạnh nút sổ tay) – mở hộp đọc thử. */
+function cvc_ts_guide_btn( ?array $g ): string {
+	if ( ! $g || empty( $g['slug'] ) ) {
+		return '';
+	}
+	$url = cvc_document_url( (string) $g['slug'] );
+	return ' <a class="rd-ebook is-guide" href="' . esc_url( $url ) . '" data-ebook="' . esc_url( add_query_arg( 'doc-thu', '1', $url ) ) . '" data-ebook-t="' . esc_attr( (string) $g['title'] ) . '" title="' . esc_attr( 'Đọc thử cẩm nang vị trí: ' . (string) $g['title'] ) . '" aria-label="' . esc_attr( 'Đọc thử cẩm nang của vị trí: ' . (string) $g['title'] ) . '"><i class="fa-solid fa-bookmark" aria-hidden="true"></i></a>';
+}
+
 /** Sách của tin (API, có quyền đọc theo người đang xem). Khách: lưu đệm 10 phút. */
 function cvc_ts_books( int $rid ): array {
 	static $memo = array(); // 29/12/2026: dùng ở khối Tủ sách, cột phải và nút sách từng vị trí – gọi API 1 lần / trang.
@@ -70,7 +118,22 @@ function cvc_ts_books( int $rid ): array {
 		set_transient( $key, $out, 10 * MINUTE_IN_SECONDS );
 	}
 	// 02/01/2027: "Cẩm nang vị trí" (target = mã vị trí) chỉ hiện trong khối "Sách cho vị trí của bạn" – tách khỏi danh sách sách chung của tin.
-	$all           = (array) ( $out['books'] ?? array() );
+	$all = (array) ( $out['books'] ?? array() );
+	// 02/01/2027 (nhóm tin Ban QLDA / đất đai): sách theo nghề dùng chung (nghe) – sổ tay mang phạm vi tương ứng của sách riêng tin để nút sách chọn được;
+	// cẩm nang (nghe = cn:<loại vị trí>) là cẩm nang vị trí, gắn theo loại nghề của từng vị trí (data.nghe.positions).
+	foreach ( $all as &$b ) {
+		$ng = is_array( $b ) ? (string) ( $b['nghe'] ?? '' ) : '';
+		if ( '' === $ng ) {
+			continue;
+		}
+		$b['edition'] = 'chung';
+		if ( 0 === strpos( $ng, 'cn:' ) ) {
+			$b['target'] = $ng;
+		} else {
+			$b['scope'] = CVC_TS_NGHE_SCOPE[ $ng ] ?? (string) ( $b['scope'] ?? '' );
+		}
+	}
+	unset( $b );
 	$out['guides'] = array_values( array_filter( $all, static fn ( $b ) => is_array( $b ) && '' !== (string) ( $b['target'] ?? '' ) ) );
 	$out['books']  = array_values( array_filter( $all, static fn ( $b ) => is_array( $b ) && '' === (string) ( $b['target'] ?? '' ) ) );
 	return $memo[ $rid ] = $out;
@@ -78,8 +141,9 @@ function cvc_ts_books( int $rid ): array {
 
 /** Khối "Tủ sách kỳ thi" trên trang tin. */
 function cvc_ts_render_block( int $rid, string $back = '' ): void {
-	$d     = cvc_ts_books( $rid );
-	$books = (array) ( $d['books'] ?? array() );
+	$d      = cvc_ts_books( $rid );
+	$books  = (array) ( $d['books'] ?? array() );
+	$guides = array_values( array_filter( (array) ( $d['guides'] ?? array() ), static fn ( $g ) => 'chung' === ( $g['edition'] ?? '' ) ) ); // 02/01/2027: cẩm nang theo loại vị trí (nhóm Ban QLDA / đất đai)
 	if ( ! $books ) {
 		return;
 	}
@@ -103,6 +167,14 @@ function cvc_ts_render_block( int $rid, string $back = '' ): void {
 					</a>
 				<?php endforeach; ?>
 			</div>
+			<?php if ( $guides ) : ?>
+				<h3 class="ts-gh">Cẩm nang theo vị trí <small class="rd-muted">· có trong Vé của tin, đọc thử miễn phí</small></h3>
+				<ul class="ts-glist">
+					<?php foreach ( $guides as $g ) : ?>
+						<li><a href="<?php echo esc_url( cvc_document_url( (string) $g['slug'] ) ); ?>" data-cvc-go="rd-ts-guide"><?php echo esc_html( (string) preg_replace( '/^Cẩm nang vị trí\s*/u', '', (string) $g['title'] ) ); ?></a> <small class="rd-muted"><?php echo ! empty( $g['owned'] ) ? 'Đã có – đọc trọn' : (int) ( $g['page_count'] ?? 0 ) . ' trang'; ?></small></li>
+					<?php endforeach; ?>
+				</ul>
+			<?php endif; ?>
 			<?php if ( $sale ) : ?>
 				<p class="ts-cta"><small class="rd-muted">Sách bán riêng, mua một lần đọc mãi. Mua từ 2 cuốn của kỳ thi này giảm <?php echo (int) ( $d['bundle_pct'] ?? 30 ); ?>%; người có gói ôn thi hoặc Vé kỳ thi giảm 20%. Bấm vào một cuốn để đọc thử và mua.</small></p>
 			<?php elseif ( $paywall && ! $owned_any ) : ?>
@@ -128,6 +200,9 @@ function cvc_ts_render_block( int $rid, string $back = '' ): void {
 		.ts-meta{font-size:13px;color:#55657a}
 		.ts-price{color:#b3261e}
 		.ts-cta{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px}
+		.ts-gh{font-size:16px;margin:16px 0 6px;color:#0b2238}
+		.ts-glist{margin:0;padding-left:18px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:4px 18px}
+		.ts-glist a{color:#0b2238;font-weight:600}
 		</style>
 	</section>
 	<?php
@@ -321,6 +396,7 @@ function cvc_ts_preview_dialog(): void {
 	/* 29/12/2026 (anh Nhật): biểu tượng sách nằm ngay sau tên vị trí, không bị đẩy ra cuối hàng; nút Tập giảng vẫn ở bên phải. */
 	.rd-r2all .rd-r2all-h{justify-content:flex-start;flex-wrap:wrap}
 	.rd-r2all .rd-r2all-h .rd-ebook{margin-left:0}
+	.rd-ebook.is-guide{border-color:#9fc5b8;background:#eef7f3;color:#1f6b52} /* 02/01/2027: cẩm nang vị trí */
 	.rd-r2all .rd-r2all-h .rd-r2all-tp{margin-left:auto}
 	.rd-eset-t{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 	.rd-eset-t .rd-ebook{margin-left:0}
