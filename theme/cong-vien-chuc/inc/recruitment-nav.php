@@ -371,6 +371,8 @@ function cvc_rd_pos_options( array $plan, array $books, array $rounds, string $c
 			$out['books_mine'] = array( 'head' => 'Sách cho vị trí của bạn' . $full, 'links' => $mine );
 		}
 		if ( $more ) {
+			$pref = array( 'MN' => 'mam-non', 'TH' => 'tieu-hoc', 'THCS' => 'thcs', 'THPT' => 'thpt' )[ $lv ] ?? '';
+			usort( $more, static fn ( $a, $b ) => ( '' !== $pref && 0 === strpos( (string) ( $a['scope'] ?? '' ), $pref ) ? 0 : 1 ) <=> ( '' !== $pref && 0 === strpos( (string) ( $b['scope'] ?? '' ), $pref ) ? 0 : 1 ) ); // cùng cấp học trước
 			$out['books_more'] = array( 'head' => 'Sách cùng kỳ thi này', 'links' => $more );
 		}
 		return $out;
