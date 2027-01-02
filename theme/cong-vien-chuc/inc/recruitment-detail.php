@@ -566,7 +566,8 @@ function cvc_rd_render_personal_exams( array $groups, string $focus_position = '
 						$pe_sub_bk = null;
 						if ( $pe_books && function_exists( 'cvc_ts_book_for' ) ) {
 							$pe_sub_hay = $label . ' ' . implode( ' ', $positions );
-							$pe_sub_bk  = ( '' !== trim( $pe_sub_hay ) ? cvc_ts_book_for( $pe_books, $pe_sub_hay, '', 2 ) : null ) ?? cvc_ts_book_for( $pe_books, $pe_sub_hay, '', 1 );
+							// Nhóm chung mọi vị trí (không tên nhóm) -> sổ tay vòng 1; nhóm theo ngành -> sổ tay ngành của nhóm.
+							$pe_sub_bk  = ( '' !== trim( $label ) ? cvc_ts_book_for( $pe_books, $pe_sub_hay, '', 2 ) : null ) ?? cvc_ts_book_for( $pe_books, $pe_sub_hay, '', 1 );
 						}
 						?>
 						<p class="rd-pe-sub"><b><?php echo $full ? 'Phần I – Kiến thức chung' : 'Đề luyện vòng 1'; ?></b><?php echo $pe_sub_bk ? cvc_ts_book_btn( $pe_sub_bk ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput ?> <small><?php echo esc_html( cvc_rd_exam_count_line( $exams, $full ? 'gồm pháp luật viên chức và pháp luật ngành của vị trí' : '' ) ); ?></small></p>
