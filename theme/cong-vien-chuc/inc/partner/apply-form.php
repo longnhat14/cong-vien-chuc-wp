@@ -50,16 +50,20 @@ function cvc_mt_apply_form( ?array $cvc_mt_me, array $cvc_mt_t, string $next = '
 
 				<div class="mt-role" data-role="giao_vien">
 					<label for="mt-org">Trường đang dạy <input id="mt-org" type="text" name="organization" minlength="4" maxlength="255" placeholder="VD: Trường TH Đông Ngạc, Hà Nội" value="<?php echo esc_attr( 'thu_khoa' === $role ? '' : (string) ( $me['organization'] ?? '' ) ); ?>" data-req-role="giao_vien"></label>
+					<label for="mt-major">Chuyên ngành đào tạo <input id="mt-major" type="text" name="major" maxlength="190" placeholder="VD: Sư phạm Tiếng Anh, Giáo dục mầm non, Sư phạm Toán" value="<?php echo esc_attr( (string) ( $me['major'] ?? '' ) ); ?>" data-req-role="giao_vien"></label>
 					<label for="mt-tier">Hạng đăng ký
 						<select id="mt-tier" name="tier_requested" data-req-role="giao_vien">
 							<?php foreach ( $cvc_mt_tiers as $k => $tier ) : ?><option value="<?php echo esc_attr( $k ); ?>" <?php selected( ( $me['tier_requested'] ?? 'bo_mon' ) === $k ); ?>><?php echo esc_html( $tier['label'] . ' – ' . $tier['need'] ); ?></option><?php endforeach; ?>
 						</select>
 					</label>
-					<fieldset><legend class="mt-hint">Môn bạn đang dạy</legend>
-						<div class="mt-chips"><?php foreach ( $cvc_mt_subs as $k => $l ) : ?><label class="mt-chip"><input type="checkbox" name="subjects[]" value="<?php echo esc_attr( $k ); ?>" <?php checked( in_array( $k, $sel, true ) ); ?>> <?php echo esc_html( implode( ' / ', array_unique( array_values( (array) $l ) ) ) ); ?></label><?php endforeach; ?></div>
-					</fieldset>
+					<?php // 02/01/2027: chọn cấp trước, danh sách môn lọc theo cấp (nhãn môn theo từng cấp từ /api/mentoring/terms). ?>
 					<fieldset><legend class="mt-hint">Cấp đang dạy</legend>
-						<div class="mt-chips"><label class="mt-chip"><input type="checkbox" name="levels[]" value="th" <?php checked( in_array( 'th', $lv, true ) ); ?>> Tiểu học</label><label class="mt-chip"><input type="checkbox" name="levels[]" value="thcs" <?php checked( in_array( 'thcs', $lv, true ) ); ?>> THCS</label></div>
+						<div class="mt-chips"><?php foreach ( (array) ( $cvc_mt_t['levels'] ?? array( 'mn' => 'Mầm non', 'th' => 'Tiểu học', 'thcs' => 'THCS', 'thpt' => 'THPT' ) ) as $lk => $ll ) : ?><label class="mt-chip"><input type="checkbox" name="levels[]" value="<?php echo esc_attr( $lk ); ?>" data-mt-lv <?php checked( in_array( $lk, $lv, true ) ); ?>> <?php echo esc_html( (string) $ll ); ?></label><?php endforeach; ?></div>
+						<p class="mt-hint" data-mt-lvnote hidden>Lượt góp ý hiện có cho bài tập giảng tiểu học và THCS. Hồ sơ mầm non, THPT vẫn được ghi nhận và duyệt; bạn nhận lượt khi Phòng tập giảng mở cấp này.</p>
+					</fieldset>
+					<fieldset><legend class="mt-hint">Môn bạn đang dạy</legend>
+						<p class="mt-hint" data-mt-subnone>Chọn cấp đang dạy để hiện danh sách môn.</p>
+						<div class="mt-chips"><?php foreach ( $cvc_mt_subs as $k => $l ) : ?><label class="mt-chip" data-mt-sub="<?php echo esc_attr( implode( ' ', array_keys( (array) $l ) ) ); ?>" data-mt-names="<?php echo esc_attr( (string) wp_json_encode( (array) $l ) ); ?>"><input type="checkbox" name="subjects[]" value="<?php echo esc_attr( $k ); ?>" <?php checked( in_array( $k, $sel, true ) ); ?>> <span><?php echo esc_html( implode( ' / ', array_unique( array_values( (array) $l ) ) ) ); ?></span></label><?php endforeach; ?></div>
 					</fieldset>
 					<fieldset><legend class="mt-hint">Hình thức nhận</legend>
 						<div class="mt-chips"><label class="mt-chip"><input type="checkbox" name="accepts_async" value="1" <?php checked( null === $cvc_mt_me || ! empty( $me['accepts_async'] ) ); ?>> Chấm video</label><label class="mt-chip"><input type="checkbox" name="accepts_live" value="1" data-mt-live <?php checked( ! empty( $me['accepts_live'] ) ); ?>> Gọi 1-1 và hội đồng 3 giám khảo</label></div>
@@ -118,6 +122,7 @@ function cvc_mt_apply_form( ?array $cvc_mt_me, array $cvc_mt_t, string $next = '
 				<p><button class="mt-btn" type="submit"><?php echo $cvc_mt_me ? 'Lưu hồ sơ' : 'Gửi hồ sơ để quản trị duyệt'; ?></button></p>
 				<p class="mt-hint" data-mt-msg aria-live="polite"></p>
 			</form>
+			<style>.mt-chip[hidden]{display:none!important}</style>
 			<script>
 			(function(){var f=document.querySelector('[data-mt-form]');if(!f)return;var m=f.querySelector('[data-mt-msg]'),b=f.querySelector('button[type=submit]'),lv=f.querySelector('[data-mt-live]'),u=f.querySelector('[data-mt-url]');
 			function role(){var r=f.querySelector('input[name=role]:checked');return r?r.value:'giao_vien';}
@@ -127,6 +132,14 @@ function cvc_mt_apply_form( ?array $cvc_mt_me, array $cvc_mt_t, string $next = '
 				f.querySelectorAll('[data-req-role]').forEach(function(i){i.required=i.getAttribute('data-req-role')===r;});
 				var needUrl=r==='thu_khoa'||r==='chuyen_gia_qlda'||lv.checked;u.hidden=!needUrl;u.querySelector('input').required=needUrl;
 				var k=f.querySelector('#mt-kind'),tb=r==='thu_khoa'&&k&&k.value==='tieu_bieu';['mt-exam','mt-year','mt-pos'].forEach(function(id){var i=f.querySelector('#'+id);if(i){i.required=r==='thu_khoa'&&!tb;i.closest('label').hidden=tb;}});f.querySelector('#mt-ev').required=!tb;}
+			// 02/01/2027: môn lọc theo cấp đã chọn; tên môn theo cấp (VD THCS: Ngữ văn, tiểu học: Tiếng Việt). Môn bị ẩn thì bỏ chọn để không gửi nhầm.
+			function subs(){var on=[].map.call(f.querySelectorAll('[data-mt-lv]:checked'),function(x){return x.value;}),any=0;
+				f.querySelectorAll('[data-mt-sub]').forEach(function(c){var ks=c.getAttribute('data-mt-sub').split(' '),show=ks.some(function(k){return on.indexOf(k)>=0;}),i=c.querySelector('input'),n={};
+					try{n=JSON.parse(c.getAttribute('data-mt-names')||'{}');}catch(e){}
+					c.hidden=!show;if(!show){i.checked=false;}else{any=1;var seen=[];on.forEach(function(k){if(n[k]&&seen.indexOf(n[k])<0){seen.push(n[k]);}});c.querySelector('span').textContent=seen.join(' / ');}});
+				var sn=f.querySelector('[data-mt-subnone]');if(sn){sn.hidden=!!any;}
+				var ln=f.querySelector('[data-mt-lvnote]');if(ln){ln.hidden=!(on.indexOf('mn')>=0||on.indexOf('thpt')>=0);}}
+			f.querySelectorAll('[data-mt-lv]').forEach(function(x){x.addEventListener('change',subs);});subs();
 			var kk=f.querySelector('#mt-kind');if(kk){kk.addEventListener('change',sync);}
 			f.querySelectorAll('input[name=role]').forEach(function(x){x.addEventListener('change',sync);});lv.addEventListener('change',sync);sync();
 			f.addEventListener('submit',function(e){e.preventDefault();b.disabled=true;m.textContent='Đang gửi…';fetch(<?php echo wp_json_encode( admin_url( 'admin-ajax.php' ) ); ?>,{method:'POST',body:new FormData(f),credentials:'same-origin'}).then(function(r){return r.json();}).then(function(j){m.textContent=(j&&j.data&&j.data.message)||'Chưa gửi được, thử lại sau.';if(j&&j.success&&f.getAttribute('data-mt-next')){location.href=f.getAttribute('data-mt-next');}}).catch(function(){m.textContent='Lỗi mạng, thử lại sau.';}).finally(function(){b.disabled=false;});});})();

@@ -96,6 +96,7 @@ function cvc_mt_apply(): void {
 		'full_name'      => sanitize_text_field( (string) ( $p['full_name'] ?? '' ) ),
 		'organization'   => sanitize_text_field( (string) ( $p['organization'] ?? '' ) ),
 		'google_email'   => sanitize_email( (string) ( $p['google_email'] ?? '' ) ),
+		'major'          => sanitize_text_field( (string) ( $p['major'] ?? '' ) ), // 02/01/2027 chuyên ngành đào tạo
 		'tier_requested' => sanitize_key( (string) ( $p['tier_requested'] ?? '' ) ),
 		'subjects'       => array_map( 'sanitize_title', (array) ( $p['subjects'] ?? array() ) ),
 		'levels'         => array_map( 'sanitize_key', (array) ( $p['levels'] ?? array() ) ),
