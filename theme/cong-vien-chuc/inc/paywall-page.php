@@ -42,9 +42,18 @@ function cvc_paywall_page( array $c ): void {
 	$ai_bal  = isset( $pl['ai_balance'] ) ? (int) $pl['ai_balance'] : null;
 	$can_buy = $c['res_ok'] && ! ( ! empty( $o['unlocked'] ) && empty( $o['payment_ready'] ) );
 	// Gói 30/90/365: hiện ở ngành thường; ở ngành giá riêng chỉ khi đang xem một tin cùng ngành dùng bảng giá chung.
-	$show_plans = '' === $sgroup || ( $tk && empty( $tk['pass_excluded'] ) );
-	$show_stage = $show_plans || $tk;
-	$anchor_buy = $show_stage ? 'goi' : (string) ( $sgdata['anchor'] ?? 'goi' );
+	// 02/01/2027 (anh Nhật): gói 30/90/365 chỉ mở tin viên chức giáo viên -> chỉ trang Giáo viên bán gói; Gói chung chỉ bán khi người dùng
+	// bấm khóa một tính năng chung (không gắn tin, ?nguon=) – gói vẫn mở tính năng chung, có dòng ghi rõ không mở tin ngành khác.
+	$plans_chung = 'chung' === $sec && ! $tk && ! empty( $c['explicit'] );
+	$show_plans  = 'giao-vien' === $sec || ( $tk && empty( $tk['pass_excluded'] ) ) || $plans_chung;
+	$show_stage  = $show_plans || $tk;
+	$khac_g      = null; // nhóm "Kỳ thi có gói riêng" (tin ngành khác, mỗi tin một Vé) – hiện ở Gói chung
+	foreach ( (array) ( $cat['groups'] ?? array() ) as $g ) {
+		if ( is_array( $g ) && 'khac' === (string) ( $g['key'] ?? '' ) ) {
+			$khac_g = $g;
+		}
+	}
+	$anchor_buy = $show_stage ? 'goi' : (string) ( $sgdata['anchor'] ?? ( 'chung' === $sec && $khac_g ? ( $khac_g['anchor'] ?? 'goi' ) : 'goi' ) );
 	$plans   = (array) ( $pl['plans'] ?? array() );
 	if ( ! $plans ) { // API gói lỗi -> vẫn bán gói 30 ngày theo giá cũ
 		$pp    = (int) ( $o['prices']['pass'] ?? 0 );
@@ -90,14 +99,14 @@ function cvc_paywall_page( array $c ): void {
 				<?php endif; ?>
 				<p class="gp-eyebrow gs-eyebrow"><i class="fa-solid <?php echo esc_attr( (string) $sinfo['icon'] ); ?>" aria-hidden="true"></i> Gói ôn thi <?php echo esc_html( (string) $sinfo['name'] ); ?></p>
 				<?php if ( 'chung' === $sec ) : ?>
-				<h1>Gói ôn thi<br><em>công chức, viên chức</em><br>mọi ngành.</h1>
+				<h1>Gói ôn thi<br><em>công chức, viên chức</em><br>các ngành khác.</h1>
 				<?php else : ?>
 				<h1>Gói ôn thi<br><em><?php echo esc_html( (string) $sinfo['name'] ); ?></em><br>đúng đề kỳ thi của bạn.</h1>
 				<?php endif; ?>
 				<?php if ( '' !== trim( (string) $sinfo['tagline'] ) ) : ?><p class="gs-tagline"><?php echo esc_html( (string) $sinfo['tagline'] ); ?></p><?php endif; ?>
 				<p class="gp-lead">Một tài khoản, cả hệ sinh thái ôn thi: luyện đề theo đúng tin tuyển dụng, đề bám sát danh mục ôn tập, phòng thi viết có AI chấm, tải PDF có đáp án — để mỗi giờ ôn đều đúng trọng tâm.</p>
 				<div class="gp-hero-act">
-					<a class="gp-btn is-gold" href="#<?php echo esc_attr( $anchor_buy ); ?>">Xem gói <?php echo esc_html( (string) $sinfo['name'] ); ?> <i class="fa-solid fa-arrow-down" aria-hidden="true"></i></a>
+					<a class="gp-btn is-gold" href="#<?php echo esc_attr( $anchor_buy ); ?>"><?php echo esc_html( 'chung' === $sec && ! $show_plans ? 'Xem Vé các kỳ thi' : 'Xem gói ' . (string) $sinfo['name'] ); ?> <i class="fa-solid fa-arrow-down" aria-hidden="true"></i></a>
 					<a class="gp-btn is-line" href="#lo-trinh">Lộ trình ôn</a>
 				</div>
 				<?php foreach ( array() as $ql ) : // 01/01/2027: thay bằng thanh chọn ngành ?>
@@ -162,7 +171,7 @@ function cvc_paywall_page( array $c ): void {
 				<?php endif; ?>
 				<?php if ( $show_plans ) : ?>
 				<ul class="px-points">
-					<li><i class="fa-solid fa-check" aria-hidden="true"></i> Mở mọi tin thường</li>
+					<li><i class="fa-solid fa-check" aria-hidden="true"></i> Mở mọi tin viên chức giáo viên</li>
 					<li><i class="fa-solid fa-check" aria-hidden="true"></i> AI chấm bài tự luận</li>
 					<li><i class="fa-solid fa-check" aria-hidden="true"></i> Mở quyền ngay khi tiền về</li>
 				</ul>
@@ -214,6 +223,9 @@ function cvc_paywall_page( array $c ): void {
 					<?php if ( function_exists( 'cvc_pkg_group_form' ) && empty( $tk['ended'] ) ) { cvc_pkg_group_form( 'ticket', (int) $tk['ticket_id'], (int) $tk['base'], $grp_c, false ); } // mua chỗ cho bạn cùng thi ?>
 				<?php endif; ?>
 
+				<?php if ( $plans_chung ) : ?>
+					<p class="gp-alert is-warn"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> <span>Gói 30 / 90 / 365 ngày mở tính năng chung và <b>các tin viên chức giáo viên</b>. Kỳ thi ngành khác mở bằng Vé riêng của kỳ thi đó.</span></p>
+				<?php endif; ?>
 				<?php if ( $tk && ! empty( $tk['pass_excluded'] ) && $show_plans ) : // 27/12/2026: tin có giá riêng (01/01/2027: trang ngành giá riêng không hiện gói 30/90/365 nên không cần dòng này) ?>
 					<p class="gp-alert is-warn"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> <span>Tin này có giá riêng: các gói 30 / 90 / 365 ngày bên dưới <b>không mở</b> đề và tài liệu của tin này – cần Vé kỳ thi của tin.</span></p>
 				<?php endif; ?>
@@ -388,6 +400,9 @@ function cvc_paywall_page( array $c ): void {
 	// 01/01/2027 (anh Nhật "Thêm và sửa", tin #5871 Quan trắc MT&TN Đồng Tháp): tin có giá riêng nhưng không thuộc ngành nào có gói riêng
 	// (nhóm 'khac' – "Kỳ thi có gói riêng") hiện ở trang Gói chung, để người vào thẳng /goi-on-thi/chung/ vẫn thấy Vé của tin.
 	if ( ! $sgdata && 'chung' === $sec ) {
+		?>
+		<div class="gp-wrap" style="margin-top:18px"><p class="gp-alert is-warn"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> <span>Gói 30 / 90 / 365 ngày chỉ dành cho tin viên chức giáo viên (<a href="<?php echo esc_url( cvc_pkg_sector_url( 'giao-vien' ) ); ?>">Gói Giáo viên</a>). Mỗi kỳ thi ngành khác có Vé riêng, mở trọn đề và tài liệu của kỳ thi đến hết ngày thi.</span></p></div>
+		<?php
 		foreach ( (array) ( $cat['groups'] ?? array() ) as $g ) {
 			if ( is_array( $g ) && 'khac' === (string) ( $g['key'] ?? '' ) ) {
 				// Tên nhóm "kỳ thi có gói riêng" ghép vào chữ viết cho Ban QLDA ("Các kỳ thi {nhóm}…") thành "kỳ thi kỳ thi" -> bỏ chữ lặp.
@@ -446,8 +461,8 @@ function cvc_paywall_page( array $c ): void {
 					<thead><tr><th scope="col">Quyền lợi</th><th scope="col">Miễn phí</th><th scope="col">Vé kỳ thi</th><th scope="col">30 ngày</th><th scope="col" class="is-best">90 ngày</th><th scope="col">365 ngày</th></tr></thead>
 					<tbody>
 						<tr><th scope="row">Ôn nhanh 10 câu, Bài ôn hôm nay, đề 1 mỗi bộ đề PDF</th><td><?php echo $yes; ?></td><td><?php echo $yes; ?></td><td><?php echo $yes; ?></td><td class="is-best"><?php echo $yes; ?></td><td><?php echo $yes; ?></td></tr>
-						<tr><th scope="row">Đề trắc nghiệm riêng theo tin</th><td><?php echo $free( 'exam_practice' ); ?></td><td>Tin của Vé</td><td>Mọi tin thường</td><td class="is-best">Mọi tin thường</td><td>Mọi tin thường</td></tr>
-						<tr><th scope="row">Đề bám sát danh mục ôn tập</th><td><?php echo $free( 'exam_syllabus' ); ?></td><td>Tin của Vé</td><td>Mọi tin thường</td><td class="is-best">Mọi tin thường</td><td>Mọi tin thường</td></tr>
+						<tr><th scope="row">Đề trắc nghiệm riêng theo tin</th><td><?php echo $free( 'exam_practice' ); ?></td><td>Tin của Vé</td><td>Mọi tin giáo viên</td><td class="is-best">Mọi tin giáo viên</td><td>Mọi tin giáo viên</td></tr>
+						<tr><th scope="row">Đề bám sát danh mục ôn tập</th><td><?php echo $free( 'exam_syllabus' ); ?></td><td>Tin của Vé</td><td>Mọi tin giáo viên</td><td class="is-best">Mọi tin giáo viên</td><td>Mọi tin giáo viên</td></tr>
 						<?php if ( ! empty( $feat['free_quota']['active'] ) ) : // 27/12/2026 ?>
 							<tr><th scope="row">Làm thử đề có phí (tính chung mọi đề)</th><td><?php echo esc_html( (int) ( $feat['free_quota']['free'] ?? 30 ) . ' câu/ngày' ); ?></td><td>Đủ đề ở tin của Vé</td><td>Không giới hạn</td><td class="is-best">Không giới hạn</td><td>Không giới hạn</td></tr>
 						<?php endif; ?>

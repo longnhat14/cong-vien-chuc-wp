@@ -119,7 +119,7 @@ get_header();
 			<p>Giá cụ thể không ghi trong Điều khoản vì có thể thay đổi; trang Gói ôn thi và trang thanh toán luôn hiện giá, phạm vi và thời hạn trước khi bạn trả tiền.</p>
 			<p><b>8.1. Các loại dịch vụ</b></p>
 			<ul>
-				<li><b>Gói ôn thi 30 / 90 / 365 ngày:</b> mở cho mọi tin tuyển dụng, trừ các tin có giá riêng (trang Gói ôn thi của tin đó ghi rõ) – đề riêng theo tin, đề bám danh mục, phòng thi viết, tải PDF đề, ôn Sổ câu sai, AI Coach tới 40 câu/ngày; kèm 30 / 90 / 300 lượt AI chấm, hết hạn cùng gói. Thời hạn tính từ lúc mở quyền.</li>
+				<li><b>Gói ôn thi 30 / 90 / 365 ngày:</b> mở cho các tin tuyển dụng viên chức giáo viên (từ 02/01/2027; tin ngành khác dùng Vé riêng của kỳ thi, trang Gói ôn thi của tin ghi rõ; người đã có gói trước ngày này vẫn dùng như cũ tới hết hạn) – đề riêng theo tin, đề bám danh mục, phòng thi viết, tải PDF đề, ôn Sổ câu sai, AI Coach tới 40 câu/ngày; kèm 30 / 90 / 300 lượt AI chấm, hết hạn cùng gói. Thời hạn tính từ lúc mở quyền.</li>
 				<li><b>Vé kỳ thi:</b> một vị trí của một tin tuyển dụng – đề riêng, đề bám danh mục, phòng thi viết đề số 1–10, PDF của đề đó; kèm 30 lượt AI chấm. Dùng đến hết ngày thi; chưa có lịch thi chính thức thì 180 ngày.</li>
 				<li><b>Sách ôn thi (Tủ sách):</b> bán riêng từng cuốn hoặc trọn bộ của một vị trí, không đi kèm gói hay Vé; mua một lần, đọc trọn trên web và tải PDF có tên người mua. Người đang có gói hoặc Vé còn hạn được giảm giá khi mua sách. Người đã có gói hoặc Vé trước ngày 26/12/2026 vẫn đọc Tủ sách kỳ thi như trước tới hết hạn gói / Vé đó. Biểu mẫu luôn miễn phí.</li>
 				<li><b>Thêm 10 lượt AI chấm:</b> chấm bài tự luận theo hướng dẫn chấm; dùng trong 365 ngày.</li>
