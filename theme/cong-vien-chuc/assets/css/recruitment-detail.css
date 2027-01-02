@@ -1059,3 +1059,6 @@ ul.rd-fsub .rd-fh{font-weight:700;font-style:italic}
 .rd-fw-note{margin:0 0 12px;padding:10px 12px;border:1px dashed #d9b85c;border-radius:10px;background:#fffaf0;color:#5b4a1d;line-height:1.5}
 .rd-btns{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 0}
 .rd-r2fmt .rd-list{margin:4px 0 8px}
+/* 02/01/2027: "Sách cho vị trí của bạn" nổi bật hơn "Sách cùng kỳ thi này" */
+.rd-pick2 .rd-pick-g.is-mine{border:2px solid #d9c393;background:linear-gradient(180deg,#fffaf0,#fffdf8)}
+.rd-pick2 .rd-pick-g.is-mine .rd-pick-gh{color:#5a3f12}

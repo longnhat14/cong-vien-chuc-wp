@@ -227,7 +227,7 @@ function cvc_rd_doc_links( array $docs ): array {
  *
  * @return array<int, array{key:string,label:string,lv:string,r2:string,groups:array<string,array>}>
  */
-function cvc_rd_pos_options( array $plan, array $books, array $rounds, string $current ): array {
+function cvc_rd_pos_options( array $plan, array $books, array $rounds, string $current, array $guides = array() ): array {
 	$label_lv = array( 'MN' => 'Mầm non', 'TH' => 'Tiểu học', 'THCS' => 'THCS', 'THPT' => 'THPT' );
 	$clean    = static fn ( string $s ): string => trim( (string) preg_replace( '/\s*\(mã số[^)]*\)/iu', '', $s ) );
 	$link     = static fn ( string $url, string $text, string $meta = '' ): array => array( 'url' => $url, 'text' => $text, 'meta' => $meta );
@@ -270,6 +270,19 @@ function cvc_rd_pos_options( array $plan, array $books, array $rounds, string $c
 		return $own ? array_merge( $own, $r1_docs ) : $r1_docs;
 	};
 
+	// 02/01/2027 (anh Nhật): điểm từng phần của bài thi (đề cương) – "Sách cho vị trí của bạn" ghi mỗi cuốn gánh bao nhiêu điểm.
+	$pts_cm = 0;
+	$pts_nv = 0;
+	if ( empty( $plan['round_2_info']['parts_reference'] ) ) {
+		foreach ( (array) ( $plan['round_2_info']['parts'] ?? array() ) as $pp ) {
+			$pp = (array) $pp;
+			if ( preg_match( '/chuyên môn/iu', (string) ( $pp['name'] ?? '' ) ) ) {
+				$pts_cm += (int) ( $pp['points'] ?? 0 );
+			} else {
+				$pts_nv += (int) ( $pp['points'] ?? 0 );
+			}
+		}
+	}
 	// Sách theo cấp học / môn.
 	$books_for = static function ( string $lv, string $name ) use ( $books ): array {
 		$slug_name = sanitize_title( $name );
@@ -309,7 +322,56 @@ function cvc_rd_pos_options( array $plan, array $books, array $rounds, string $c
 				'thumb' => (string) ( $b['thumb'] ?? '' ),
 				'fit'   => $i < count( $fit ),
 				'pages' => (int) ( $b['page_count'] ?? 0 ),
+				'scope' => (string) ( $b['scope'] ?? '' ),
 			);
+		}
+		return $out;
+	};
+
+	// 02/01/2027 (anh Nhật, tin Quảng Ngãi): 2 khối sách – "Sách cho vị trí của bạn" (chuyên môn của vị trí: sổ tay riêng / cẩm nang vị trí
+	// + sổ tay nghiệp vụ & tình huống chung của cấp) và "Sách cùng kỳ thi này" (các cuốn còn lại). Cẩm nang nằm trong Vé vị trí, không bán riêng.
+	$book_groups = static function ( array $bk, string $code, string $lv ) use ( $guides, $pts_cm, $pts_nv, $label_lv ): array {
+		$mine = array();
+		$more = array();
+		foreach ( $bk as $b ) {
+			if ( empty( $b['fit'] ) ) {
+				$more[] = $b + array( 'fit' => false );
+				continue;
+			}
+			$sc        = (string) ( $b['scope'] ?? '' );
+			$b['part'] = in_array( $sc, array( 'tieu-hoc', 'thcs', 'thpt' ), true ) ? 'nv' : ( 'mam-non' === $sc ? 'all' : 'cm' ); // sổ tay cả cấp = nghiệp vụ & tình huống; mầm non = trọn 3 phần
+			$mine[]    = $b;
+		}
+		foreach ( $guides as $gd ) {
+			if ( '' !== $code && (string) ( $gd['target'] ?? '' ) === $code && ! empty( $gd['slug'] ) ) {
+				array_unshift( $mine, array(
+					'url'   => cvc_document_url( (string) $gd['slug'] ),
+					'text'  => (string) ( $gd['title'] ?? '' ),
+					'meta'  => ! empty( $gd['owned'] ) ? 'Đã có – đọc trọn' : 'Có trong Vé vị trí · đọc thử miễn phí',
+					'kind'  => 'book',
+					'thumb' => (string) ( $gd['thumb'] ?? '' ),
+					'fit'   => true,
+					'pages' => (int) ( $gd['page_count'] ?? 0 ),
+					'part'  => 'cm',
+				) );
+			}
+		}
+		// Chuyên môn trước, nghiệp vụ & tình huống sau; nhãn điểm ở đầu dòng phụ.
+		usort( $mine, static fn ( $a, $b ) => ( 'nv' === $a['part'] ? 1 : 0 ) <=> ( 'nv' === $b['part'] ? 1 : 0 ) );
+		foreach ( $mine as &$m ) {
+			$tag       = 'all' === $m['part'] ? 'Đủ các phần của bài thi' : ( 'cm' === $m['part'] ? 'Phần Chuyên môn' . ( $pts_cm ? ' ' . $pts_cm . ' điểm' : '' ) : 'Nghiệp vụ & tình huống' . ( $pts_nv ? ' ' . $pts_nv . ' điểm' : '' ) . ' · chung của cấp' );
+			$m['meta'] = $tag . ' · ' . (string) $m['meta'];
+		}
+		unset( $m );
+		$has_cm = (bool) array_filter( $mine, static fn ( $m ) => in_array( $m['part'], array( 'cm', 'all' ), true ) );
+		$has_nv = (bool) array_filter( $mine, static fn ( $m ) => in_array( $m['part'], array( 'nv', 'all' ), true ) );
+		$out    = array();
+		if ( $mine ) {
+			$full = $has_cm && $has_nv && $pts_cm && $pts_nv ? ' · đủ ' . ( $pts_cm + $pts_nv ) . ' điểm' : '';
+			$out['books_mine'] = array( 'head' => 'Sách cho vị trí của bạn' . $full, 'links' => $mine );
+		}
+		if ( $more ) {
+			$out['books_more'] = array( 'head' => 'Sách cùng kỳ thi này', 'links' => $more );
 		}
 		return $out;
 	};
@@ -346,10 +408,7 @@ function cvc_rd_pos_options( array $plan, array $books, array $rounds, string $c
 			if ( $r1 && $r1['links'] && isset( $rounds['r1'] ) ) {
 				$g['r1'] = array( 'head' => ucfirst( (string) $rounds['r1']['name'] ) . ( '' !== $r1['title'] ? ' · ' . $r1['title'] : '' ) . ( ! empty( $rounds['r1']['when'] ) ? ' · ' . $rounds['r1']['when'] : '' ), 'links' => $r1['links'] );
 			}
-			$bk = $books_for( $lv, $title );
-			if ( $bk ) {
-				$g['books'] = array( 'head' => 'Sách của Tủ sách kỳ thi', 'links' => $bk );
-			}
+			$g = array_merge( $g, $book_groups( $books_for( $lv, $title ), (string) ( $sec['code'] ?? '' ), $lv ) );
 			$opts[] = array(
 				'key'    => 'r2-' . $id,
 				'label'  => trim( ( '' !== $lv ? $label_lv[ $lv ] . ' · ' : '' ) . wp_trim_words( (string) preg_replace( '/^(MN|TH|THCS|THPT)\.?\d*\.?\s*/u', '', $title ), 16 ) ),
@@ -371,13 +430,12 @@ function cvc_rd_pos_options( array $plan, array $books, array $rounds, string $c
 			if ( ! isset( $seen[ $tc ] ) ) {
 				$name        = str_starts_with( (string) ( $es['target_title'] ?? '' ), 'Dạy các môn' ) ? 'Các môn văn hóa (cơ bản)' : (string) preg_replace( '/^Môn\s+/u', '', (string) ( $es['target_title'] ?? '' ) );
 				$seen[ $tc ] = count( $opts );
-				$bk          = $books_for( $lv, $name );
 				$opts[]      = array(
 					'key'    => 'es-' . sanitize_title( $tc ),
 					'label'  => trim( ( '' !== $lv ? $label_lv[ $lv ] . ' · ' : '' ) . $name ),
 					'lv'     => $lv,
 					'r2'     => '',
-					'groups' => array_filter( array( 'r1' => array( 'head' => 'Đề thi thử tự luận', 'links' => array() ), 'books' => $bk ? array( 'head' => 'Sách của Tủ sách kỳ thi', 'links' => $bk ) : null ) ),
+					'groups' => array_merge( array( 'r1' => array( 'head' => 'Đề thi thử tự luận', 'links' => array() ) ), $book_groups( $books_for( $lv, $name ), $tc, $lv ) ),
 					'docs'   => array( 'r1' => cvc_rd_doc_links( (array) ( $plan['documents'] ?? array() ) ) ),
 				);
 			}
@@ -400,16 +458,13 @@ function cvc_rd_pos_options( array $plan, array $books, array $rounds, string $c
 			if ( $r1 && $r1['links'] ) {
 				$g['r1'] = array( 'head' => ucfirst( (string) ( $rounds['r1']['name'] ?? 'vòng 1' ) ) . ( ! empty( $rounds['r1']['when'] ) ? ' · ' . $rounds['r1']['when'] : '' ), 'links' => array_merge( $r1['links'], array( $link( '#danh-muc-on-tap', 'Văn bản trong danh mục của vị trí', 'mở trong trang' ) ) ) );
 			}
-			$bk = $books_for( $lv, (string) ( $p['title'] ?? '' ) );
-			if ( $bk ) {
-				$g['books'] = array( 'head' => 'Sách của Tủ sách kỳ thi', 'links' => $bk );
-			}
+			$g  = array_merge( $g, $book_groups( $books_for( $lv, (string) ( $p['title'] ?? '' ) ), '', $lv ) );
 			$opts[] = array( 'key' => 'r1-' . sanitize_title( (string) ( $p['key'] ?? $p['title'] ?? '' ) ), 'label' => $clean( (string) ( $p['title'] ?? '' ) ), 'lv' => $lv, 'r2' => '', 'groups' => $g, 'docs' => array( 'r1' => $r1_docs_for( '' !== $lv ? $lv : 'X' ) ) );
 		}
 	}
 	// Thứ tự trong ô: vòng đang ôn trước.
 	foreach ( $opts as &$o ) {
-		$order       = 'r1' === $current ? array( 'r1', 'r2', 'books' ) : array( 'r2', 'r1', 'books' );
+		$order       = 'r1' === $current ? array( 'r1', 'books_mine', 'r2', 'books_more' ) : array( 'r2', 'books_mine', 'r1', 'books_more' ); // 02/01/2027: sách của vị trí ngay sau vòng đang ôn
 		$o['groups'] = array_replace( array_intersect_key( array_flip( $order ), $o['groups'] ), $o['groups'] );
 	}
 	unset( $o );
@@ -552,15 +607,16 @@ function cvc_rd_render_pos_picker( array $opts, array $phase ): void {
 						if ( empty( $g['links'] ) ) {
 							continue;
 						}
-						$n_exam = count( array_filter( (array) $g['links'], static fn ( $l ) => '#' !== substr( (string) $l['url'], 0, 1 ) && 'books' !== $gk ) );
+						$is_bk  = 0 === strpos( (string) $gk, 'books' ); // books_mine | books_more (02/01/2027)
+						$n_exam = count( array_filter( (array) $g['links'], static fn ( $l ) => '#' !== substr( (string) $l['url'], 0, 1 ) && ! $is_bk ) );
 						?>
-						<div class="rd-pick-g<?php echo $gk === $phase['current'] ? ' is-cur' : ''; ?><?php echo 'books' === $gk ? ' is-books' : ''; ?>">
-							<p class="rd-pick-gh"><?php echo esc_html( (string) $g['head'] ); ?><?php echo 'books' === $gk ? ' <span class="rd-pick2-cnt">' . (int) count( (array) $g['links'] ) . ' cuốn</span>' : ( $n_exam > 1 ? ' <span class="rd-pick2-cnt">' . (int) $n_exam . ' đề</span>' : '' ); ?><?php echo $gk === $phase['current'] && $phase['active'] ? ' <span class="rd-tag is-ok">Đang ôn</span>' : ''; ?></p>
+						<div class="rd-pick-g<?php echo $gk === $phase['current'] ? ' is-cur' : ''; ?><?php echo $is_bk ? ' is-books' : ''; ?><?php echo 'books_mine' === $gk ? ' is-mine' : ''; ?>">
+							<p class="rd-pick-gh"><?php echo esc_html( (string) $g['head'] ); ?><?php echo $is_bk ? ' <span class="rd-pick2-cnt">' . (int) count( (array) $g['links'] ) . ' cuốn</span>' : ( $n_exam > 1 ? ' <span class="rd-pick2-cnt">' . (int) $n_exam . ' đề</span>' : '' ); ?><?php echo $gk === $phase['current'] && $phase['active'] ? ' <span class="rd-tag is-ok">Đang ôn</span>' : ''; ?></p>
 							<div class="rd-pick-links rd-pick2-tiles">
 								<?php foreach ( array_values( $g['links'] ) as $li => $l ) : ?>
 									<?php
 									$url  = (string) $l['url'];
-									$kind = (string) ( $l['kind'] ?? ( 'books' === $gk ? 'book' : ( '#' === substr( $url, 0, 1 ) ? 'anchor' : 'exam' ) ) );
+									$kind = (string) ( $l['kind'] ?? ( $is_bk ? 'book' : ( '#' === substr( $url, 0, 1 ) ? 'anchor' : 'exam' ) ) );
 									$num  = (int) ( $l['n'] ?? ( preg_match( '/(?:Đề(?: số| luyện thi giảng)?)\s*(\d+)\b/u', (string) $l['text'], $m ) ? $m[1] : 0 ) );
 									?>
 									<?php if ( in_array( $kind, array( 'exam', 'essay', 'room' ), true ) ) : // 27/12/2026: đề dùng thẻ chung như mọi danh sách đề ?>

@@ -209,7 +209,8 @@ if ( function_exists( 'cvc_rd_phase' ) ) {
 			'r2_tp'       => (bool) $rd_tp,
 		)
 	);
-	$rd_pick = cvc_rd_pos_options( $study_plan, function_exists( 'cvc_ts_books' ) ? (array) ( cvc_ts_books( $rid )['books'] ?? array() ) : array(), $rd_phase['rounds'], $rd_phase['current'] );
+	$rd_tsd  = function_exists( 'cvc_ts_books' ) ? cvc_ts_books( $rid ) : array();
+	$rd_pick = cvc_rd_pos_options( $study_plan, (array) ( $rd_tsd['books'] ?? array() ), $rd_phase['rounds'], $rd_phase['current'], (array) ( $rd_tsd['guides'] ?? array() ) ); // 02/01/2027: + cẩm nang vị trí
 	// 26/12/2026: ngày thi từng vòng (danh mục hoặc Lịch trình) cho các khối ôn bên dưới hiện đúng ngày, không ghi "chưa có lịch".
 	$GLOBALS['cvc_rd_dates'] = (array) ( $rd_phase['dates'] ?? array() );
 }

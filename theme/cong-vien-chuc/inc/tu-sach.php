@@ -69,6 +69,10 @@ function cvc_ts_books( int $rid ): array {
 	if ( null === $token && $res['ok'] ) {
 		set_transient( $key, $out, 10 * MINUTE_IN_SECONDS );
 	}
+	// 02/01/2027: "Cẩm nang vị trí" (target = mã vị trí) chỉ hiện trong khối "Sách cho vị trí của bạn" – tách khỏi danh sách sách chung của tin.
+	$all           = (array) ( $out['books'] ?? array() );
+	$out['guides'] = array_values( array_filter( $all, static fn ( $b ) => is_array( $b ) && '' !== (string) ( $b['target'] ?? '' ) ) );
+	$out['books']  = array_values( array_filter( $all, static fn ( $b ) => is_array( $b ) && '' === (string) ( $b['target'] ?? '' ) ) );
 	return $memo[ $rid ] = $out;
 }
 
