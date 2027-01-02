@@ -204,11 +204,11 @@ function cvc_paywall_hub( array $c ): void {
 				<header class="gp-head"><p class="gp-kicker">Giải đáp</p><h2>Vì sao mỗi ngành một gói?</h2></header>
 				<div class="gp-faq">
 					<details open><summary>Tôi thuộc ngành nào?</summary><p>Gõ tên kỳ thi vào ô tìm ở trên: hệ thống xếp ngành theo tên tin và cơ quan tuyển. Kỳ thi Ban Quản lý dự án vào ngành Ban QLDA; Văn phòng đăng ký đất đai, Trung tâm phát triển quỹ đất, địa chính vào ngành Đất đai; trường học và viên chức giáo dục vào ngành Giáo viên; còn lại dùng Gói chung.</p></details>
-					<details><summary>Gói Giáo viên và Gói chung khác nhau thế nào?</summary><p>Cùng một sản phẩm và cùng giá: gói 30 / 90 / 365 ngày mở mọi tin thường. Trang Giáo viên có thêm Phòng tập giảng, giáo viên thật chấm video và lộ trình thi giảng.</p></details>
+					<details><summary>Gói Giáo viên và Gói chung khác nhau thế nào?</summary><p>Gói 30 / 90 / 365 ngày và Vé kỳ thi giá thường chỉ dành cho tin viên chức giáo viên; trang Giáo viên có thêm Phòng tập giảng, giáo viên thật chấm video và lộ trình thi giảng. Các kỳ thi ở Gói chung (y tế, xã phường, văn hóa, tài chính…) mở bằng Vé riêng của từng kỳ thi.</p></details>
 					<?php $gcf = (array) ( $cat['group'] ?? array() ); if ( (int) ( $gcf['pct'] ?? 0 ) > 0 ) : ?>
 					<details><summary>Ôn cùng bạn bè có rẻ hơn không?</summary><p>Có. Mua cho nhóm từ <?php echo (int) ( $gcf['min'] ?? 2 ); ?> người trở lên cùng một gói hoặc cùng một Vé kỳ thi thì mỗi người giảm <?php echo (int) $gcf['pct']; ?>%. Một người chuyển khoản cho cả nhóm, mỗi bạn nhận một mã để nhập ở ô "Có mã nhóm?". Nút "Mua cho nhóm" nằm dưới từng gói và từng Vé.</p></details>
 					<?php endif; ?>
-					<details><summary>Vì sao gói Ban QLDA, Đất đai giá riêng?</summary><p>Các kỳ thi có giá riêng dùng bộ đề và tài liệu chuyên ngành viết riêng (luật xây dựng, đầu tư, đất đai), nên gói 30 / 90 / 365 ngày không mở các tin này. Tin cùng ngành chưa có giá riêng vẫn mở bằng gói hoặc Vé thường.</p></details>
+					<details><summary>Vì sao gói Ban QLDA, Đất đai giá riêng?</summary><p>Các kỳ thi có giá riêng dùng bộ đề và tài liệu chuyên ngành viết riêng (luật xây dựng, đầu tư, đất đai), nên gói 30 / 90 / 365 ngày không mở các tin này. Gói 30 / 90 / 365 ngày chỉ mở tin viên chức giáo viên.</p></details>
 				</div>
 			</div>
 		</section>
@@ -238,9 +238,10 @@ function cvc_paywall_roadmap( string $sec, array $c, array $s ): void {
 			array( 'Chuyên gia', 'Người trong nghề kèm', 'Chấm bài viết, phỏng vấn thử – đăng ký chờ, mở khi có chuyên gia', 'Gói chuyên sâu (đăng ký chờ)' ),
 		),
 	);
+	$gv_plan = 'giao-vien' === $sec; // 02/01/2027: gói 30/90/365 chỉ mở tin giáo viên
 	$rows = $stage[ $sec ] ?? array(
-		array( 'Vòng 1', 'Kiến thức chung', 'Đề riêng theo tin, đề bám danh mục ôn tập, ngoại ngữ nếu có', 'Vé kỳ thi hoặc gói 30 / 90 / 365 ngày' ),
-		array( 'Vòng 2', 'Nghiệp vụ chuyên ngành', 'Phòng thi viết có AI chấm, đề trắc nghiệm vòng 2 theo vị trí', 'Vé kỳ thi hoặc gói' ),
+		array( 'Vòng 1', 'Kiến thức chung', 'Đề riêng theo tin, đề bám danh mục ôn tập, ngoại ngữ nếu có', $gv_plan ? 'Vé kỳ thi hoặc gói 30 / 90 / 365 ngày' : 'Vé kỳ thi' ),
+		array( 'Vòng 2', 'Nghiệp vụ chuyên ngành', 'Phòng thi viết có AI chấm, đề trắc nghiệm vòng 2 theo vị trí', $gv_plan ? 'Vé kỳ thi hoặc gói' : 'Vé kỳ thi' ),
 	);
 	$days = ( $tk && isset( $tk['days_left'] ) && null !== $tk['days_left'] ) ? (int) $tk['days_left'] : null;
 	?>
@@ -356,17 +357,16 @@ function cvc_pkg_waitlist_post(): void {
 
 /** Hỏi đáp riêng của ngành (thêm vào đầu danh sách chung). @return array<int, array{0: string, 1: string}> */
 function cvc_paywall_sector_faq( string $sec, array $s ): array {
-	$chung = '<a href="' . esc_url( cvc_pkg_sector_url( 'chung' ) ) . '">Gói chung</a>';
 	switch ( $sec ) {
 		case 'giao-vien':
 			return array(
-				array( 'Gói Giáo viên có khác gói 30 / 90 / 365 ngày thường không?', 'Cùng sản phẩm và cùng giá: mở mọi tin thường trong thời hạn (đề riêng, đề bám danh mục, phòng thi viết). Trang này gom thêm phần riêng của ngành giáo viên: Phòng tập giảng, giáo viên thật chấm video tập giảng, gọi 1-1 và hội đồng thi thử (trả theo lượt).' ),
+				array( 'Gói Giáo viên có khác gói 30 / 90 / 365 ngày thường không?', 'Gói 30 / 90 / 365 ngày mở mọi tin viên chức giáo viên trong thời hạn (đề riêng, đề bám danh mục, phòng thi viết); tin ngành khác dùng Vé riêng của kỳ thi. Trang này gom thêm phần riêng của ngành giáo viên: Phòng tập giảng, giáo viên thật chấm video tập giảng, gọi 1-1 và hội đồng thi thử (trả theo lượt).' ),
 				array( 'Vòng 2 thi giảng ôn thế nào?', 'Dùng <a href="' . esc_url( home_url( '/phong-tap-giang/' ) ) . '">Phòng tập giảng</a> để soạn và tập theo phiếu chấm; khi cần người thật nhận xét, đặt lượt giáo viên chấm video hoặc gọi 1-1 ở mục Chuyên gia đồng hành.' ),
 			);
 		case 'ban-qlda':
 		case 'dat-dai':
 			return array(
-				array( 'Gói ' . esc_html( (string) $s['name'] ) . ' khác gói 30 / 90 / 365 ngày thế nào?', 'Các kỳ thi ' . esc_html( (string) $s['name'] ) . ' có giá riêng dùng bộ đề và tài liệu chuyên ngành viết riêng, nên gói 30 / 90 / 365 ngày không mở các tin này. Vé mở trọn một kỳ thi đến hết ngày thi. Tin cùng ngành chưa có giá riêng vẫn mở bằng gói hoặc Vé thường ở ' . $chung . '.' ),
+				array( 'Gói ' . esc_html( (string) $s['name'] ) . ' khác gói 30 / 90 / 365 ngày thế nào?', 'Các kỳ thi ' . esc_html( (string) $s['name'] ) . ' có giá riêng dùng bộ đề và tài liệu chuyên ngành viết riêng, nên gói 30 / 90 / 365 ngày không mở các tin này. Vé mở trọn một kỳ thi đến hết ngày thi.' ),
 				array( 'Đăng ký chờ Gói chuyên sâu là gì?', 'Khi kỳ thi chưa có chuyên gia đã xác minh, bạn ghi danh chờ (không trả tiền). Khi có chuyên gia và mở bán, Công Viên Chức báo bạn qua email để đăng ký.' ),
 			);
 	}
